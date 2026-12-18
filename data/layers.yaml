@@ -1,0 +1,159 @@
+# Tracked layer registry. The frontend layer panel renders exactly this list (via the API).
+# A layer is available only when it has a source, no unavailable_reason, and its file exists.
+# identity sets the visual language: current=cyan, historical=amber,
+# environmental=emerald, simulated=violet, neutral=chrome.
+layers:
+  # --- basemap (OpenStreetMap, built by `just tiles-basemap`) -------------------------
+  - id: water
+    city_id: hyderabad
+    label: Water
+    description: Lakes, tanks and reservoirs as currently mapped in OpenStreetMap.
+    group: basemap
+    identity: current
+    modules: [time-machine, what-was-here, disappeared, invisible-city, stories]
+    source: { kind: pmtiles-vector, path: tiles/hyderabad.pmtiles }
+    style_layers: [water-fill, water-outline]
+    legend:
+      - { label: "Water body (OSM, current)", color: "#143044", shape: fill }
+      - { label: "Shoreline", color: "#52D6E8", shape: line }
+    dataset_ids: [osm_geofabrik_southern_zone]
+
+  - id: waterways
+    city_id: hyderabad
+    label: Rivers and nalas
+    description: Rivers, streams, canals and drains mapped as lines in OpenStreetMap.
+    group: basemap
+    identity: current
+    modules: [time-machine, what-was-here, disappeared, invisible-city, stories]
+    source: { kind: pmtiles-vector, path: tiles/hyderabad.pmtiles }
+    style_layers: [waterway-line]
+    legend:
+      - { label: "River, stream or drain", color: "#3A8FA3", shape: line }
+    dataset_ids: [osm_geofabrik_southern_zone]
+
+  - id: parks
+    city_id: hyderabad
+    label: Parks and green spaces
+    description: Parks, gardens, forests and recreation grounds tagged in OpenStreetMap.
+    group: basemap
+    identity: environmental
+    modules: [time-machine, what-was-here, disappeared, invisible-city, stories]
+    source: { kind: pmtiles-vector, path: tiles/hyderabad.pmtiles }
+    style_layers: [park-fill, park-outline]
+    legend:
+      - { label: "Park, garden or wood", color: "#163028", shape: fill }
+    dataset_ids: [osm_geofabrik_southern_zone]
+
+  - id: roads
+    city_id: hyderabad
+    label: Roads
+    description: Road network by hierarchy. Major roads appear from zoom 8, minor from zoom 12.
+    group: basemap
+    identity: neutral
+    modules: [time-machine, what-was-here, disappeared, invisible-city, stories]
+    source: { kind: pmtiles-vector, path: tiles/hyderabad.pmtiles }
+    style_layers: [road-minor, road-major]
+    legend:
+      - { label: "Motorway, trunk, primary, secondary", color: "#C5D0DA", shape: line }
+      - { label: "Other streets", color: "#2A3C4E", shape: line }
+    dataset_ids: [osm_geofabrik_southern_zone]
+
+  - id: buildings
+    city_id: hyderabad
+    label: Buildings
+    description: Building footprints from zoom 14. OSM coverage in Hyderabad is incomplete.
+    group: basemap
+    identity: neutral
+    modules: [time-machine, what-was-here, disappeared, invisible-city, stories]
+    source: { kind: pmtiles-vector, path: tiles/hyderabad.pmtiles }
+    style_layers: [building-fill, building-outline]
+    legend:
+      - { label: "Building footprint (incomplete)", color: "#1A2B3A", shape: fill }
+    dataset_ids: [osm_geofabrik_southern_zone]
+
+  - id: labels
+    city_id: hyderabad
+    label: Place and water names
+    description: Names of localities and water bodies, English name where mapped.
+    group: basemap
+    identity: neutral
+    modules: [time-machine, what-was-here, disappeared, invisible-city, stories]
+    source: { kind: pmtiles-vector, path: tiles/hyderabad.pmtiles }
+    style_layers: [place-label, water-label]
+    legend:
+      - { label: "Place name", color: "#91A3B3", shape: label }
+    dataset_ids: [osm_geofabrik_southern_zone]
+
+  - id: city-boundary
+    city_id: hyderabad
+    label: GHMC boundary (OSM)
+    description: Greater Hyderabad Municipal Corporation as mapped in OpenStreetMap; not a certified survey boundary.
+    group: basemap
+    identity: neutral
+    modules: [time-machine, what-was-here, disappeared, invisible-city, stories]
+    source: { kind: geojson, path: tiles/hyderabad-boundary.geojson }
+    style_layers: [city-boundary-line]
+    legend:
+      - { label: "GHMC boundary, OSM relation 7868535", color: "#EAF0F5", shape: dashed-line }
+    dataset_ids: [osm_geofabrik_southern_zone]
+
+  # --- planned overlays (not built yet; listed so the gap is visible) -----------------
+  - id: lake-observed-extent
+    city_id: hyderabad
+    label: Observed water extent, post-monsoon epochs
+    description: Water seen by Landsat in October-December composites. Historical epochs drawn as amber ghost outlines.
+    group: overlay
+    identity: historical
+    modules: [time-machine, disappeared, what-was-here]
+    dataset_ids: [jrc_gsw, landsat_c2_l2]
+    unavailable_reason: Not ingested yet. Built in Phase 2 from JRC Global Surface Water and Landsat composites.
+
+  - id: lake-ftl
+    city_id: hyderabad
+    label: Lake Full Tank Level boundaries
+    description: FTL boundaries as notified. Not interchangeable with observed water extent.
+    group: overlay
+    identity: historical
+    modules: [disappeared, what-was-here]
+    dataset_ids: [hydraa_lakes_ftl, hmda_lakes_portal]
+    unavailable_reason: Blocked. No open licence for HYDRAA, NRSC or HMDA FTL geometry has been found.
+
+  - id: ghsl-built-up
+    city_id: hyderabad
+    label: Built-up surface, 1975-2020
+    description: Modelled built-up square metres per 100 m cell. 2025 and 2030 are projections.
+    group: overlay
+    identity: historical
+    modules: [time-machine, disappeared, what-was-here]
+    dataset_ids: [ghsl_built_s_r2023a]
+    unavailable_reason: Not ingested yet. Planned for Phase 3.
+
+  - id: land-cover
+    city_id: hyderabad
+    label: Land cover 2021
+    description: ESA WorldCover 10 m classes. 2020 vs 2021 is not a change product.
+    group: overlay
+    identity: environmental
+    modules: [what-was-here, invisible-city]
+    dataset_ids: [esa_worldcover]
+    unavailable_reason: Not ingested yet. Planned for Phase 3.
+
+  - id: surface-temperature
+    city_id: hyderabad
+    label: Land-surface temperature
+    description: Landsat surface temperature, dry-season composite. Not air temperature.
+    group: overlay
+    identity: environmental
+    modules: [invisible-city]
+    dataset_ids: [landsat_c2_l2]
+    unavailable_reason: Not computed yet. Planned for Phase 6; the acquisition dates will be shown here.
+
+  - id: population
+    city_id: hyderabad
+    label: Modelled population
+    description: GHS-POP modelled residents per cell; not a census.
+    group: overlay
+    identity: neutral
+    modules: [invisible-city]
+    dataset_ids: [ghsl_pop]
+    unavailable_reason: Not ingested yet, and the release filenames are unverified. Planned for Phase 6.

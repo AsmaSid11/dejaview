@@ -1,0 +1,27 @@
+# Tracked. One entry per city. Only Hyderabad ships.
+# No population or area figures here: those are computed by pipelines, never typed in.
+cities:
+  - id: hyderabad
+    name: Hyderabad
+    country: India
+    region: Telangana
+    projected_crs: "EPSG:32644"
+    camera:
+      lon: 78.4867
+      lat: 17.3850
+      zoom: 11
+      bearing: 0
+      pitch: 0
+    bbox:
+      west: 78.18
+      south: 17.18
+      east: 78.72
+      north: 17.68
+    bbox_status: >-
+      Provisional rectangle enclosing the Outer Ring Road. The plan's ORR 2 km buffer
+      clip is not implemented yet; tiles are clipped to this rectangle.
+    boundary_osm_relation: 7868535
+    boundary_note: >-
+      Greater Hyderabad Municipal Corporation boundary as mapped in OpenStreetMap
+      (relation 7868535). Not a certified survey boundary.
+    basemap_archive: tiles/hyderabad.pmtiles

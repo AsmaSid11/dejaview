@@ -1,0 +1,406 @@
+# Tracked dataset registry. Validated by `just manifest-validate`.
+# verified: licence and access were checked against the provider's own page on the date
+#           in verification_note. Unverified entries must not be ingested.
+# method:   observed | derived | simulated (dataset-level; epochs may override).
+version: 1
+datasets:
+  - id: osm_geofabrik_southern_zone
+    name: OpenStreetMap, India Southern Zone extract
+    provider: OpenStreetMap contributors, extract by Geofabrik GmbH
+    url: https://download.geofabrik.de/asia/india/southern-zone-latest.osm.pbf
+    licence: ODbL 1.0
+    licence_url: https://opendatacommons.org/licenses/odbl/1-0/
+    attribution: "© OpenStreetMap contributors"
+    observation: Daily snapshot; the snapshot date is recorded in each run manifest.
+    resolution_m: null
+    coverage: Southern India (Telangana, Andhra Pradesh, Karnataka, Tamil Nadu, Kerala); clipped to the Hyderabad bbox.
+    access_method: HTTPS download of .osm.pbf plus .md5 checksum.
+    processing_steps:
+      - Verify MD5 against Geofabrik's published checksum
+      - osmium extract to the city bbox
+      - Planetiler custom schema to PMTiles (water, waterways, parks, roads, buildings, places)
+      - osmium export of the GHMC relation and named places to GeoJSON
+    limitations:
+      - Completeness varies; new layouts and informal settlements are under-mapped.
+      - Building footprints are incomplete.
+      - The administrative boundary is community-mapped, not an official survey.
+    method: observed
+    verified: true
+    verification_note: Download page and ODbL licence checked 2026-12-19. Public PBFs omit user ids.
+    status: planned
+    phase: 1
+
+  - id: ghsl_built_s_r2023a
+    name: GHS-BUILT-S R2023A built-up surface
+    provider: European Commission, Joint Research Centre
+    url: https://human-settlement.emergency.copernicus.eu/ghs_buS2023.php
+    licence: CC BY 4.0
+    licence_url: https://creativecommons.org/licenses/by/4.0/
+    attribution: "GHS-BUILT-S R2023A © European Union, 1995-2025 (Pesaresi & Politis 2023)"
+    citation: "Pesaresi M., Politis P. (2023). GHS-BUILT-S R2023A. European Commission, JRC. doi:10.2905/9F06F36F-4B11-47EC-ABB0-4F8B7B1D72EA"
+    observation: 1975-2030 in 5-year epochs; satellite anchors 1975, 1990, 2000, 2014 (Landsat) and 2018 (Sentinel-2).
+    epochs:
+      - { label: "1975", year: 1975, method: derived }
+      - { label: "1980", year: 1980, method: derived, note: Interpolated between Landsat anchors }
+      - { label: "1985", year: 1985, method: derived, note: Interpolated between Landsat anchors }
+      - { label: "1990", year: 1990, method: derived }
+      - { label: "1995", year: 1995, method: derived, note: Interpolated between Landsat anchors }
+      - { label: "2000", year: 2000, method: derived }
+      - { label: "2005", year: 2005, method: derived, note: Interpolated between Landsat anchors }
+      - { label: "2010", year: 2010, method: derived, note: Interpolated between Landsat anchors }
+      - { label: "2015", year: 2015, method: derived }
+      - { label: "2020", year: 2020, method: derived }
+      - { label: "2025", year: 2025, method: simulated, note: "Extrapolated projection, not an observation" }
+      - { label: "2030", year: 2030, method: simulated, note: "Extrapolated projection, not an observation" }
+    resolution_m: 100
+    coverage: Global
+    access_method: Anonymous HTTPS tile download or s3://jrc-ghsl/ghs-built-s (eu-central-1, unsigned).
+    processing_steps:
+      - Download 100 m Mollweide (EPSG:54009) tiles covering the bbox
+      - Reproject to EPSG:32644 with sum-preserving resampling (never bilinear)
+      - Clip to bbox and write COG
+    limitations:
+      - Modelled product; values are square metres of built-up surface per 100 m cell, not building counts.
+      - Epochs between satellite anchors are interpolated.
+      - 2025 and 2030 are projections and must be labelled simulated.
+    method: derived
+    verified: true
+    verification_note: Product page, AWS registry and FAQ (CC BY 4.0) checked 2026-12-19.
+    status: planned
+    phase: 3
+
+  - id: ghsl_age_r2025a
+    name: GHS-AGE R2025A dominant age of the built stock
+    provider: European Commission, Joint Research Centre
+    url: https://human-settlement.emergency.copernicus.eu/ghs_age.php
+    licence: CC BY 4.0
+    licence_url: https://creativecommons.org/licenses/by/4.0/
+    attribution: "GHS-AGE R2025A © European Union (Uhl et al.)"
+    observation: Epoch (1975-2020, 5-year classes) in which 50% of the 2020 built-up surface was first reached.
+    resolution_m: 100
+    coverage: Global
+    access_method: https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL/GHS_AGE_GLOBE_R2025A/
+    processing_steps:
+      - Download 100 m fine-class layer
+      - Reproject to EPSG:32644 with nearest-neighbour (categorical)
+    limitations:
+      - Not the construction year of any building; a statistical age of the cell's built stock.
+      - Derived from GHS-BUILT-S, so it inherits that model's limits.
+    method: derived
+    verified: true
+    verification_note: Product page and FTP index checked 2026-12-19.
+    status: planned
+    phase: 3
+
+  - id: ghsl_pop
+    name: GHS-POP population grid
+    provider: European Commission, Joint Research Centre
+    url: https://human-settlement.emergency.copernicus.eu/datasets.php
+    licence: CC BY 4.0
+    licence_url: https://creativecommons.org/licenses/by/4.0/
+    attribution: "GHS-POP © European Union"
+    observation: 5-year epochs; exact release and filenames confirmed at first download.
+    resolution_m: 100
+    coverage: Global
+    access_method: GHSL download portal
+    processing_steps: []
+    limitations:
+      - Modelled population disaggregated from census units; not a census count.
+    method: derived
+    verified: false
+    verification_note: Release and filenames not yet confirmed.
+    status: planned
+    phase: 6
+
+  - id: ghsl_built_h
+    name: GHS-BUILT-H building height (2018)
+    provider: European Commission, Joint Research Centre
+    url: https://human-settlement.emergency.copernicus.eu/datasets.php
+    licence: CC BY 4.0
+    licence_url: https://creativecommons.org/licenses/by/4.0/
+    attribution: "GHS-BUILT-H © European Union"
+    observation: Single epoch, 2018.
+    resolution_m: 100
+    coverage: Global
+    access_method: GHSL download portal
+    processing_steps: []
+    limitations:
+      - Modelled average height per cell, not per building.
+    method: derived
+    verified: false
+    verification_note: Release and filenames not yet confirmed.
+    status: planned
+    phase: 6
+
+  - id: jrc_gsw
+    name: JRC Global Surface Water v1.5
+    provider: European Commission JRC / Google
+    url: https://global-surface-water.appspot.com/download
+    licence: Copernicus free and open data, no restriction of use
+    licence_url: https://global-surface-water.appspot.com/download
+    attribution: "Source: EC JRC/Google"
+    citation: "Pekel J.-F., Cottam A., Gorelick N., Belward A.S. (2016). High-resolution mapping of global surface water and its long-term changes. Nature 540, 418-422. doi:10.1038/nature20584"
+    observation: Landsat-derived, March 1984 to December 2024. Yearly/monthly history for 2022-2024 must be merged with v1.4 for earlier years.
+    resolution_m: 30
+    coverage: Global
+    access_method: 10x10 degree GeoTIFF tiles (tile 70E_20N covers Hyderabad) via the JRC download script.
+    processing_steps:
+      - Download occurrence and yearly history tiles
+      - Clip to bbox, reproject to EPSG:32644 nearest-neighbour
+    limitations:
+      - 30 m pixels; small tanks gain or lose pixels from registration alone.
+      - Collection 2 years (2022-2024) can be offset by up to about one pixel from Collection 1 years.
+      - Seasonal drawdown must not be read as permanent loss.
+    method: derived
+    verified: true
+    verification_note: Download page, licence and 2026-10-15 update notes checked 2026-12-19.
+    status: planned
+    phase: 2
+
+  - id: landsat_c2_l2
+    name: Landsat Collection 2 Level-2 (surface reflectance and surface temperature)
+    provider: USGS / NASA, hosted by Microsoft Planetary Computer
+    url: https://planetarycomputer.microsoft.com/dataset/landsat-c2-l2
+    licence: Public domain (USGS); the STAC 'proprietary' label is a catalogue field, not the USGS terms
+    licence_url: https://www.usgs.gov/faqs/are-there-any-restrictions-use-or-redistribution-landsat-data
+    attribution: "Landsat imagery courtesy of the U.S. Geological Survey"
+    observation: August 1982 to present; scenes chosen per composite and listed in run manifests.
+    resolution_m: 30
+    coverage: Global
+    access_method: STAC API collection landsat-c2-l2 with free SAS signing.
+    processing_steps:
+      - QA_PIXEL cloud and shadow mask
+      - Seasonal median composite (post-monsoon window)
+      - Index computation (NDWI, NDVI, NDBI) in EPSG:32644
+    limitations:
+      - Thermal band is land-surface temperature (~100 m native), not air temperature.
+      - Landsat 7 after May 2003 has SLC-off gaps.
+    method: observed
+    verified: true
+    verification_note: Planetary Computer dataset page and USGS redistribution FAQ checked 2026-12-19.
+    status: planned
+    phase: 2
+
+  - id: sentinel2_l2a
+    name: Sentinel-2 Level-2A
+    provider: ESA Copernicus, hosted by Microsoft Planetary Computer
+    url: https://planetarycomputer.microsoft.com/dataset/sentinel-2-l2a
+    licence: Copernicus Sentinel data legal notice (free, full and open)
+    licence_url: https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice
+    attribution: "Contains modified Copernicus Sentinel data [year]"
+    observation: 2015 to present.
+    resolution_m: 10
+    coverage: Global
+    access_method: STAC API collection sentinel-2-l2a with free SAS signing.
+    processing_steps:
+      - SCL cloud mask
+      - Seasonal median composite
+    limitations:
+      - No coverage before mid-2015.
+      - Not comparable as 'change' with 30 m Landsat without resampling caveats.
+    method: observed
+    verified: true
+    verification_note: Copernicus legal notice checked 2026-12-19.
+    status: planned
+    phase: 4
+
+  - id: esa_worldcover
+    name: ESA WorldCover
+    provider: European Space Agency, WorldCover consortium
+    url: https://esa-worldcover.org/en
+    licence: CC BY 4.0
+    licence_url: https://creativecommons.org/licenses/by/4.0/
+    attribution: "© ESA WorldCover project / Contains modified Copernicus Sentinel data processed by ESA WorldCover consortium"
+    observation: 2020 (v100) and 2021 (v200).
+    epochs:
+      - { label: "2020 (v100)", year: 2020, method: derived }
+      - { label: "2021 (v200)", year: 2021, method: derived }
+    resolution_m: 10
+    coverage: Global
+    access_method: AWS open data bucket or Planetary Computer collection esa-worldcover.
+    processing_steps:
+      - Clip to bbox, nearest-neighbour reprojection
+    limitations:
+      - Global accuracy about 75-77%.
+      - 2020 and 2021 use different algorithms; their difference is not change.
+    method: derived
+    verified: true
+    verification_note: Sentinel Hub collection page and WorldCover site checked 2026-12-19.
+    status: planned
+    phase: 3
+
+  - id: dynamic_world
+    name: Dynamic World V1
+    provider: Google, World Resources Institute, National Geographic Society
+    url: https://developers.google.com/earth-engine/datasets/catalog/GOOGLE_DYNAMICWORLD_V1
+    licence: CC BY 4.0
+    licence_url: https://creativecommons.org/licenses/by/4.0/
+    attribution: "This dataset is produced for the Dynamic World Project by Google in partnership with National Geographic Society and the World Resources Institute."
+    observation: Per Sentinel-2 scene from 2015-06-27, cloud cover <= 35%.
+    resolution_m: 10
+    coverage: Global
+    access_method: Google Earth Engine only.
+    processing_steps: []
+    limitations:
+      - Per-scene labels need a seasonal composite before any change claim.
+      - Distributed through Earth Engine, which this project does not use.
+    method: derived
+    verified: true
+    verification_note: Licence checked 2026-12-19. Deferred because the only access path found is Earth Engine.
+    status: deferred
+    phase: 5
+
+  - id: copernicus_dem_glo30
+    name: Copernicus DEM GLO-30
+    provider: ESA / DLR / Airbus under Copernicus
+    url: https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM
+    licence: Copernicus DEM GLO-30 free licence
+    licence_url: https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/DEM/resources/license/License-COPDEM-30.pdf
+    attribution: "produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved"
+    observation: TanDEM-X acquisitions 2011-2015.
+    resolution_m: 30
+    coverage: Global
+    access_method: Copernicus Data Space Ecosystem after free registration.
+    processing_steps: []
+    limitations:
+      - Digital surface model (includes buildings and trees), not bare earth.
+    method: observed
+    verified: true
+    verification_note: Collection page and licence PDF checked 2026-12-19.
+    status: planned
+    phase: 8
+
+  - id: hydraa_lakes_ftl
+    name: HYDRAA lake FTL boundaries (NRSC Bhuvan GWC layers)
+    provider: HYDRAA / NRSC
+    url: https://bhuvan-vec3.nrsc.gov.in/bhuvan/gwc/demo
+    licence: Unknown; no open redistribution licence found
+    attribution: "HYDRAA / NRSC"
+    observation: Unknown; boundaries reportedly derived from a 2006 NRSC DEM.
+    resolution_m: null
+    coverage: HYDRAA jurisdiction (up to the ORR)
+    access_method: Visible as GWC demo layers Hydraa:lakes_ftl and Hydraa:lakes_ftl_buffer; visibility is not permission.
+    processing_steps: []
+    limitations:
+      - Licence unknown; must not be ingested until permission is documented.
+    method: observed
+    verified: false
+    verification_note: Endpoint observed 2026-12-19; no licence found.
+    status: blocked
+    phase: 2
+
+  - id: hmda_lakes_portal
+    name: HMDA lakes notification portal
+    provider: Hyderabad Metropolitan Development Authority
+    url: https://lakes.hmda.gov.in/
+    licence: Unknown
+    attribution: "HMDA"
+    observation: Preliminary and final FTL notifications per lake.
+    resolution_m: null
+    coverage: HMDA area
+    access_method: Web search form only.
+    processing_steps: []
+    limitations:
+      - No bulk download or licence found.
+    method: observed
+    verified: false
+    verification_note: Portal observed 2026-12-19.
+    status: blocked
+    phase: 2
+
+  - id: official_ghmc_boundary
+    name: GHMC boundary (Telangana TGRAC ArcGIS service)
+    provider: Government of Telangana
+    url: https://tgrac.telangana.gov.in/arcgis/rest/services/TCUR_Folder/TCUR_Telangana_Core_Urban_Region_V2/MapServer/45
+    licence: Unknown
+    attribution: "Government of Telangana"
+    observation: Unknown
+    resolution_m: null
+    coverage: GHMC
+    access_method: ArcGIS REST query.
+    processing_steps: []
+    limitations:
+      - Indian government copyright is not assumed open; OSM boundary used instead.
+    method: observed
+    verified: false
+    verification_note: Service observed 2026-12-19; no licence found.
+    status: blocked
+    phase: 1
+
+  - id: esri_wayback
+    name: Esri World Imagery Wayback
+    provider: Esri
+    url: https://livingatlas.arcgis.com/wayback/
+    licence: Esri Master License Agreement
+    attribution: "Esri, Maxar, Earthstar Geographics, and the GIS User Community"
+    observation: Archived World Imagery versions from 2014-02-20.
+    resolution_m: null
+    coverage: Global (variable)
+    access_method: ArcGIS tile services.
+    processing_steps: []
+    limitations:
+      - Terms forbid offline tile export, caching and redistribution; not embedded.
+    method: observed
+    verified: false
+    verification_note: Terms read 2026-12-19; incompatible with this app's use.
+    status: deferred
+    phase: 4
+
+  - id: usgs_corona
+    name: CORONA declassified satellite imagery
+    provider: USGS EarthExplorer
+    url: https://earthexplorer.usgs.gov/
+    licence: Public domain (USGS)
+    attribution: "Declassified CORONA imagery courtesy of the U.S. Geological Survey"
+    observation: 1960-1972
+    resolution_m: null
+    coverage: Variable
+    access_method: EarthExplorer order and download.
+    processing_steps:
+      - GDAL ground-control-point warp with recorded RMSE
+    limitations:
+      - Approximate footprints; needs manual georeferencing.
+    method: observed
+    verified: false
+    verification_note: Scene availability over Hyderabad not yet checked.
+    status: deferred
+    phase: 4
+
+  - id: allmaps_old_maps
+    name: Historical map scans georeferenced with Allmaps
+    provider: Various IIIF holders
+    url: https://allmaps.org/
+    licence: Per item; none checked
+    attribution: "Per item"
+    observation: Per item
+    resolution_m: null
+    coverage: Per item
+    access_method: IIIF manifest plus Allmaps annotation.
+    processing_steps: []
+    limitations:
+      - No Hyderabad sheet with a checked licence identified.
+    method: observed
+    verified: false
+    verification_note: No candidate item yet.
+    status: deferred
+    phase: 4
+
+  - id: overture_maps
+    name: Overture Maps (base, buildings, transportation)
+    provider: Overture Maps Foundation
+    url: https://docs.overturemaps.org/
+    licence: ODbL 1.0 plus per-source CC BY 4.0 attributions
+    licence_url: https://docs.overturemaps.org/attribution/
+    attribution: "© OpenStreetMap contributors, Overture Maps Foundation"
+    observation: Monthly releases (2026-12-16.0 latest seen).
+    resolution_m: null
+    coverage: Global
+    access_method: GeoParquet on S3 / Azure.
+    processing_steps: []
+    limitations:
+      - Many Hyderabad building footprints are ML-derived with lower precision.
+    method: derived
+    verified: true
+    verification_note: Attribution page checked 2026-12-19. Deferred to keep Phase 1 attribution to OSM only.
+    status: deferred
+    phase: 6
