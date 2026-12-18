@@ -1,0 +1,118 @@
+import { create } from "zustand";
+import type { CoordFormat, Layer, Provenance } from "../types";
+
+export interface FeatureSelection {
+  kind: "feature";
+  lngLat: [number, number];
+  layerId: string;
+  layerLabel: string;
+  sourceLayer: string;
+  featureId: string | number | null;
+  name: string | null;
+  tags: Record<string, string>;
+  provenance: Provenance[];
+}
+
+export interface PointSelection {
+  kind: "point";
+  lngLat: [number, number];
+}
+
+export interface PlaceSelection {
+  kind: "place";
+  lngLat: [number, number];
+  name: string;
+  placeKind: string;
+  osmId: string;
+  provenance: Provenance[];
+}
+
+export type Selection = FeatureSelection | PointSelection | PlaceSelection;
+
+export type SheetId = "none" | "layers" | "inspect" | "modules";
+export type BasemapStatus = "loading" | "ready" | "missing" | "error";
+
+interface MapState {
+  visibility: Record<string, boolean>;
+  initVisibility: (layers: Layer[]) => void;
+  setVisible: (id: string, visible: boolean) => void;
+  toggle: (id: string) => void;
+
+  selection: Selection | null;
+  select: (selection: Selection | null) => void;
+
+  pointer: { lat: number; lon: number } | null;
+  setPointer: (pointer: { lat: number; lon: number } | null) => void;
+  camera: { lat: number; lon: number; zoom: number };
+  setCamera: (camera: { lat: number; lon: number; zoom: number }) => void;
+
+  coordFormat: CoordFormat;
+  setCoordFormat: (format: CoordFormat) => void;
+
+  leftDockOpen: boolean;
+  leftSection: "layers" | "legend";
+  setLeftDock: (open: boolean, section?: "layers" | "legend") => void;
+
+  sheet: SheetId;
+  setSheet: (sheet: SheetId) => void;
+
+  basemapStatus: BasemapStatus;
+  basemapError: string | null;
+  setBasemapStatus: (status: BasemapStatus, error?: string | null) => void;
+}
+
+export const useMapStore = create<MapState>((set) => ({
+  visibility: {},
+  initVisibility: (layers) =>
+    set((state) => {
+      const next = { ...state.visibility };
+      for (const layer of layers) {
+        if (!(layer.id in next)) next[layer.id] = layer.default_visible;
+      }
+      return { visibility: next };
+    }),
+  setVisible: (id, visible) =>
+    set((state) => {
+      const selection =
+        !visible && state.selection?.kind === "feature" && state.selection.layerId === id
+          ? null
+          : state.selection;
+      return { visibility: { ...state.visibility, [id]: visible }, selection };
+    }),
+  toggle: (id) =>
+    set((state) => {
+      const visible = !state.visibility[id];
+      const selection =
+        !visible && state.selection?.kind === "feature" && state.selection.layerId === id
+          ? null
+          : state.selection;
+      return { visibility: { ...state.visibility, [id]: visible }, selection };
+    }),
+
+  selection: null,
+  select: (selection) =>
+    set((state) => ({
+      selection,
+      sheet: selection ? "inspect" : state.sheet === "inspect" ? "none" : state.sheet,
+    })),
+
+  pointer: null,
+  setPointer: (pointer) => set({ pointer }),
+  camera: { lat: 0, lon: 0, zoom: 0 },
+  setCamera: (camera) => set({ camera }),
+
+  coordFormat: "decimal",
+  setCoordFormat: (coordFormat) => set({ coordFormat }),
+
+  leftDockOpen: true,
+  leftSection: "layers",
+  setLeftDock: (open, section) =>
+    set((state) => ({ leftDockOpen: open, leftSection: section ?? state.leftSection })),
+
+  sheet: "none",
+  setSheet: (sheet) => set({ sheet }),
+
+  basemapStatus: "loading",
+  basemapError: null,
+  setBasemapStatus: (basemapStatus, basemapError = null) => set({ basemapStatus, basemapError }),
+}));
