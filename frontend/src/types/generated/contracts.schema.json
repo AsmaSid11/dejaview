@@ -1,0 +1,1509 @@
+{
+  "$defs": {
+    "BBox": {
+      "additionalProperties": false,
+      "properties": {
+        "east": {
+          "maximum": 180,
+          "minimum": -180,
+          "type": "number"
+        },
+        "north": {
+          "maximum": 90,
+          "minimum": -90,
+          "type": "number"
+        },
+        "south": {
+          "maximum": 90,
+          "minimum": -90,
+          "type": "number"
+        },
+        "west": {
+          "maximum": 180,
+          "minimum": -180,
+          "type": "number"
+        }
+      },
+      "required": [
+        "west",
+        "south",
+        "east",
+        "north"
+      ],
+      "title": "BBox",
+      "type": "object"
+    },
+    "Camera": {
+      "additionalProperties": false,
+      "properties": {
+        "bearing": {
+          "default": 0,
+          "type": "number"
+        },
+        "lat": {
+          "maximum": 90,
+          "minimum": -90,
+          "type": "number"
+        },
+        "lon": {
+          "maximum": 180,
+          "minimum": -180,
+          "type": "number"
+        },
+        "pitch": {
+          "default": 0,
+          "maximum": 85,
+          "minimum": 0,
+          "type": "number"
+        },
+        "zoom": {
+          "maximum": 22,
+          "minimum": 0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "lon",
+        "lat",
+        "zoom"
+      ],
+      "title": "Camera",
+      "type": "object"
+    },
+    "City": {
+      "additionalProperties": false,
+      "properties": {
+        "basemap_archive": {
+          "description": "Path of the basemap PMTiles under data/tiles/",
+          "type": "string"
+        },
+        "bbox": {
+          "$ref": "#/$defs/BBox"
+        },
+        "bbox_status": {
+          "description": "Why this bbox, and whether it is provisional",
+          "type": "string"
+        },
+        "boundary_note": {
+          "type": "string"
+        },
+        "boundary_osm_relation": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "camera": {
+          "$ref": "#/$defs/Camera"
+        },
+        "country": {
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z0-9-]+$",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "projected_crs": {
+          "description": "CRS used for every area and distance, e.g. EPSG:32644",
+          "type": "string"
+        },
+        "region": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "country",
+        "region",
+        "projected_crs",
+        "camera",
+        "bbox",
+        "bbox_status",
+        "boundary_note",
+        "basemap_archive"
+      ],
+      "title": "City",
+      "type": "object"
+    },
+    "CityList": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/City"
+          },
+          "type": "array"
+        },
+        "page": {
+          "$ref": "#/$defs/PageMeta"
+        }
+      },
+      "required": [
+        "items",
+        "page"
+      ],
+      "title": "CityList",
+      "type": "object"
+    },
+    "Confidence": {
+      "additionalProperties": false,
+      "description": "Confidence in one finding. Never a score for a whole location.",
+      "properties": {
+        "factors": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ConfidenceFactors"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Null when the finding is unavailable and was not scored"
+        },
+        "level": {
+          "enum": [
+            "high",
+            "medium",
+            "low",
+            "unavailable"
+          ],
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "level",
+        "reason"
+      ],
+      "title": "Confidence",
+      "type": "object"
+    },
+    "ConfidenceFactors": {
+      "additionalProperties": false,
+      "description": "Each factor is scored 0, 1 or 2. See docs/METHODOLOGY.md for the rubric.",
+      "properties": {
+        "observation_count": {
+          "maximum": 2,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "observation_quality": {
+          "maximum": 2,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "source_agreement": {
+          "maximum": 2,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "source_quality": {
+          "maximum": 2,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "spatial_resolution": {
+          "maximum": 2,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "temporal_coverage": {
+          "maximum": 2,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "source_quality",
+        "spatial_resolution",
+        "temporal_coverage",
+        "observation_quality",
+        "observation_count",
+        "source_agreement"
+      ],
+      "title": "ConfidenceFactors",
+      "type": "object"
+    },
+    "DatasetEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "access_method": {
+          "type": "string"
+        },
+        "attribution": {
+          "type": "string"
+        },
+        "citation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "city_ids": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "coverage": {
+          "type": "string"
+        },
+        "epochs": {
+          "items": {
+            "$ref": "#/$defs/Epoch"
+          },
+          "type": "array"
+        },
+        "id": {
+          "pattern": "^[a-z0-9_]+$",
+          "type": "string"
+        },
+        "licence": {
+          "type": "string"
+        },
+        "licence_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "limitations": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "method": {
+          "enum": [
+            "observed",
+            "derived",
+            "simulated"
+          ],
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "observation": {
+          "description": "Observation dates or range, in words",
+          "type": "string"
+        },
+        "phase": {
+          "description": "Phase in which the dataset is first used",
+          "maximum": 9,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "processing_steps": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "provider": {
+          "type": "string"
+        },
+        "resolution_m": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "status": {
+          "enum": [
+            "planned",
+            "ingested",
+            "blocked",
+            "deferred",
+            "not_used"
+          ],
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "verification_note": {
+          "type": "string"
+        },
+        "verified": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "provider",
+        "url",
+        "licence",
+        "attribution",
+        "observation",
+        "coverage",
+        "access_method",
+        "method",
+        "verified",
+        "verification_note",
+        "status",
+        "phase"
+      ],
+      "title": "DatasetEntry",
+      "type": "object"
+    },
+    "DatasetList": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/DatasetEntry"
+          },
+          "type": "array"
+        },
+        "page": {
+          "$ref": "#/$defs/PageMeta"
+        }
+      },
+      "required": [
+        "items",
+        "page"
+      ],
+      "title": "DatasetList",
+      "type": "object"
+    },
+    "DatasetManifest": {
+      "additionalProperties": false,
+      "properties": {
+        "datasets": {
+          "items": {
+            "$ref": "#/$defs/DatasetEntry"
+          },
+          "type": "array"
+        },
+        "version": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "version",
+        "datasets"
+      ],
+      "title": "DatasetManifest",
+      "type": "object"
+    },
+    "DateRange": {
+      "additionalProperties": false,
+      "properties": {
+        "end": {
+          "format": "date",
+          "type": "string"
+        },
+        "start": {
+          "format": "date",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "title": "DateRange",
+      "type": "object"
+    },
+    "Epoch": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "description": "e.g. '1990' or '2023 Oct-Dec'",
+          "type": "string"
+        },
+        "method": {
+          "enum": [
+            "observed",
+            "derived",
+            "simulated"
+          ],
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "year": {
+          "maximum": 2100,
+          "minimum": 1900,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "label",
+        "year",
+        "method"
+      ],
+      "title": "Epoch",
+      "type": "object"
+    },
+    "ErrorBody": {
+      "additionalProperties": false,
+      "properties": {
+        "error": {
+          "$ref": "#/$defs/ErrorDetail"
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "title": "ErrorBody",
+      "type": "object"
+    },
+    "ErrorDetail": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "details": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "title": "ErrorDetail",
+      "type": "object"
+    },
+    "Gazetteer": {
+      "additionalProperties": false,
+      "properties": {
+        "available": {
+          "type": "boolean"
+        },
+        "city_id": {
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/GazetteerEntry"
+          },
+          "type": "array"
+        },
+        "provenance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Provenance"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unavailable_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "city_id",
+        "available",
+        "unavailable_reason",
+        "items",
+        "provenance"
+      ],
+      "title": "Gazetteer",
+      "type": "object"
+    },
+    "GazetteerEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "description": "OSM tag summary, e.g. 'place=suburb' or 'natural=water'",
+          "type": "string"
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lon": {
+          "type": "number"
+        },
+        "name": {
+          "type": "string"
+        },
+        "osm_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "kind",
+        "lon",
+        "lat",
+        "osm_id"
+      ],
+      "title": "GazetteerEntry",
+      "type": "object"
+    },
+    "HealthResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "basemap_archive": {
+          "enum": [
+            "present",
+            "missing"
+          ],
+          "type": "string"
+        },
+        "database": {
+          "enum": [
+            "ok",
+            "unavailable"
+          ],
+          "type": "string"
+        },
+        "database_detail": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "status": {
+          "const": "ok",
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "version",
+        "database",
+        "basemap_archive"
+      ],
+      "title": "HealthResponse",
+      "type": "object"
+    },
+    "HistoricalImagery": {
+      "additionalProperties": false,
+      "properties": {
+        "date": {
+          "format": "date",
+          "type": "string"
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance"
+        },
+        "source": {
+          "type": "string"
+        },
+        "tile_url_template": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "date",
+        "source",
+        "tile_url_template",
+        "provenance"
+      ],
+      "title": "HistoricalImagery",
+      "type": "object"
+    },
+    "InspectLocation": {
+      "additionalProperties": false,
+      "properties": {
+        "lat": {
+          "maximum": 90,
+          "minimum": -90,
+          "type": "number"
+        },
+        "lon": {
+          "maximum": 180,
+          "minimum": -180,
+          "type": "number"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "neighbourhood": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Only from a cited polygon; never inferred"
+        }
+      },
+      "required": [
+        "lat",
+        "lon"
+      ],
+      "title": "InspectLocation",
+      "type": "object"
+    },
+    "InspectResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "city_id": {
+          "type": "string"
+        },
+        "historical_imagery": {
+          "items": {
+            "$ref": "#/$defs/HistoricalImagery"
+          },
+          "type": "array"
+        },
+        "location": {
+          "$ref": "#/$defs/InspectLocation"
+        },
+        "nearby_features": {
+          "items": {
+            "$ref": "#/$defs/NearbyFeature"
+          },
+          "type": "array"
+        },
+        "observed_changes": {
+          "items": {
+            "$ref": "#/$defs/ObservedChange"
+          },
+          "type": "array"
+        },
+        "samples": {
+          "items": {
+            "$ref": "#/$defs/LandCoverSample"
+          },
+          "type": "array"
+        },
+        "unavailable": {
+          "description": "What we cannot answer here, stated plainly",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "city_id",
+        "location"
+      ],
+      "title": "InspectResponse",
+      "type": "object"
+    },
+    "LandCoverSample": {
+      "additionalProperties": false,
+      "properties": {
+        "classification": {
+          "type": "string"
+        },
+        "confidence": {
+          "$ref": "#/$defs/Confidence"
+        },
+        "epoch_label": {
+          "description": "Human label for the epoch, e.g. '1990' or 'Oct-Dec 2023'",
+          "type": "string"
+        },
+        "observation_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Raw value when the product is continuous, e.g. built-up m\u00b2"
+        }
+      },
+      "required": [
+        "classification",
+        "epoch_label",
+        "provenance",
+        "confidence"
+      ],
+      "title": "LandCoverSample",
+      "type": "object"
+    },
+    "Layer": {
+      "additionalProperties": false,
+      "description": "A layer as returned by the API, with availability resolved against files on disk.",
+      "properties": {
+        "available": {
+          "type": "boolean"
+        },
+        "city_id": {
+          "type": "string"
+        },
+        "default_visible": {
+          "type": "boolean"
+        },
+        "description": {
+          "type": "string"
+        },
+        "group": {
+          "enum": [
+            "basemap",
+            "overlay"
+          ],
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "identity": {
+          "enum": [
+            "current",
+            "historical",
+            "environmental",
+            "simulated",
+            "neutral"
+          ],
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "legend": {
+          "items": {
+            "$ref": "#/$defs/LegendItem"
+          },
+          "type": "array"
+        },
+        "modules": {
+          "items": {
+            "enum": [
+              "time-machine",
+              "what-was-here",
+              "disappeared",
+              "invisible-city",
+              "stories",
+              "scenarios"
+            ],
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "provenance": {
+          "items": {
+            "$ref": "#/$defs/Provenance"
+          },
+          "type": "array"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LayerSource"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "style_layers": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "unavailable_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "city_id",
+        "label",
+        "description",
+        "group",
+        "identity",
+        "modules",
+        "source",
+        "style_layers",
+        "legend",
+        "default_visible",
+        "available",
+        "unavailable_reason",
+        "provenance"
+      ],
+      "title": "Layer",
+      "type": "object"
+    },
+    "LayerConfig": {
+      "additionalProperties": false,
+      "description": "One entry of data/layers.yaml, as authored.",
+      "properties": {
+        "city_id": {
+          "type": "string"
+        },
+        "dataset_ids": {
+          "description": "Manifest ids this layer is built from",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "default_visible": {
+          "default": true,
+          "type": "boolean"
+        },
+        "description": {
+          "type": "string"
+        },
+        "group": {
+          "enum": [
+            "basemap",
+            "overlay"
+          ],
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z0-9-]+$",
+          "type": "string"
+        },
+        "identity": {
+          "enum": [
+            "current",
+            "historical",
+            "environmental",
+            "simulated",
+            "neutral"
+          ],
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "legend": {
+          "items": {
+            "$ref": "#/$defs/LegendItem"
+          },
+          "type": "array"
+        },
+        "modules": {
+          "items": {
+            "enum": [
+              "time-machine",
+              "what-was-here",
+              "disappeared",
+              "invisible-city",
+              "stories",
+              "scenarios"
+            ],
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LayerSource"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "style_layers": {
+          "description": "MapLibre style layer ids this toggle controls",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "unavailable_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Set when the layer is planned but not built in this phase"
+        }
+      },
+      "required": [
+        "id",
+        "city_id",
+        "label",
+        "description",
+        "group",
+        "identity",
+        "modules",
+        "dataset_ids"
+      ],
+      "title": "LayerConfig",
+      "type": "object"
+    },
+    "LayerList": {
+      "additionalProperties": false,
+      "properties": {
+        "city_id": {
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/Layer"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "city_id",
+        "items"
+      ],
+      "title": "LayerList",
+      "type": "object"
+    },
+    "LayerSource": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "pmtiles-vector",
+            "pmtiles-raster",
+            "geojson",
+            "cog"
+          ],
+          "type": "string"
+        },
+        "path": {
+          "description": "Path under data/, served at /tiles for tiles/",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "path"
+      ],
+      "title": "LayerSource",
+      "type": "object"
+    },
+    "LegendItem": {
+      "additionalProperties": false,
+      "properties": {
+        "color": {
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "shape": {
+          "enum": [
+            "fill",
+            "line",
+            "dashed-line",
+            "dotted-line",
+            "point",
+            "label"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "color",
+        "shape"
+      ],
+      "title": "LegendItem",
+      "type": "object"
+    },
+    "NearbyFeature": {
+      "additionalProperties": false,
+      "properties": {
+        "area_now_m2": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "area_then_m2": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "boundary_type": {
+          "anyOf": [
+            {
+              "enum": [
+                "official",
+                "ftl",
+                "observed_extent"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "distance_m": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "feature_id": {
+          "type": "string"
+        },
+        "kind": {
+          "description": "e.g. 'lake'",
+          "type": "string"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance"
+        }
+      },
+      "required": [
+        "feature_id",
+        "kind",
+        "distance_m",
+        "provenance"
+      ],
+      "title": "NearbyFeature",
+      "type": "object"
+    },
+    "ObservedChange": {
+      "additionalProperties": false,
+      "properties": {
+        "confidence": {
+          "$ref": "#/$defs/Confidence"
+        },
+        "description": {
+          "type": "string"
+        },
+        "from_label": {
+          "type": "string"
+        },
+        "method": {
+          "enum": [
+            "observed",
+            "derived",
+            "simulated"
+          ],
+          "type": "string"
+        },
+        "provenance": {
+          "items": {
+            "$ref": "#/$defs/Provenance"
+          },
+          "type": "array"
+        },
+        "to_label": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "description",
+        "method",
+        "from_label",
+        "to_label",
+        "provenance",
+        "confidence"
+      ],
+      "title": "ObservedChange",
+      "type": "object"
+    },
+    "PageMeta": {
+      "additionalProperties": false,
+      "properties": {
+        "limit": {
+          "maximum": 100,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "offset": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "total": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "limit",
+        "offset",
+        "total"
+      ],
+      "title": "PageMeta",
+      "type": "object"
+    },
+    "Provenance": {
+      "additionalProperties": false,
+      "description": "Where a value came from. Attached to every response that carries data.",
+      "properties": {
+        "attribution": {
+          "description": "Exact credit line required by the licence",
+          "type": "string"
+        },
+        "dataset_name": {
+          "type": "string"
+        },
+        "date_range": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DateRange"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "licence": {
+          "type": "string"
+        },
+        "limitations": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "method": {
+          "enum": [
+            "observed",
+            "derived",
+            "simulated"
+          ],
+          "type": "string"
+        },
+        "observation_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "processing": {
+          "type": "string"
+        },
+        "prototype": {
+          "default": false,
+          "type": "boolean"
+        },
+        "provider": {
+          "type": "string"
+        },
+        "resolution_m": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "source_id": {
+          "description": "Dataset id from data/manifest.yaml",
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_id",
+        "dataset_name",
+        "provider",
+        "url",
+        "licence",
+        "attribution",
+        "method",
+        "processing"
+      ],
+      "title": "Provenance",
+      "type": "object"
+    },
+    "WaterBoundary": {
+      "additionalProperties": false,
+      "properties": {
+        "boundary_type": {
+          "enum": [
+            "official",
+            "ftl",
+            "observed_extent"
+          ],
+          "type": "string"
+        },
+        "city_id": {
+          "type": "string"
+        },
+        "composite_method": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "e.g. 'median of 4 scenes, Oct-Dec 2023'; null for vectors"
+        },
+        "geometry": {
+          "additionalProperties": true,
+          "description": "GeoJSON geometry in EPSG:4326",
+          "type": "object"
+        },
+        "lake_id": {
+          "type": "string"
+        },
+        "observation_dates": {
+          "items": {
+            "format": "date",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance"
+        },
+        "season": {
+          "enum": [
+            "pre_monsoon",
+            "monsoon",
+            "post_monsoon",
+            "winter",
+            "annual",
+            "unknown"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "boundary_type",
+        "lake_id",
+        "city_id",
+        "geometry",
+        "season",
+        "provenance"
+      ],
+      "title": "WaterBoundary",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Generated from backend/app/schemas. Do not edit by hand.",
+  "properties": {
+    "BBox": {
+      "$ref": "#/$defs/BBox"
+    },
+    "Camera": {
+      "$ref": "#/$defs/Camera"
+    },
+    "City": {
+      "$ref": "#/$defs/City"
+    },
+    "CityList": {
+      "$ref": "#/$defs/CityList"
+    },
+    "Confidence": {
+      "$ref": "#/$defs/Confidence"
+    },
+    "ConfidenceFactors": {
+      "$ref": "#/$defs/ConfidenceFactors"
+    },
+    "DatasetEntry": {
+      "$ref": "#/$defs/DatasetEntry"
+    },
+    "DatasetList": {
+      "$ref": "#/$defs/DatasetList"
+    },
+    "DatasetManifest": {
+      "$ref": "#/$defs/DatasetManifest"
+    },
+    "DateRange": {
+      "$ref": "#/$defs/DateRange"
+    },
+    "Epoch": {
+      "$ref": "#/$defs/Epoch"
+    },
+    "ErrorBody": {
+      "$ref": "#/$defs/ErrorBody"
+    },
+    "ErrorDetail": {
+      "$ref": "#/$defs/ErrorDetail"
+    },
+    "Gazetteer": {
+      "$ref": "#/$defs/Gazetteer"
+    },
+    "GazetteerEntry": {
+      "$ref": "#/$defs/GazetteerEntry"
+    },
+    "HealthResponse": {
+      "$ref": "#/$defs/HealthResponse"
+    },
+    "HistoricalImagery": {
+      "$ref": "#/$defs/HistoricalImagery"
+    },
+    "InspectLocation": {
+      "$ref": "#/$defs/InspectLocation"
+    },
+    "InspectResponse": {
+      "$ref": "#/$defs/InspectResponse"
+    },
+    "LandCoverSample": {
+      "$ref": "#/$defs/LandCoverSample"
+    },
+    "Layer": {
+      "$ref": "#/$defs/Layer"
+    },
+    "LayerConfig": {
+      "$ref": "#/$defs/LayerConfig"
+    },
+    "LayerList": {
+      "$ref": "#/$defs/LayerList"
+    },
+    "LayerSource": {
+      "$ref": "#/$defs/LayerSource"
+    },
+    "LegendItem": {
+      "$ref": "#/$defs/LegendItem"
+    },
+    "NearbyFeature": {
+      "$ref": "#/$defs/NearbyFeature"
+    },
+    "ObservedChange": {
+      "$ref": "#/$defs/ObservedChange"
+    },
+    "PageMeta": {
+      "$ref": "#/$defs/PageMeta"
+    },
+    "Provenance": {
+      "$ref": "#/$defs/Provenance"
+    },
+    "WaterBoundary": {
+      "$ref": "#/$defs/WaterBoundary"
+    }
+  },
+  "title": "DejaViewContracts",
+  "type": "object"
+}

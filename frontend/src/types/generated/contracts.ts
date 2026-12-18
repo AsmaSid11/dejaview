@@ -1,0 +1,473 @@
+/* Generated from backend/app/schemas via `just schemas`. Do not edit by hand. */
+
+/**
+ * Generated from backend/app/schemas. Do not edit by hand.
+ */
+export interface DejaViewContracts {
+  BBox?: BBox;
+  Camera?: Camera;
+  City?: City;
+  CityList?: CityList;
+  Confidence?: Confidence;
+  ConfidenceFactors?: ConfidenceFactors;
+  DatasetEntry?: DatasetEntry;
+  DatasetList?: DatasetList;
+  DatasetManifest?: DatasetManifest;
+  DateRange?: DateRange;
+  Epoch?: Epoch;
+  ErrorBody?: ErrorBody;
+  ErrorDetail?: ErrorDetail;
+  Gazetteer?: Gazetteer;
+  GazetteerEntry?: GazetteerEntry;
+  HealthResponse?: HealthResponse;
+  HistoricalImagery?: HistoricalImagery;
+  InspectLocation?: InspectLocation;
+  InspectResponse?: InspectResponse;
+  LandCoverSample?: LandCoverSample;
+  Layer?: Layer;
+  LayerConfig?: LayerConfig;
+  LayerList?: LayerList;
+  LayerSource?: LayerSource;
+  LegendItem?: LegendItem;
+  NearbyFeature?: NearbyFeature;
+  ObservedChange?: ObservedChange;
+  PageMeta?: PageMeta;
+  Provenance?: Provenance;
+  WaterBoundary?: WaterBoundary;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "BBox".
+ */
+export interface BBox {
+  east: number;
+  north: number;
+  south: number;
+  west: number;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "Camera".
+ */
+export interface Camera {
+  bearing?: number;
+  lat: number;
+  lon: number;
+  pitch?: number;
+  zoom: number;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "City".
+ */
+export interface City {
+  /**
+   * Path of the basemap PMTiles under data/tiles/
+   */
+  basemap_archive: string;
+  bbox: BBox;
+  /**
+   * Why this bbox, and whether it is provisional
+   */
+  bbox_status: string;
+  boundary_note: string;
+  boundary_osm_relation?: number | null;
+  camera: Camera;
+  country: string;
+  id: string;
+  name: string;
+  /**
+   * CRS used for every area and distance, e.g. EPSG:32644
+   */
+  projected_crs: string;
+  region: string;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "CityList".
+ */
+export interface CityList {
+  items: City[];
+  page: PageMeta;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "PageMeta".
+ */
+export interface PageMeta {
+  limit: number;
+  offset: number;
+  total: number;
+}
+/**
+ * Confidence in one finding. Never a score for a whole location.
+ *
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "Confidence".
+ */
+export interface Confidence {
+  /**
+   * Null when the finding is unavailable and was not scored
+   */
+  factors?: ConfidenceFactors | null;
+  level: "high" | "medium" | "low" | "unavailable";
+  reason: string;
+}
+/**
+ * Each factor is scored 0, 1 or 2. See docs/METHODOLOGY.md for the rubric.
+ *
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "ConfidenceFactors".
+ */
+export interface ConfidenceFactors {
+  observation_count: number;
+  observation_quality: number;
+  source_agreement: number;
+  source_quality: number;
+  spatial_resolution: number;
+  temporal_coverage: number;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "DatasetEntry".
+ */
+export interface DatasetEntry {
+  access_method: string;
+  attribution: string;
+  citation?: string | null;
+  city_ids?: string[];
+  coverage: string;
+  epochs?: Epoch[];
+  id: string;
+  licence: string;
+  licence_url?: string | null;
+  limitations?: string[];
+  method: "observed" | "derived" | "simulated";
+  name: string;
+  /**
+   * Observation dates or range, in words
+   */
+  observation: string;
+  /**
+   * Phase in which the dataset is first used
+   */
+  phase: number;
+  processing_steps?: string[];
+  provider: string;
+  resolution_m?: number | null;
+  status: "planned" | "ingested" | "blocked" | "deferred" | "not_used";
+  url: string;
+  verification_note: string;
+  verified: boolean;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "Epoch".
+ */
+export interface Epoch {
+  /**
+   * e.g. '1990' or '2023 Oct-Dec'
+   */
+  label: string;
+  method: "observed" | "derived" | "simulated";
+  note?: string | null;
+  year: number;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "DatasetList".
+ */
+export interface DatasetList {
+  items: DatasetEntry[];
+  page: PageMeta;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "DatasetManifest".
+ */
+export interface DatasetManifest {
+  datasets: DatasetEntry[];
+  version: number;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "DateRange".
+ */
+export interface DateRange {
+  end: string;
+  start: string;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "ErrorBody".
+ */
+export interface ErrorBody {
+  error: ErrorDetail;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "ErrorDetail".
+ */
+export interface ErrorDetail {
+  code: string;
+  details?: {
+    [k: string]: unknown | undefined;
+  };
+  message: string;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "Gazetteer".
+ */
+export interface Gazetteer {
+  available: boolean;
+  city_id: string;
+  items: GazetteerEntry[];
+  provenance: Provenance | null;
+  unavailable_reason: string | null;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "GazetteerEntry".
+ */
+export interface GazetteerEntry {
+  /**
+   * OSM tag summary, e.g. 'place=suburb' or 'natural=water'
+   */
+  kind: string;
+  lat: number;
+  lon: number;
+  name: string;
+  osm_id: string;
+}
+/**
+ * Where a value came from. Attached to every response that carries data.
+ *
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "Provenance".
+ */
+export interface Provenance {
+  /**
+   * Exact credit line required by the licence
+   */
+  attribution: string;
+  dataset_name: string;
+  date_range?: DateRange | null;
+  licence: string;
+  limitations?: string[];
+  method: "observed" | "derived" | "simulated";
+  observation_date?: string | null;
+  processing: string;
+  prototype?: boolean;
+  provider: string;
+  resolution_m?: number | null;
+  /**
+   * Dataset id from data/manifest.yaml
+   */
+  source_id: string;
+  url: string;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "HealthResponse".
+ */
+export interface HealthResponse {
+  basemap_archive: "present" | "missing";
+  database: "ok" | "unavailable";
+  database_detail?: string | null;
+  status: "ok";
+  version: string;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "HistoricalImagery".
+ */
+export interface HistoricalImagery {
+  date: string;
+  provenance: Provenance;
+  source: string;
+  tile_url_template: string;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "InspectLocation".
+ */
+export interface InspectLocation {
+  lat: number;
+  lon: number;
+  name?: string | null;
+  /**
+   * Only from a cited polygon; never inferred
+   */
+  neighbourhood?: string | null;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "InspectResponse".
+ */
+export interface InspectResponse {
+  city_id: string;
+  historical_imagery?: HistoricalImagery[];
+  location: InspectLocation;
+  nearby_features?: NearbyFeature[];
+  observed_changes?: ObservedChange[];
+  samples?: LandCoverSample[];
+  /**
+   * What we cannot answer here, stated plainly
+   */
+  unavailable?: string[];
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "NearbyFeature".
+ */
+export interface NearbyFeature {
+  area_now_m2?: number | null;
+  area_then_m2?: number | null;
+  boundary_type?: ("official" | "ftl" | "observed_extent") | null;
+  distance_m: number;
+  feature_id: string;
+  /**
+   * e.g. 'lake'
+   */
+  kind: string;
+  name?: string | null;
+  provenance: Provenance;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "ObservedChange".
+ */
+export interface ObservedChange {
+  confidence: Confidence;
+  description: string;
+  from_label: string;
+  method: "observed" | "derived" | "simulated";
+  provenance: Provenance[];
+  to_label: string;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "LandCoverSample".
+ */
+export interface LandCoverSample {
+  classification: string;
+  confidence: Confidence;
+  /**
+   * Human label for the epoch, e.g. '1990' or 'Oct-Dec 2023'
+   */
+  epoch_label: string;
+  observation_date?: string | null;
+  provenance: Provenance;
+  unit?: string | null;
+  /**
+   * Raw value when the product is continuous, e.g. built-up m²
+   */
+  value?: number | null;
+}
+/**
+ * A layer as returned by the API, with availability resolved against files on disk.
+ *
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "Layer".
+ */
+export interface Layer {
+  available: boolean;
+  city_id: string;
+  default_visible: boolean;
+  description: string;
+  group: "basemap" | "overlay";
+  id: string;
+  identity: "current" | "historical" | "environmental" | "simulated" | "neutral";
+  label: string;
+  legend: LegendItem[];
+  modules: (
+    "time-machine" | "what-was-here" | "disappeared" | "invisible-city" | "stories" | "scenarios"
+  )[];
+  provenance: Provenance[];
+  source: LayerSource | null;
+  style_layers: string[];
+  unavailable_reason: string | null;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "LegendItem".
+ */
+export interface LegendItem {
+  color: string;
+  label: string;
+  shape: "fill" | "line" | "dashed-line" | "dotted-line" | "point" | "label";
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "LayerSource".
+ */
+export interface LayerSource {
+  kind: "pmtiles-vector" | "pmtiles-raster" | "geojson" | "cog";
+  /**
+   * Path under data/, served at /tiles for tiles/
+   */
+  path: string;
+}
+/**
+ * One entry of data/layers.yaml, as authored.
+ *
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "LayerConfig".
+ */
+export interface LayerConfig {
+  city_id: string;
+  /**
+   * Manifest ids this layer is built from
+   */
+  dataset_ids: string[];
+  default_visible?: boolean;
+  description: string;
+  group: "basemap" | "overlay";
+  id: string;
+  identity: "current" | "historical" | "environmental" | "simulated" | "neutral";
+  label: string;
+  legend?: LegendItem[];
+  modules: (
+    "time-machine" | "what-was-here" | "disappeared" | "invisible-city" | "stories" | "scenarios"
+  )[];
+  source?: LayerSource | null;
+  /**
+   * MapLibre style layer ids this toggle controls
+   */
+  style_layers?: string[];
+  /**
+   * Set when the layer is planned but not built in this phase
+   */
+  unavailable_reason?: string | null;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "LayerList".
+ */
+export interface LayerList {
+  city_id: string;
+  items: Layer[];
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "WaterBoundary".
+ */
+export interface WaterBoundary {
+  boundary_type: "official" | "ftl" | "observed_extent";
+  city_id: string;
+  /**
+   * e.g. 'median of 4 scenes, Oct-Dec 2023'; null for vectors
+   */
+  composite_method?: string | null;
+  /**
+   * GeoJSON geometry in EPSG:4326
+   */
+  geometry: {
+    [k: string]: unknown | undefined;
+  };
+  lake_id: string;
+  observation_dates?: string[];
+  provenance: Provenance;
+  season: "pre_monsoon" | "monsoon" | "post_monsoon" | "winter" | "annual" | "unknown";
+}
