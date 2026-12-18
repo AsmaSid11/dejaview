@@ -7,7 +7,7 @@
   "finished_at": "2026-12-18T20:08:38.235349+00:00",
   "git_commit": "c253a937a8957ea33c7640aacb03f619d65a0f7e",
   "command": [
-    "C:\\Coding Material\\VS@codes\\dejaview\\scripts\\tiles\\build_basemap.py"
+    "scripts/tiles/build_basemap.py"
   ],
   "parameters": {
     "city_id": "hyderabad",

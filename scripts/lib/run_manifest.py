@@ -114,7 +114,7 @@ class RunManifest:
             "started_at": self.started_at.isoformat(),
             "finished_at": self.finished_at.isoformat() if self.finished_at else None,
             "git_commit": git_commit(),
-            "command": self.command,
+            "command": [_relative(Path(a)) if Path(a).is_absolute() else a for a in self.command],
             "parameters": self.parameters,
             "software": {
                 "python": sys.version.split()[0],
