@@ -137,7 +137,12 @@ export function AppShell() {
               </Sheet>
             )}
             {sheet === "inspect" && selection && (
-              <Sheet key="inspect" label="Location details" onClose={() => select(null)}>
+              <Sheet
+                key="inspect"
+                label="Location details"
+                snaps={breakpoint === "tablet" ? [120 / window.innerHeight, 0.5] : undefined}
+                onClose={() => select(null)}
+              >
                 <LocationCard
                   selection={selection}
                   layers={layers.data ?? []}

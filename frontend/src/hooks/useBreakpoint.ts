@@ -2,8 +2,8 @@ import { useSyncExternalStore } from "react";
 
 export type Breakpoint = "phone" | "tablet" | "desktop";
 
-const DESKTOP = "(min-width: 1024px)";
-const TABLET = "(min-width: 640px)";
+const DESKTOP = "(min-width: 1200px)";
+const TABLET = "(min-width: 768px)";
 
 function read(): Breakpoint {
   if (typeof window === "undefined" || !window.matchMedia) return "desktop";

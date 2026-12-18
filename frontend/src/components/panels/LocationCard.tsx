@@ -13,7 +13,7 @@ function title(selection: Selection): string {
 }
 
 function subtitle(selection: Selection): string {
-  if (selection.kind === "point") return "No mapped feature at this point";
+  if (selection.kind === "point") return "Coordinates";
   if (selection.kind === "place") return `Gazetteer · ${selection.placeKind}`;
   return selection.layerLabel;
 }
@@ -99,6 +99,13 @@ export function LocationCard({
         >
           View on OpenStreetMap <Icon name="external" size={12} />
         </a>
+      )}
+
+      {selection.kind === "point" && (
+        <p className="text-[13px] leading-relaxed text-ink-2">
+          No OpenStreetMap feature is drawn here. What land cover and water each dataset recorded at
+          this point arrives with point inspection in Phase 3.
+        </p>
       )}
 
       {selection.kind !== "point" && (

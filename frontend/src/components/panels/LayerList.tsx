@@ -1,5 +1,6 @@
 import { useMapStore } from "../../store/mapStore";
 import type { Layer, LayerIdentity, ModuleId } from "../../types";
+import { Icon } from "../ui/Icon";
 import { Switch } from "../ui/Switch";
 
 const DOT: Record<LayerIdentity, string> = {
@@ -53,7 +54,8 @@ function UnavailableRow({ layer }: { layer: Layer }) {
 export function LayerList({ layers, moduleId }: { layers: Layer[]; moduleId: ModuleId }) {
   const inModule = layers.filter((l) => l.modules.includes(moduleId));
   const basemap = inModule.filter((l) => l.group === "basemap");
-  const overlays = inModule.filter((l) => l.group !== "basemap");
+  const overlays = inModule.filter((l) => l.group !== "basemap" && l.available);
+  const pending = inModule.filter((l) => l.group !== "basemap" && !l.available);
   const sections = [
     { title: "Basemap · OpenStreetMap", items: basemap },
     { title: "Overlays", items: overlays },
@@ -77,6 +79,23 @@ export function LayerList({ layers, moduleId }: { layers: Layer[]; moduleId: Mod
           </ul>
         </section>
       ))}
+      {pending.length > 0 && (
+        <details className="group">
+          <summary className="flex cursor-pointer list-none items-center justify-between text-[11px] font-medium tracking-wider text-ink-3 uppercase hover:text-ink-2">
+            Not ingested yet ({pending.length})
+            <Icon
+              name="chevronDown"
+              size={14}
+              className="transition-transform group-open:rotate-180"
+            />
+          </summary>
+          <ul className="mt-1 divide-y divide-white/5">
+            {pending.map((layer) => (
+              <UnavailableRow key={layer.id} layer={layer} />
+            ))}
+          </ul>
+        </details>
+      )}
     </div>
   );
 }
