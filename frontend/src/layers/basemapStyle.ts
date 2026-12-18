@@ -1,4 +1,9 @@
-import type { ExpressionSpecification, LayerSpecification, StyleSpecification } from "maplibre-gl";
+import type {
+  ExpressionSpecification,
+  FilterSpecification,
+  LayerSpecification,
+  StyleSpecification,
+} from "maplibre-gl";
 
 export const BASEMAP_SOURCE = "basemap";
 export const BOUNDARY_SOURCE = "city-boundary";
@@ -50,7 +55,123 @@ export const OPACITY: Record<string, { prop: string; value: number | ExpressionS
   "place-label": { prop: "text-opacity", value: 1 },
   "water-label": { prop: "text-opacity", value: 0.85 },
   "city-boundary-line": { prop: "line-opacity", value: 0.45 },
+  "jrc-occurrence-fill": {
+    prop: "fill-opacity",
+    value: ["match", ["get", "class"], "frequent", 0.55, "intermittent", 0.4, 0.3],
+  },
+  "lake-ghost-line": { prop: "line-opacity", value: 0.95 },
 };
+
+export const LAKE_EPOCHS_SOURCE = "lake-epochs";
+export const JRC_SOURCE = "jrc-occurrence";
+export const GHOST_LAYER = "lake-ghost-line";
+export const EPOCH_FILL_LAYER = "lake-epoch-fill";
+export const EPOCH_LINE_LAYER = "lake-epoch-line";
+export const AMBER = "#F2B45A";
+export const CYAN = "#52D6E8";
+
+/** Soft halo under the ghost outline. Only its constant opacity is animated: changing
+ *  line-dasharray or a data-driven value would re-lay out every lake tile each frame. */
+export const GHOST_GLOW_LAYER = "lake-ghost-glow";
+export const GHOST_GLOW_OPACITY = { min: 0.08, max: 0.4 };
+
+/** One past epoch; small ponds would read as speckle at city scale, so they appear as you zoom in. */
+export function ghostFilter(epoch: string | null): FilterSpecification {
+  return [
+    "all",
+    ["==", ["get", "epoch"], epoch ?? ""],
+    [">=", ["get", "area_m2"], ["step", ["zoom"], 200000, 12, 20000, 14, 0]],
+  ];
+}
+
+export interface OverlayOptions {
+  lakeEpochsPath: string | null;
+  jrcPath: string | null;
+  ghostEpoch: string | null;
+  /** When set, the compare fill for this epoch replaces the ghost outline. */
+  fillEpoch: string | null;
+  fillColor: string;
+}
+
+const LANDSAT_ATTRIBUTION = "Landsat imagery courtesy of the U.S. Geological Survey";
+const JRC_ATTRIBUTION = "Source: EC JRC/Google";
+
+function jrcLayer(isVisible: (id: string) => boolean): LayerSpecification {
+  return {
+    id: "jrc-occurrence-fill",
+    type: "fill",
+    source: JRC_SOURCE,
+    "source-layer": "occurrence",
+    layout: { visibility: isVisible("jrc-occurrence-fill") ? "visible" : "none" },
+    paint: {
+      "fill-color": [
+        "match",
+        ["get", "class"],
+        "frequent",
+        "#E9A23B",
+        "intermittent",
+        "#B9782C",
+        "#7A5226",
+      ],
+      "fill-opacity": restingOpacity("jrc-occurrence-fill", isVisible("jrc-occurrence-fill")),
+    },
+  };
+}
+
+function epochLayers(o: OverlayOptions, isVisible: (id: string) => boolean): LayerSpecification[] {
+  const ghostOn = isVisible(GHOST_LAYER) && !o.fillEpoch;
+  return [
+    {
+      id: EPOCH_FILL_LAYER,
+      type: "fill",
+      source: LAKE_EPOCHS_SOURCE,
+      "source-layer": "observed_extent",
+      filter: ["==", ["get", "epoch"], o.fillEpoch ?? ""],
+      layout: { visibility: o.fillEpoch ? "visible" : "none" },
+      paint: { "fill-color": o.fillColor, "fill-opacity": 0.45 },
+    },
+    {
+      id: EPOCH_LINE_LAYER,
+      type: "line",
+      source: LAKE_EPOCHS_SOURCE,
+      "source-layer": "observed_extent",
+      filter: ["==", ["get", "epoch"], o.fillEpoch ?? ""],
+      layout: { visibility: o.fillEpoch ? "visible" : "none", "line-join": "round" },
+      paint: {
+        "line-color": o.fillColor,
+        "line-width": ["interpolate", ["linear"], ["zoom"], 10, 0.6, 16, 1.6],
+      },
+    },
+    {
+      id: GHOST_GLOW_LAYER,
+      type: "line",
+      source: LAKE_EPOCHS_SOURCE,
+      "source-layer": "observed_extent",
+      filter: ghostFilter(o.ghostEpoch),
+      layout: { visibility: ghostOn ? "visible" : "none", "line-join": "round" },
+      paint: {
+        "line-color": AMBER,
+        "line-width": ["interpolate", ["linear"], ["zoom"], 10, 4, 16, 10],
+        "line-blur": ["interpolate", ["linear"], ["zoom"], 10, 3, 16, 8],
+        "line-opacity": GHOST_GLOW_OPACITY.min,
+      },
+    },
+    {
+      id: GHOST_LAYER,
+      type: "line",
+      source: LAKE_EPOCHS_SOURCE,
+      "source-layer": "observed_extent",
+      filter: ghostFilter(o.ghostEpoch),
+      layout: { visibility: ghostOn ? "visible" : "none", "line-join": "round" },
+      paint: {
+        "line-color": AMBER,
+        "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1, 16, 2.4],
+        "line-dasharray": [3, 2],
+        "line-opacity": restingOpacity(GHOST_LAYER, ghostOn),
+      },
+    },
+  ];
+}
 
 export function restingOpacity(styleLayer: string, visible: boolean) {
   return visible ? (OPACITY[styleLayer]?.value ?? 1) : 0;
@@ -61,6 +182,7 @@ export interface StyleOptions {
   archivePath: string | null;
   boundaryPath: string | null;
   isVisible: (styleLayer: string) => boolean;
+  overlays?: OverlayOptions;
 }
 
 function vectorLayers(isVisible: (id: string) => boolean): LayerSpecification[] {
@@ -257,7 +379,7 @@ function vectorLayers(isVisible: (id: string) => boolean): LayerSpecification[] 
 }
 
 export function buildBasemapStyle(options: StyleOptions): StyleSpecification {
-  const { origin, archivePath, boundaryPath, isVisible } = options;
+  const { origin, archivePath, boundaryPath, isVisible, overlays } = options;
   const style: StyleSpecification = {
     version: 8,
     name: "DejaView dark",
@@ -276,6 +398,28 @@ export function buildBasemapStyle(options: StyleOptions): StyleSpecification {
       promoteId: "osm_id",
     };
     style.layers.push(...vectorLayers(isVisible));
+  }
+
+  // JRC occurrence sits under today's water; epoch outlines sit above it, under labels.
+  const insertBefore = (anchor: string, layers: LayerSpecification[]) => {
+    const at = style.layers.findIndex((l) => l.id === anchor);
+    style.layers.splice(at === -1 ? style.layers.length : at, 0, ...layers);
+  };
+  if (overlays?.jrcPath) {
+    style.sources[JRC_SOURCE] = {
+      type: "vector",
+      url: `pmtiles://${origin}/${overlays.jrcPath}`,
+      attribution: JRC_ATTRIBUTION,
+    };
+    insertBefore("water-fill", [jrcLayer(isVisible)]);
+  }
+  if (overlays?.lakeEpochsPath) {
+    style.sources[LAKE_EPOCHS_SOURCE] = {
+      type: "vector",
+      url: `pmtiles://${origin}/${overlays.lakeEpochsPath}`,
+      attribution: LANDSAT_ATTRIBUTION,
+    };
+    insertBefore("building-fill", epochLayers(overlays, isVisible));
   }
 
   if (boundaryPath) {

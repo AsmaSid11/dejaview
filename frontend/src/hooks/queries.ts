@@ -23,6 +23,29 @@ export const useDatasets = () =>
     select: (data) => data.items,
   });
 
+export const useLakes = () =>
+  useQuery({
+    queryKey: ["lakes", CITY_ID],
+    queryFn: async ({ signal }) => {
+      const first = await api.lakes(CITY_ID, 0, signal);
+      const items = [...first.items];
+      while (items.length < first.page.total) {
+        const next = await api.lakes(CITY_ID, items.length, signal);
+        if (next.items.length === 0) break;
+        items.push(...next.items);
+      }
+      return { ...first, items };
+    },
+  });
+
+/** Autopsy for a lake id (an OSM ref such as `w123`); only fetched for known lakes. */
+export const useLakeAutopsy = (lakeId: string | null) =>
+  useQuery({
+    queryKey: ["lake", CITY_ID, lakeId],
+    queryFn: ({ signal }) => api.lake(CITY_ID, lakeId!, signal),
+    enabled: lakeId !== null,
+  });
+
 export const useGazetteer = () =>
   useQuery({
     queryKey: ["gazetteer", CITY_ID],

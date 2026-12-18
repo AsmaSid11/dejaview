@@ -8,15 +8,22 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { prefersReducedMotion } from "../../hooks/useBreakpoint";
 import {
   BASEMAP_SOURCE,
+  EPOCH_FILL_LAYER,
+  EPOCH_LINE_LAYER,
+  GHOST_GLOW_LAYER,
+  GHOST_GLOW_OPACITY,
+  GHOST_LAYER,
+  ghostFilter,
   INTERACTIVE_LAYERS,
   OPACITY,
   PIN_SOURCE,
-  buildBasemapStyle,
   restingOpacity,
 } from "../../layers/basemapStyle";
 import { type Selection, useMapStore } from "../../store/mapStore";
 import type { City, Layer } from "../../types";
 import { formatCameraHash, parseCameraHash } from "../../utils/hash";
+import { type StyleInputs, epochColor, sourcePaths, styleFor } from "./styleInputs";
+import { whenLayer } from "./whenLayer";
 
 let protocolRegistered = false;
 function ensurePmtilesProtocol() {
@@ -47,45 +54,27 @@ function stringTags(props: Record<string, unknown>): Record<string, string> {
   return tags;
 }
 
-interface StyleInputs {
-  owners: Map<string, Layer>;
-  archivePath: string | undefined;
-  boundaryPath: string | undefined;
-}
-
-function styleFor({ owners, archivePath, boundaryPath }: StyleInputs) {
-  const vis = useMapStore.getState().visibility;
-  return buildBasemapStyle({
-    origin: window.location.origin,
-    archivePath: archivePath ?? null,
-    boundaryPath: boundaryPath ?? null,
-    isVisible: (sl) => {
-      const owner = owners.get(sl);
-      return !!owner && owner.available && (vis[owner.id] ?? owner.default_visible);
-    },
-  });
-}
-
 export interface MapViewProps {
   city: City;
   layers: Layer[];
+  /** Observed-extent epoch ids, oldest first (empty until `just lakes` has run). */
+  epochIds: string[];
   padding: { top: number; right: number; bottom: number; left: number };
   retryToken: number;
   onMap: (map: MapLibreMap | null) => void;
 }
 
-export function MapView({ city, layers, padding, retryToken, onMap }: MapViewProps) {
+export function MapView({ city, layers, epochIds, padding, retryToken, onMap }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const hideTimers = useRef(new Map<string, number>());
   const visibility = useMapStore((s) => s.visibility);
+  const ghostEpoch = useMapStore((s) => s.ghostEpoch);
+  const compareActive = useMapStore((s) => s.compare.active);
+  const compareLeft = useMapStore((s) => s.compare.left);
 
-  const archivePath = useMemo(
-    () => layers.find((l) => l.source?.kind === "pmtiles-vector" && l.available)?.source?.path,
-    [layers],
-  );
-  const boundaryPath = useMemo(
-    () => layers.find((l) => l.source?.kind === "geojson" && l.available)?.source?.path,
+  const { archivePath, boundaryPath, lakeEpochsPath, jrcPath } = useMemo(
+    () => sourcePaths(layers),
     [layers],
   );
 
@@ -96,9 +85,16 @@ export function MapView({ city, layers, padding, retryToken, onMap }: MapViewPro
     return m;
   }, [layers]);
   /** Latest inputs for handlers registered once at map creation. */
-  const inputs = useRef<StyleInputs>({ owners, archivePath, boundaryPath });
+  const inputs = useRef<StyleInputs>({
+    owners,
+    archivePath,
+    boundaryPath,
+    lakeEpochsPath,
+    jrcPath,
+    epochIds,
+  });
   useLayoutEffect(() => {
-    inputs.current = { owners, archivePath, boundaryPath };
+    inputs.current = { owners, archivePath, boundaryPath, lakeEpochsPath, jrcPath, epochIds };
   });
 
   // Create the map once per city.
@@ -146,14 +142,19 @@ export function MapView({ city, layers, padding, retryToken, onMap }: MapViewPro
 
     store().setBasemapStatus(archivePath ? "loading" : "missing");
 
-    map.on("idle", () => {
+    // `idle` alone is not enough: the animated ghost outline keeps the map repainting.
+    const markReady = () => {
       if (store().basemapStatus === "loading") store().setBasemapStatus("ready");
+    };
+    map.on("idle", markReady);
+    map.on("sourcedata", (ev) => {
+      if (ev.sourceId === BASEMAP_SOURCE && map.isSourceLoaded(BASEMAP_SOURCE)) markReady();
     });
     map.on("error", (ev) => {
       const message = ev.error?.message ?? "Unknown map error";
       const sourceId = (ev as unknown as { sourceId?: string }).sourceId;
       if (/glyph|fonts\//i.test(message)) return;
-      if (sourceId === BASEMAP_SOURCE || /pmtiles/i.test(message)) {
+      if (sourceId === BASEMAP_SOURCE || (sourceId === undefined && /pmtiles/i.test(message))) {
         store().setBasemapStatus("error", message);
       } else {
         console.warn("[map]", message);
@@ -246,7 +247,7 @@ export function MapView({ city, layers, padding, retryToken, onMap }: MapViewPro
   }, [city.id]);
 
   // Rebuild the style when the set of built artefacts changes, or on retry.
-  const styleKey = `${archivePath}|${boundaryPath}|${retryToken}`;
+  const styleKey = `${archivePath}|${boundaryPath}|${lakeEpochsPath}|${jrcPath}|${retryToken}`;
   const appliedStyleKey = useRef<string | null>(null);
   useEffect(() => {
     const map = mapRef.current;
@@ -263,11 +264,14 @@ export function MapView({ city, layers, padding, retryToken, onMap }: MapViewPro
   // Fade layers in and out instead of toggling visibility abruptly.
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !map.isStyleLoaded()) return;
+    if (!map) return;
     const duration = fadeMs();
     for (const [styleLayer, owner] of owners) {
       if (!map.getLayer(styleLayer) || !OPACITY[styleLayer]) continue;
-      const visible = owner.available && (visibility[owner.id] ?? owner.default_visible);
+      const visible =
+        owner.available &&
+        (visibility[owner.id] ?? owner.default_visible) &&
+        !(styleLayer === GHOST_LAYER && compareActive);
       const prop = OPACITY[styleLayer].prop;
       const pending = hideTimers.current.get(styleLayer);
       if (pending) window.clearTimeout(pending);
@@ -284,14 +288,59 @@ export function MapView({ city, layers, padding, retryToken, onMap }: MapViewPro
         hideTimers.current.set(styleLayer, timer);
       }
     }
-  }, [visibility, owners]);
+  }, [visibility, owners, compareActive]);
+
+  // Ghost outline: which past epoch, and a slowly breathing halo (static under reduced motion).
+  const ghostVisible =
+    !compareActive && (visibility["lake-observed-extent"] ?? true) && !!lakeEpochsPath;
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    return whenLayer(map, GHOST_GLOW_LAYER, () => {
+      for (const id of [GHOST_GLOW_LAYER, GHOST_LAYER]) map.setFilter(id, ghostFilter(ghostEpoch));
+      map.setLayoutProperty(GHOST_GLOW_LAYER, "visibility", ghostVisible ? "visible" : "none");
+      map.setPaintProperty(GHOST_GLOW_LAYER, "line-opacity-transition", { duration: 0, delay: 0 });
+      map.setPaintProperty(GHOST_GLOW_LAYER, "line-opacity", GHOST_GLOW_OPACITY.min);
+      if (!ghostVisible || prefersReducedMotion()) return;
+      const { min, max } = GHOST_GLOW_OPACITY;
+      let last = 0;
+      let raf = 0;
+      const tick = (t: number) => {
+        if (t - last > 50) {
+          last = t;
+          const phase = (1 - Math.cos((t / 2400) * 2 * Math.PI)) / 2;
+          if (map.getLayer(GHOST_GLOW_LAYER))
+            map.setPaintProperty(GHOST_GLOW_LAYER, "line-opacity", min + (max - min) * phase);
+        }
+        raf = requestAnimationFrame(tick);
+      };
+      raf = requestAnimationFrame(tick);
+      return () => cancelAnimationFrame(raf);
+    });
+  }, [ghostEpoch, ghostVisible, styleKey]);
+
+  // Compare mode: this map shows the left epoch as a fill.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    return whenLayer(map, EPOCH_FILL_LAYER, () => {
+      const epoch = compareActive ? compareLeft : null;
+      const color = epochColor(inputs.current.epochIds, epoch);
+      for (const id of [EPOCH_FILL_LAYER, EPOCH_LINE_LAYER]) {
+        map.setFilter(id, ["==", ["get", "epoch"], epoch ?? ""]);
+        map.setLayoutProperty(id, "visibility", epoch ? "visible" : "none");
+      }
+      map.setPaintProperty(EPOCH_FILL_LAYER, "fill-color", color);
+      map.setPaintProperty(EPOCH_LINE_LAYER, "line-color", color);
+    });
+  }, [compareActive, compareLeft, styleKey]);
 
   // Mirror the selection onto feature-state and the pin source.
   useEffect(() => {
     let previous: FeatureRef | null = null;
     const apply = (selection: Selection | null) => {
       const map = mapRef.current;
-      if (!map || !map.isStyleLoaded()) return;
+      if (!map) return;
       if (previous && map.getSource(previous.source)) {
         map.setFeatureState(previous, { selected: false });
       }
@@ -302,7 +351,7 @@ export function MapView({ city, layers, padding, retryToken, onMap }: MapViewPro
           sourceLayer: selection.sourceLayer,
           id: selection.featureId,
         };
-        map.setFeatureState(previous, { selected: true });
+        if (map.getSource(BASEMAP_SOURCE)) map.setFeatureState(previous, { selected: true });
       }
       const pin = map.getSource<GeoJSONSource>(PIN_SOURCE);
       pin?.setData({

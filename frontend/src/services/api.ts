@@ -5,6 +5,8 @@ import type {
   ErrorBody,
   Gazetteer,
   HealthResponse,
+  LakeAutopsy,
+  LakeList,
   LayerList,
 } from "../types";
 
@@ -50,4 +52,8 @@ export const api = {
   datasets: (id: string, s?: AbortSignal) =>
     getJson<DatasetList>(`/api/cities/${id}/datasets?limit=100`, s),
   gazetteer: (id: string, s?: AbortSignal) => getJson<Gazetteer>(`/api/cities/${id}/gazetteer`, s),
+  lakes: (id: string, offset: number, s?: AbortSignal) =>
+    getJson<LakeList>(`/api/cities/${id}/lakes?limit=100&offset=${offset}`, s),
+  lake: (id: string, lakeId: string, s?: AbortSignal) =>
+    getJson<LakeAutopsy>(`/api/cities/${id}/lakes/${encodeURIComponent(lakeId)}`, s),
 };

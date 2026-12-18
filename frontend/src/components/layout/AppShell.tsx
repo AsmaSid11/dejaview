@@ -3,10 +3,11 @@ import { AnimatePresence, motion } from "framer-motion";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Navigate, useLocation } from "react-router";
-import { useCity, useLayers } from "../../hooks/queries";
+import { useCity, useLakes, useLayers } from "../../hooks/queries";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { moduleForPath } from "../../modules/registry";
 import { useMapStore } from "../../store/mapStore";
+import { CompareOverlay } from "../lakes/CompareOverlay";
 import { MapContext } from "../map/mapContext";
 import { ApiUnreachable, MapStatusOverlay } from "../map/MapStatusOverlay";
 import { MapView } from "../map/MapView";
@@ -33,6 +34,16 @@ export function AppShell() {
   const queryClient = useQueryClient();
   const city = useCity();
   const layers = useLayers();
+  const lakes = useLakes();
+  const epochs = useMemo(() => lakes.data?.epochs ?? [], [lakes.data]);
+  const epochIds = useMemo(() => epochs.map((e) => e.id), [epochs]);
+  const compareActive = useMapStore((s) => s.compare.active);
+  const ghostEpoch = useMapStore((s) => s.ghostEpoch);
+  const setGhostEpoch = useMapStore((s) => s.setGhostEpoch);
+
+  useEffect(() => {
+    if (ghostEpoch === null && epochIds.length > 1) setGhostEpoch(epochIds[0]!);
+  }, [ghostEpoch, epochIds, setGhostEpoch]);
   const [map, setMap] = useState<MapLibreMap | null>(null);
   const [retryToken, setRetryToken] = useState(0);
 
@@ -88,10 +99,14 @@ export function AppShell() {
           <MapView
             city={city.data}
             layers={layers.data}
+            epochIds={epochIds}
             padding={padding}
             retryToken={retryToken}
             onMap={setMap}
           />
+        )}
+        {ready && map && compareActive && epochs.length > 1 && (
+          <CompareOverlay main={map} layers={layers.data} epochs={epochs} padding={padding} />
         )}
         {apiError ? (
           <ApiUnreachable

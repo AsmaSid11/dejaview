@@ -59,6 +59,21 @@ interface MapState {
   basemapStatus: BasemapStatus;
   basemapError: string | null;
   setBasemapStatus: (status: BasemapStatus, error?: string | null) => void;
+
+  /** Past observed-extent epoch drawn as the amber ghost outline. */
+  ghostEpoch: string | null;
+  setGhostEpoch: (epoch: string | null) => void;
+
+  compare: CompareState;
+  setCompare: (patch: Partial<CompareState>) => void;
+}
+
+export interface CompareState {
+  active: boolean;
+  left: string | null;
+  right: string | null;
+  /** Divider position as a fraction of the map width. */
+  split: number;
 }
 
 export const useMapStore = create<MapState>((set) => ({
@@ -115,4 +130,17 @@ export const useMapStore = create<MapState>((set) => ({
   basemapStatus: "loading",
   basemapError: null,
   setBasemapStatus: (basemapStatus, basemapError = null) => set({ basemapStatus, basemapError }),
+
+  ghostEpoch: null,
+  setGhostEpoch: (ghostEpoch) => set({ ghostEpoch }),
+
+  compare: { active: false, left: null, right: null, split: 0.5 },
+  setCompare: (patch) =>
+    set((state) => ({
+      compare: {
+        ...state.compare,
+        ...patch,
+        split: Math.min(0.95, Math.max(0.05, patch.split ?? state.compare.split)),
+      },
+    })),
 }));

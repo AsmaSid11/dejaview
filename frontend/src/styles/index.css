@@ -166,6 +166,10 @@ body {
   border: 1px solid var(--panel-border);
   font-size: 11px;
 }
+.maplibregl-ctrl-attrib.maplibregl-compact-show {
+  padding: 4px 30px 4px 10px;
+  border-radius: 10px;
+}
 .maplibregl-ctrl-attrib a {
   color: var(--color-ink-1);
 }

@@ -1,4 +1,7 @@
+import { useLakes } from "../../hooks/queries";
 import { useMapStore, type Selection } from "../../store/mapStore";
+import { LakeAutopsy } from "../lakes/LakeAutopsy";
+import { lakeIdForSelection } from "../lakes/lakeUtils";
 import type { Layer, ModuleId } from "../../types";
 import { formatLatLon } from "../../utils/coords";
 import { Icon } from "../ui/Icon";
@@ -54,6 +57,11 @@ export function LocationCard({
       ? Object.entries(selection.tags).filter(([k]) => !HIDDEN_TAGS.has(k))
       : [];
   const osmLink = osmUrl(selection);
+  const lakes = useLakes();
+  const lakeId = lakeIdForSelection(selection);
+  const isLake = !!lakeId && !!lakes.data?.items.some((l) => l.id === lakeId);
+  const isWater =
+    selection.kind === "feature" ? selection.layerId === "water" : selection.kind === "place";
 
   return (
     <article className="space-y-4" aria-labelledby="location-title">
@@ -108,7 +116,21 @@ export function LocationCard({
         </p>
       )}
 
-      {selection.kind !== "point" && (
+      {isLake && lakeId && <LakeAutopsy lakeId={lakeId} />}
+      {!isLake && selection.kind === "feature" && isWater && lakes.data?.available && (
+        <p className="text-[12px] leading-relaxed text-ink-3">
+          No lake autopsy for this feature: only named OpenStreetMap water bodies of at least 2 ha
+          are measured.
+        </p>
+      )}
+      {!isLake && isWater && lakes.data && !lakes.data.available && (
+        <p className="text-[12px] leading-relaxed text-ink-3">
+          Past water extent is not built on this machine. Run{" "}
+          <code className="font-mono text-ink-2">just lakes</code> for the lake autopsy.
+        </p>
+      )}
+
+      {selection.kind !== "point" && !isLake && (
         <section aria-label="Source">
           <h3 className="mb-2 text-[11px] font-medium tracking-wider text-ink-3 uppercase">
             Source

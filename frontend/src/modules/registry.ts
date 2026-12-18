@@ -38,7 +38,7 @@ export const MODULES: ModuleDef[] = [
     intro:
       "This module is about change over time, not current systems. Observed water extent, Full Tank Level and official boundaries are three different lines; DejaView keeps them apart and never measures one against another.",
     status:
-      "No change layer is ingested yet, so nothing is drawn beyond the basemap. FTL geometry is blocked: no openly licensed source has been found.",
+      "Lake epochs (c. 1990, c. 2005, c. 2023) come from `just lakes`. FTL and notified boundaries are blocked: no openly licensed source has been found.",
   },
   {
     id: "invisible-city",
