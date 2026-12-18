@@ -1,0 +1,63 @@
+import { useLayers } from "../../hooks/queries";
+import type { ModuleDef } from "../../modules/registry";
+import { EmptyState } from "../ui/EmptyState";
+import { Skeleton } from "../ui/Skeleton";
+import { LayerList } from "./LayerList";
+import { Legend } from "./Legend";
+import { ModuleIntro } from "./ModuleIntro";
+
+/** Shared body of the desktop left dock and the tablet/phone layers sheet. */
+export function DockContent({
+  module,
+  section,
+}: {
+  module: ModuleDef;
+  section: "layers" | "legend" | "both";
+}) {
+  const { data: layers, isLoading, isError, error, refetch } = useLayers();
+
+  let body;
+  if (isLoading) body = <Skeleton rows={5} />;
+  else if (isError || !layers)
+    body = (
+      <EmptyState
+        tone="alert"
+        title="Layers could not be loaded"
+        action={
+          <button
+            type="button"
+            onClick={() => refetch()}
+            className="rounded-md border border-white/10 px-2.5 py-1 text-[12px] text-ink-1 hover:bg-white/5"
+          >
+            Try again
+          </button>
+        }
+      >
+        {error?.message}
+      </EmptyState>
+    );
+  else
+    body = (
+      <>
+        {section !== "legend" && <LayerList layers={layers} moduleId={module.id} />}
+        {section === "both" && <hr className="border-white/5" />}
+        {section !== "layers" && (
+          <section aria-label="Legend">
+            {section === "both" && (
+              <h3 className="mb-2 text-[11px] font-medium tracking-wider text-ink-3 uppercase">
+                Legend
+              </h3>
+            )}
+            <Legend layers={layers} />
+          </section>
+        )}
+      </>
+    );
+
+  return (
+    <div className="space-y-6">
+      <ModuleIntro module={module} />
+      {body}
+    </div>
+  );
+}

@@ -1,0 +1,153 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { AnimatePresence, motion } from "framer-motion";
+import type { Map as MapLibreMap } from "maplibre-gl";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { Navigate, useLocation } from "react-router";
+import { useCity, useLayers } from "../../hooks/queries";
+import { useBreakpoint } from "../../hooks/useBreakpoint";
+import { moduleForPath } from "../../modules/registry";
+import { useMapStore } from "../../store/mapStore";
+import { MapContext } from "../map/mapContext";
+import { ApiUnreachable, MapStatusOverlay } from "../map/MapStatusOverlay";
+import { MapView } from "../map/MapView";
+import { DockContent } from "../panels/DockContent";
+import { LocationCard } from "../panels/LocationCard";
+import { BottomBar } from "./BottomBar";
+import { LeftDock } from "./LeftDock";
+import { RightDock } from "./RightDock";
+import { Sheet } from "./Sheet";
+import { ModuleNav, TopBar } from "./TopBar";
+
+const TOPBAR = 52;
+const BOTTOMBAR = 88;
+const INSET = 12;
+const RAIL = 44;
+const DOCK_LEFT = 328;
+const DOCK_RIGHT = 360;
+
+export function AppShell() {
+  const { pathname } = useLocation();
+  const module = moduleForPath(pathname);
+  const breakpoint = useBreakpoint();
+  const desktop = breakpoint === "desktop";
+  const queryClient = useQueryClient();
+  const city = useCity();
+  const layers = useLayers();
+  const [map, setMap] = useState<MapLibreMap | null>(null);
+  const [retryToken, setRetryToken] = useState(0);
+
+  const selection = useMapStore((s) => s.selection);
+  const select = useMapStore((s) => s.select);
+  const leftOpen = useMapStore((s) => s.leftDockOpen);
+  const sheet = useMapStore((s) => s.sheet);
+  const setSheet = useMapStore((s) => s.setSheet);
+  const initVisibility = useMapStore((s) => s.initVisibility);
+
+  useEffect(() => {
+    if (layers.data) initVisibility(layers.data);
+  }, [layers.data, initVisibility]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      const state = useMapStore.getState();
+      if (state.sheet !== "none" && state.sheet !== "inspect") state.setSheet("none");
+      else if (state.selection) state.select(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const padding = useMemo(() => {
+    const top = TOPBAR + INSET * 2;
+    const bottom = BOTTOMBAR + INSET * 2;
+    if (!desktop) return { top, bottom, left: 0, right: 0 };
+    return {
+      top,
+      bottom,
+      left: INSET + RAIL + (leftOpen ? 8 + DOCK_LEFT : 0) + INSET,
+      right: selection ? DOCK_RIGHT + INSET * 2 : 0,
+    };
+  }, [desktop, leftOpen, selection]);
+
+  const context = useMemo(() => ({ map, retry: () => setRetryToken((t) => t + 1) }), [map]);
+
+  if (!module) return <Navigate to="/" replace />;
+
+  const apiError = city.isError || layers.isError;
+  const ready = city.data && layers.data;
+
+  const shellStyle = {
+    "--ctrl-right": desktop && selection ? `${DOCK_RIGHT + INSET}px` : "0px",
+  } as CSSProperties;
+
+  return (
+    <MapContext.Provider value={context}>
+      <div className="fixed inset-0 overflow-hidden bg-bg-0" style={shellStyle}>
+        {ready && (
+          <MapView
+            city={city.data}
+            layers={layers.data}
+            padding={padding}
+            retryToken={retryToken}
+            onMap={setMap}
+          />
+        )}
+        {apiError ? (
+          <ApiUnreachable
+            message={(city.error ?? layers.error)?.message}
+            onRetry={() => queryClient.refetchQueries()}
+          />
+        ) : (
+          ready && <MapStatusOverlay onRetry={context.retry} />
+        )}
+
+        <TopBar breakpoint={breakpoint} module={module} />
+        {desktop && <LeftDock module={module} />}
+        {desktop && <RightDock module={module} />}
+        <BottomBar compact={breakpoint === "phone"} />
+
+        {!desktop && (
+          <AnimatePresence>
+            {sheet === "layers" && breakpoint === "tablet" && (
+              <motion.aside
+                key="drawer"
+                aria-label="Layers and legend"
+                initial={{ opacity: 0, x: -16 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -16 }}
+                transition={{ duration: 0.2 }}
+                className="panel scrollbar-thin absolute left-[var(--inset)] z-40 w-[var(--dock-left-w)] overflow-y-auto overscroll-contain p-4"
+                style={{
+                  top: "calc(var(--topbar-h) + var(--inset) * 2)",
+                  bottom: "calc(var(--bottombar-h) + var(--inset) * 2)",
+                }}
+              >
+                <DockContent module={module} section="both" />
+              </motion.aside>
+            )}
+            {sheet === "layers" && breakpoint === "phone" && (
+              <Sheet key="layers" label="Layers and legend" onClose={() => setSheet("none")}>
+                <DockContent module={module} section="both" />
+              </Sheet>
+            )}
+            {sheet === "modules" && (
+              <Sheet key="modules" label="Modules" onClose={() => setSheet("none")}>
+                <ModuleNav vertical onNavigate={() => setSheet("none")} />
+              </Sheet>
+            )}
+            {sheet === "inspect" && selection && (
+              <Sheet key="inspect" label="Location details" onClose={() => select(null)}>
+                <LocationCard
+                  selection={selection}
+                  layers={layers.data ?? []}
+                  moduleId={module.id}
+                />
+              </Sheet>
+            )}
+          </AnimatePresence>
+        )}
+      </div>
+    </MapContext.Provider>
+  );
+}
