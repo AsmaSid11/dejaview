@@ -13,6 +13,7 @@ from pydantic import TypeAdapter
 
 from app.schemas.api import Gazetteer, GazetteerEntry
 from app.schemas.city import City
+from app.schemas.common import DateRange
 from app.schemas.layer import Layer, LayerConfig
 from app.schemas.manifest import DatasetEntry, DatasetManifest
 from app.schemas.provenance import Provenance
@@ -89,6 +90,7 @@ class Registry:
         ds = self.dataset(dataset_id)
         if ds is None:
             raise RegistryError(f"Unknown dataset {dataset_id}")
+        date_range = self._produced_range(ds.id)
         return Provenance(
             source_id=ds.id,
             dataset_name=ds.name,
@@ -96,7 +98,8 @@ class Registry:
             url=ds.url,
             licence=ds.licence,
             attribution=ds.attribution,
-            observation_date=self._latest_run_date(ds.id),
+            observation_date=None if date_range else self._latest_run_date(ds.id),
+            date_range=date_range,
             resolution_m=ds.resolution_m,
             method=ds.method,
             processing="; ".join(ds.processing_steps),
@@ -104,17 +107,31 @@ class Registry:
             prototype=False,
         )
 
-    def _latest_run_date(self, dataset_id: str) -> date | None:
-        """Snapshot date of the newest run manifest that consumed this dataset."""
+    def _runs(self) -> list[dict[str, Any]]:
         runs_dir = self.data_dir / "runs"
         if not runs_dir.is_dir():
-            return None
-        newest: date | None = None
+            return []
+        runs = []
         for path in sorted(runs_dir.glob("*.json")):
             try:
-                run = json.loads(path.read_text(encoding="utf-8"))
+                runs.append(json.loads(path.read_text(encoding="utf-8")))
             except (OSError, json.JSONDecodeError):
                 continue
+        return runs
+
+    def _produced_range(self, dataset_id: str) -> DateRange | None:
+        """Observation range of the newest run that built this derived dataset."""
+        found: DateRange | None = None
+        for run in self._runs():
+            for item in run.get("produces", []):
+                if item.get("dataset_id") == dataset_id and item.get("date_range"):
+                    found = DateRange.model_validate(item["date_range"])
+        return found
+
+    def _latest_run_date(self, dataset_id: str) -> date | None:
+        """Snapshot date of the newest run manifest that consumed this dataset."""
+        newest: date | None = None
+        for run in self._runs():
             for item in run.get("inputs", []):
                 if item.get("source_id") == dataset_id and item.get("snapshot_date"):
                     snap = date.fromisoformat(item["snapshot_date"])
@@ -132,7 +149,7 @@ class Registry:
                 available = False
                 reason = (
                     f"{cfg.source.path} has not been built on this machine. "
-                    "Run `just tiles-basemap`."
+                    f"Run `just {cfg.source.build_recipe}`."
                 )
             resolved.append(
                 Layer(

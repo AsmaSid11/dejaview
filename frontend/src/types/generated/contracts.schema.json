@@ -748,6 +748,331 @@
       "title": "InspectResponse",
       "type": "object"
     },
+    "LakeAutopsy": {
+      "additionalProperties": false,
+      "properties": {
+        "boundary_type": {
+          "description": "The only boundary type measured here",
+          "enum": [
+            "official",
+            "ftl",
+            "observed_extent"
+          ],
+          "type": "string"
+        },
+        "caveats": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "city_id": {
+          "type": "string"
+        },
+        "comparisons": {
+          "items": {
+            "$ref": "#/$defs/LakeComparison"
+          },
+          "type": "array"
+        },
+        "epochs": {
+          "items": {
+            "$ref": "#/$defs/LakeEpoch"
+          },
+          "type": "array"
+        },
+        "lake": {
+          "$ref": "#/$defs/LakeSummary"
+        },
+        "methodology": {
+          "type": "string"
+        },
+        "provenance": {
+          "items": {
+            "$ref": "#/$defs/Provenance"
+          },
+          "type": "array"
+        },
+        "unavailable_boundaries": {
+          "items": {
+            "$ref": "#/$defs/UnavailableBoundary"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "city_id",
+        "lake",
+        "boundary_type",
+        "epochs",
+        "comparisons",
+        "unavailable_boundaries",
+        "caveats",
+        "methodology",
+        "provenance"
+      ],
+      "title": "LakeAutopsy",
+      "type": "object"
+    },
+    "LakeComparison": {
+      "additionalProperties": false,
+      "properties": {
+        "change_m2": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "confidence": {
+          "$ref": "#/$defs/Confidence"
+        },
+        "from_epoch": {
+          "type": "string"
+        },
+        "percent_change": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Only for lakes large enough at 30 m and changes beyond the uncertainty"
+        },
+        "statement": {
+          "type": "string"
+        },
+        "to_epoch": {
+          "type": "string"
+        },
+        "within_uncertainty": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "from_epoch",
+        "to_epoch",
+        "change_m2",
+        "percent_change",
+        "within_uncertainty",
+        "statement",
+        "confidence"
+      ],
+      "title": "LakeComparison",
+      "type": "object"
+    },
+    "LakeEpoch": {
+      "additionalProperties": false,
+      "description": "One post-monsoon observed-extent composite.",
+      "properties": {
+        "date_range": {
+          "$ref": "#/$defs/DateRange",
+          "description": "First and last scene actually used"
+        },
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "method": {
+          "enum": [
+            "observed",
+            "derived",
+            "simulated"
+          ],
+          "type": "string"
+        },
+        "months": {
+          "description": "Calendar months included in the season window",
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "platforms": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "resolution_m": {
+          "type": "number"
+        },
+        "scene_count": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "sensor": {
+          "description": "Sensor family used for like-with-like checks",
+          "type": "string"
+        },
+        "year_end": {
+          "type": "integer"
+        },
+        "year_start": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "year_start",
+        "year_end",
+        "months",
+        "date_range",
+        "scene_count",
+        "platforms",
+        "sensor",
+        "resolution_m",
+        "method"
+      ],
+      "title": "LakeEpoch",
+      "type": "object"
+    },
+    "LakeEpochArea": {
+      "additionalProperties": false,
+      "properties": {
+        "area_m2": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Observed water area; null when too much of the footprint was unobserved"
+        },
+        "epoch_id": {
+          "type": "string"
+        },
+        "median_clear_observations": {
+          "type": "number"
+        },
+        "shoreline_uncertainty_m2": {
+          "description": "Area of shoreline pixels: what a one-pixel shift could move",
+          "type": "number"
+        },
+        "unobserved_fraction": {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        "water_pixels": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "epoch_id",
+        "area_m2",
+        "water_pixels",
+        "shoreline_uncertainty_m2",
+        "unobserved_fraction",
+        "median_clear_observations"
+      ],
+      "title": "LakeEpochArea",
+      "type": "object"
+    },
+    "LakeList": {
+      "additionalProperties": false,
+      "properties": {
+        "available": {
+          "type": "boolean"
+        },
+        "city_id": {
+          "type": "string"
+        },
+        "epochs": {
+          "items": {
+            "$ref": "#/$defs/LakeEpoch"
+          },
+          "type": "array"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/LakeSummary"
+          },
+          "type": "array"
+        },
+        "page": {
+          "$ref": "#/$defs/PageMeta"
+        },
+        "provenance": {
+          "items": {
+            "$ref": "#/$defs/Provenance"
+          },
+          "type": "array"
+        },
+        "unavailable_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "city_id",
+        "available",
+        "unavailable_reason",
+        "epochs",
+        "items",
+        "page",
+        "provenance"
+      ],
+      "title": "LakeList",
+      "type": "object"
+    },
+    "LakeSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "areas": {
+          "items": {
+            "$ref": "#/$defs/LakeEpochArea"
+          },
+          "type": "array"
+        },
+        "id": {
+          "type": "string"
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lon": {
+          "type": "number"
+        },
+        "name": {
+          "type": "string"
+        },
+        "osm_area_m2": {
+          "description": "Area of today's OSM water polygon, EPSG:32644",
+          "type": "number"
+        },
+        "osm_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "osm_id",
+        "lon",
+        "lat",
+        "osm_area_m2",
+        "areas"
+      ],
+      "title": "LakeSummary",
+      "type": "object"
+    },
     "LandCoverSample": {
       "additionalProperties": false,
       "properties": {
@@ -1052,6 +1377,11 @@
     "LayerSource": {
       "additionalProperties": false,
       "properties": {
+        "build_recipe": {
+          "default": "tiles-basemap",
+          "description": "`just` recipe that produces this file",
+          "type": "string"
+        },
         "kind": {
           "enum": [
             "pmtiles-vector",
@@ -1341,6 +1671,28 @@
       "title": "Provenance",
       "type": "object"
     },
+    "UnavailableBoundary": {
+      "additionalProperties": false,
+      "properties": {
+        "boundary_type": {
+          "enum": [
+            "official",
+            "ftl",
+            "observed_extent"
+          ],
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "boundary_type",
+        "reason"
+      ],
+      "title": "UnavailableBoundary",
+      "type": "object"
+    },
     "WaterBoundary": {
       "additionalProperties": false,
       "properties": {
@@ -1470,6 +1822,24 @@
     "InspectResponse": {
       "$ref": "#/$defs/InspectResponse"
     },
+    "LakeAutopsy": {
+      "$ref": "#/$defs/LakeAutopsy"
+    },
+    "LakeComparison": {
+      "$ref": "#/$defs/LakeComparison"
+    },
+    "LakeEpoch": {
+      "$ref": "#/$defs/LakeEpoch"
+    },
+    "LakeEpochArea": {
+      "$ref": "#/$defs/LakeEpochArea"
+    },
+    "LakeList": {
+      "$ref": "#/$defs/LakeList"
+    },
+    "LakeSummary": {
+      "$ref": "#/$defs/LakeSummary"
+    },
     "LandCoverSample": {
       "$ref": "#/$defs/LandCoverSample"
     },
@@ -1499,6 +1869,9 @@
     },
     "Provenance": {
       "$ref": "#/$defs/Provenance"
+    },
+    "UnavailableBoundary": {
+      "$ref": "#/$defs/UnavailableBoundary"
     },
     "WaterBoundary": {
       "$ref": "#/$defs/WaterBoundary"

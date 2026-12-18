@@ -6,7 +6,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app import __version__
 from app.api.errors import install_error_handlers
-from app.api.routes import cities, health
+from app.api.routes import cities, health, lakes
 from app.core.config import get_settings
 
 
@@ -27,6 +27,7 @@ def create_app() -> FastAPI:
     install_error_handlers(app)
     app.include_router(health.router)
     app.include_router(cities.router)
+    app.include_router(lakes.router)
     # Starlette's FileResponse answers HTTP Range requests, which PMTiles needs.
     app.mount("/tiles", StaticFiles(directory=settings.tiles_dir, check_dir=False), name="tiles")
     return app

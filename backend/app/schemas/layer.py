@@ -22,6 +22,9 @@ class LegendItem(Contract):
 class LayerSource(Contract):
     kind: Literal["pmtiles-vector", "pmtiles-raster", "geojson", "cog"]
     path: str = Field(description="Path under data/, served at /tiles for tiles/")
+    build_recipe: str = Field(
+        default="tiles-basemap", description="`just` recipe that produces this file"
+    )
 
 
 class LayerConfig(Contract):

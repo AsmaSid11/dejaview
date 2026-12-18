@@ -23,6 +23,12 @@ export interface DejaViewContracts {
   HistoricalImagery?: HistoricalImagery;
   InspectLocation?: InspectLocation;
   InspectResponse?: InspectResponse;
+  LakeAutopsy?: LakeAutopsy;
+  LakeComparison?: LakeComparison;
+  LakeEpoch?: LakeEpoch;
+  LakeEpochArea?: LakeEpochArea;
+  LakeList?: LakeList;
+  LakeSummary?: LakeSummary;
   LandCoverSample?: LandCoverSample;
   Layer?: Layer;
   LayerConfig?: LayerConfig;
@@ -33,6 +39,7 @@ export interface DejaViewContracts {
   ObservedChange?: ObservedChange;
   PageMeta?: PageMeta;
   Provenance?: Provenance;
+  UnavailableBoundary?: UnavailableBoundary;
   WaterBoundary?: WaterBoundary;
 }
 /**
@@ -366,6 +373,127 @@ export interface LandCoverSample {
   value?: number | null;
 }
 /**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "LakeAutopsy".
+ */
+export interface LakeAutopsy {
+  /**
+   * The only boundary type measured here
+   */
+  boundary_type: "official" | "ftl" | "observed_extent";
+  caveats: string[];
+  city_id: string;
+  comparisons: LakeComparison[];
+  epochs: LakeEpoch[];
+  lake: LakeSummary;
+  methodology: string;
+  provenance: Provenance[];
+  unavailable_boundaries: UnavailableBoundary[];
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "LakeComparison".
+ */
+export interface LakeComparison {
+  change_m2: number | null;
+  confidence: Confidence;
+  from_epoch: string;
+  /**
+   * Only for lakes large enough at 30 m and changes beyond the uncertainty
+   */
+  percent_change: number | null;
+  statement: string;
+  to_epoch: string;
+  within_uncertainty: boolean;
+}
+/**
+ * One post-monsoon observed-extent composite.
+ *
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "LakeEpoch".
+ */
+export interface LakeEpoch {
+  date_range: DateRange1;
+  id: string;
+  label: string;
+  method: "observed" | "derived" | "simulated";
+  /**
+   * Calendar months included in the season window
+   */
+  months: number[];
+  platforms: string[];
+  resolution_m: number;
+  scene_count: number;
+  /**
+   * Sensor family used for like-with-like checks
+   */
+  sensor: string;
+  year_end: number;
+  year_start: number;
+}
+/**
+ * First and last scene actually used
+ */
+export interface DateRange1 {
+  end: string;
+  start: string;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "LakeSummary".
+ */
+export interface LakeSummary {
+  areas: LakeEpochArea[];
+  id: string;
+  lat: number;
+  lon: number;
+  name: string;
+  /**
+   * Area of today's OSM water polygon, EPSG:32644
+   */
+  osm_area_m2: number;
+  osm_id: string;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "LakeEpochArea".
+ */
+export interface LakeEpochArea {
+  /**
+   * Observed water area; null when too much of the footprint was unobserved
+   */
+  area_m2: number | null;
+  epoch_id: string;
+  median_clear_observations: number;
+  /**
+   * Area of shoreline pixels: what a one-pixel shift could move
+   */
+  shoreline_uncertainty_m2: number;
+  unobserved_fraction: number;
+  water_pixels: number;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "UnavailableBoundary".
+ */
+export interface UnavailableBoundary {
+  boundary_type: "official" | "ftl" | "observed_extent";
+  reason: string;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "LakeList".
+ */
+export interface LakeList {
+  available: boolean;
+  city_id: string;
+  epochs: LakeEpoch[];
+  items: LakeSummary[];
+  page: PageMeta;
+  provenance: Provenance[];
+  unavailable_reason: string | null;
+}
+/**
  * A layer as returned by the API, with availability resolved against files on disk.
  *
  * This interface was referenced by `DejaViewContracts`'s JSON-Schema
@@ -403,6 +531,10 @@ export interface LegendItem {
  * via the `definition` "LayerSource".
  */
 export interface LayerSource {
+  /**
+   * `just` recipe that produces this file
+   */
+  build_recipe?: string;
   kind: "pmtiles-vector" | "pmtiles-raster" | "geojson" | "cog";
   /**
    * Path under data/, served at /tiles for tiles/

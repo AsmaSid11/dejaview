@@ -19,6 +19,15 @@ from app.schemas.inspect import (
     NearbyFeature,
     ObservedChange,
 )
+from app.schemas.lakes import (
+    LakeAutopsy,
+    LakeComparison,
+    LakeEpoch,
+    LakeEpochArea,
+    LakeList,
+    LakeSummary,
+    UnavailableBoundary,
+)
 from app.schemas.layer import Layer, LayerConfig, LayerSource, LegendItem
 from app.schemas.manifest import DatasetEntry, DatasetManifest, Epoch
 from app.schemas.provenance import Provenance
@@ -55,6 +64,13 @@ EXPORTED_MODELS = (
     DatasetList,
     GazetteerEntry,
     Gazetteer,
+    LakeEpoch,
+    LakeEpochArea,
+    LakeComparison,
+    LakeSummary,
+    UnavailableBoundary,
+    LakeAutopsy,
+    LakeList,
 )
 
 __all__ = [
@@ -78,6 +94,12 @@ __all__ = [
     "HistoricalImagery",
     "InspectLocation",
     "InspectResponse",
+    "LakeAutopsy",
+    "LakeComparison",
+    "LakeEpoch",
+    "LakeEpochArea",
+    "LakeList",
+    "LakeSummary",
     "LandCoverSample",
     "Layer",
     "LayerConfig",
@@ -88,5 +110,6 @@ __all__ = [
     "ObservedChange",
     "PageMeta",
     "Provenance",
+    "UnavailableBoundary",
     "WaterBoundary",
 ]
