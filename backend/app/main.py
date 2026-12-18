@@ -1,0 +1,35 @@
+from __future__ import annotations
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+
+from app import __version__
+from app.api.errors import install_error_handlers
+from app.api.routes import cities, health
+from app.core.config import get_settings
+
+
+def create_app() -> FastAPI:
+    settings = get_settings()
+    app = FastAPI(
+        title="DejaView API",
+        version=__version__,
+        description="Provenance-first geospatial API for DejaView.",
+    )
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=list(settings.cors_origins),
+        allow_methods=["GET", "POST"],
+        allow_headers=["*"],
+        expose_headers=["Content-Range", "Accept-Ranges"],
+    )
+    install_error_handlers(app)
+    app.include_router(health.router)
+    app.include_router(cities.router)
+    # Starlette's FileResponse answers HTTP Range requests, which PMTiles needs.
+    app.mount("/tiles", StaticFiles(directory=settings.tiles_dir, check_dir=False), name="tiles")
+    return app
+
+
+app = create_app()
