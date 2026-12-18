@@ -140,16 +140,18 @@ datasets:
     licence_url: https://global-surface-water.appspot.com/download
     attribution: "Source: EC JRC/Google"
     citation: "Pekel J.-F., Cottam A., Gorelick N., Belward A.S. (2016). High-resolution mapping of global surface water and its long-term changes. Nature 540, 418-422. doi:10.1038/nature20584"
-    observation: Landsat-derived, March 1984 to December 2024. Yearly/monthly history for 2022-2024 must be merged with v1.4 for earlier years.
+    observation: Landsat-derived occurrence summarising March 1984 to December 2024 (v1.5, 2024 release).
     resolution_m: 30
     coverage: Global
-    access_method: 10x10 degree GeoTIFF tiles (tile 70E_20N covers Hyderabad) via the JRC download script.
+    access_method: Occurrence GeoTIFF tile 70E_20N from the JRC public download mirror (s3.waw4-1.cloudferro.com/swift/v1/global-surface-water/download2024), about 52 MB; the HTTP Last-Modified date is recorded as the snapshot date.
     processing_steps:
-      - Download occurrence and yearly history tiles
-      - Clip to bbox, reproject to EPSG:32644 nearest-neighbour
+      - Download the occurrence tile (kept in data/raw, not redistributed)
+      - Reproject to the 30 m EPSG:32644 grid, nearest-neighbour
+      - Classify into occasional (5-25%), intermittent (25-75%) and frequent (75-100%) water
+      - Polygonise and tile to vector PMTiles with tippecanoe
     limitations:
       - 30 m pixels; small tanks gain or lose pixels from registration alone.
-      - Collection 2 years (2022-2024) can be offset by up to about one pixel from Collection 1 years.
+      - Occurrence is a 40-year frequency, not an extent at any date; it is shown as context and never compared with an epoch area.
       - Seasonal drawdown must not be read as permanent loss.
     method: derived
     verified: true
@@ -178,6 +180,37 @@ datasets:
     method: observed
     verified: true
     verification_note: Planetary Computer dataset page and USGS redistribution FAQ checked 2026-12-19.
+    status: planned
+    phase: 2
+
+  - id: dejaview_lake_epochs
+    name: Post-monsoon observed water extent (c. 1990, c. 2005, c. 2023)
+    provider: DejaView, derived from USGS Landsat Collection 2 Level-2 via Planetary Computer
+    url: https://planetarycomputer.microsoft.com/dataset/landsat-c2-l2
+    licence: Derived from public-domain Landsat data
+    licence_url: https://www.usgs.gov/faqs/are-there-any-restrictions-use-or-redistribution-landsat-data
+    attribution: "Landsat imagery courtesy of the U.S. Geological Survey"
+    observation: October-December composites, 1988-1992 and 2004-2006 (Landsat 5) and 2022-2024 (Landsat 8 and 9). Scene ids are listed in the run manifest.
+    epochs:
+      - { label: "c. 1990", year: 1990, method: derived, note: "Oct-Dec 1988-1992, Landsat 5" }
+      - { label: "c. 2005", year: 2005, method: derived, note: "Oct-Dec 2004-2006, Landsat 5" }
+      - { label: "c. 2023", year: 2023, method: derived, note: "Oct-Dec 2022-2024, Landsat 8/9" }
+    resolution_m: 30
+    coverage: City bbox
+    access_method: Built locally by `just lakes`.
+    processing_steps:
+      - QA_PIXEL mask of fill, cloud, dilated cloud, cirrus and shadow
+      - MNDWI per clear observation, per-pixel median per epoch
+      - Water where median MNDWI > 0 with at least two clear observations
+      - Polygonised on a 30 m EPSG:32644 grid
+    limitations:
+      - A water mask from an index threshold, not a field survey or a notified boundary.
+      - Post-monsoon extent varies with each year's rainfall, drawdown and desilting.
+      - 30 m pixels; a one-pixel shoreline shift between sensors moves small-lake areas noticeably.
+      - Landsat 5 TM and Landsat 8/9 OLI have slightly different band responses.
+    method: derived
+    verified: true
+    verification_note: Derived in this repository from the verified landsat_c2_l2 entry.
     status: planned
     phase: 2
 
