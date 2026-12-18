@@ -91,6 +91,8 @@ class RunManifest:
     inputs: list[FileRecord] = field(default_factory=list)
     outputs: list[FileRecord] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
+    produces: list[dict[str, Any]] = field(default_factory=list)
+    """Derived datasets this run built, e.g. {"dataset_id": ..., "date_range": {...}}."""
     started_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     finished_at: datetime | None = None
     status: str = "running"
@@ -123,6 +125,7 @@ class RunManifest:
             },
             "inputs": [vars(r) for r in self.inputs],
             "outputs": [vars(r) for r in self.outputs],
+            "produces": self.produces,
             "attribution": self.attribution,
             "notes": self.notes,
         }

@@ -39,6 +39,20 @@ MD5), clips it to Hyderabad with osmium, builds `data/tiles/hyderabad.pmtiles` w
 writes the city boundary and a search gazetteer, fetches label fonts, and records a run manifest
 in `data/runs/`. Until it has run, the app shows an empty map that names this command.
 
+## Build the lake epochs
+
+The Disappeared module needs observed lake extents, built after the basemap:
+
+```sh
+just setup-ingest   # STAC and raster libraries (once)
+just lakes
+```
+
+This streams about 38 post-monsoon Landsat scenes from Microsoft Planetary Computer (free, no
+account), composites c. 1990, c. 2005 and c. 2023 water, measures each named OSM lake, downloads
+the JRC Global Surface Water occurrence tile, and builds two vector PMTiles with tippecanoe in
+Docker. The reference run took about 5 minutes on a fast connection, not counting the first tippecanoe image build. Until it has run, the Disappeared module says so.
+
 ## Checks
 
 ```sh

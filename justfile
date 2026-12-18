@@ -71,3 +71,8 @@ download-dry-run dataset_id:
 # OSM -> PMTiles basemap, boundary, gazetteer and glyphs (downloads ~560 MB once)
 tiles-basemap:
     {{py}} -m scripts.tiles.build_basemap
+
+# Post-monsoon observed water epochs (Landsat via Planetary Computer), lake statistics and
+# JRC occurrence tiles. Needs `just setup-ingest` and `just tiles-basemap`; streams ~1 GB.
+lakes:
+    uv run --project backend --group ingest python -u -m scripts.water.build_lakes
