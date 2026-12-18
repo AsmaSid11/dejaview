@@ -1,0 +1,34 @@
+# --- docs and planning (never committed) ---
+docs/
+PLAN.md
+NOTES.md
+*.plan.md
+.cursor/
+
+# --- data (large, reproducible via scripts) ---
+data/raw/
+data/processed/
+data/tiles/
+*.tif
+*.tiff
+*.pmtiles
+*.mbtiles
+*.gpkg
+*.osm.pbf
+
+# --- env and tooling ---
+.env
+.env.*
+!.env.example
+node_modules/
+__pycache__/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+dist/
+.vite/
+coverage/
+*.pyc
+.DS_Store
+.idea/

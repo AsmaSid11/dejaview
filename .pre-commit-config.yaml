@@ -1,0 +1,36 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-yaml
+      - id: check-json
+        exclude: ^frontend/tsconfig.*\.json$
+      - id: end-of-file-fixer
+        exclude: ^frontend/src/types/generated/
+      - id: trailing-whitespace
+      - id: check-added-large-files
+        args: ["--maxkb=1024"]
+  - repo: local
+    hooks:
+      - id: no-docs-or-plans
+        name: refuse docs/, .cursor/ and *.plan.md
+        entry: docs/, .cursor/ and plan files are local-only and must never be committed
+        language: fail
+        files: (^docs/|^\.cursor/|\.plan\.md$|^PLAN\.md$|^NOTES\.md$)
+      - id: ruff-check
+        name: ruff check
+        entry: uv run --project backend ruff check --config backend/pyproject.toml --force-exclude
+        language: system
+        types: [python]
+      - id: ruff-format
+        name: ruff format
+        entry: >-
+          uv run --project backend ruff format --check --config backend/pyproject.toml
+          --force-exclude
+        language: system
+        types: [python]
+      - id: prettier
+        name: prettier
+        entry: node frontend/node_modules/prettier/bin/prettier.cjs --check
+        language: system
+        files: ^frontend/src/.*\.(ts|tsx|css)$

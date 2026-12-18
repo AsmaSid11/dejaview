@@ -1,0 +1,73 @@
+# DejaView task runner. Recipes only call uv, pnpm, docker and python scripts,
+# so the same commands work in PowerShell and POSIX shells.
+set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
+
+py := "uv run --project backend python"
+
+default:
+    @just --list
+
+# Install Python and Node dependencies and git hooks
+setup:
+    uv sync --directory backend
+    pnpm install
+    uv run --project backend pre-commit install
+
+# Extra Python packages for STAC/raster ingestion (later phases)
+setup-ingest:
+    uv sync --directory backend --group ingest --group network
+
+# Start PostGIS (host port 5433) and wait until healthy
+db-up:
+    docker compose up -d --wait db
+
+db-down:
+    docker compose down
+
+db-migrate:
+    uv run --directory backend alembic upgrade head
+
+db-seed:
+    {{py}} scripts/db_seed.py
+
+# Run API (port 8000) and web (port 5173) together
+dev:
+    {{py}} scripts/dev.py
+
+api:
+    uv run --directory backend uvicorn app.main:app --reload --port 8000
+
+web:
+    pnpm --filter frontend dev
+
+# Export Pydantic contracts to JSON Schema and TypeScript
+schemas:
+    {{py}} scripts/export_schemas.py
+    pnpm --filter frontend gen:types
+
+schemas-check:
+    {{py}} scripts/export_schemas.py --check
+    pnpm --filter frontend gen:types:check
+
+manifest-validate:
+    {{py}} scripts/manifest_validate.py
+
+test:
+    uv run --directory backend pytest -q
+    pnpm --filter frontend test
+
+lint:
+    uv run --directory backend ruff check . ../scripts
+    uv run --directory backend ruff format --check . ../scripts
+    uv run --directory backend pyright
+    pnpm --filter frontend lint
+    just schemas-check
+    just manifest-validate
+
+# Print what a download would fetch without fetching it
+download-dry-run dataset_id:
+    {{py}} -m scripts.ingestion.download {{dataset_id}} --dry-run
+
+# OSM -> PMTiles basemap, boundary, gazetteer and glyphs (downloads ~560 MB once)
+tiles-basemap:
+    {{py}} -m scripts.tiles.build_basemap

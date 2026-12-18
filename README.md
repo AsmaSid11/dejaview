@@ -1,1 +1,60 @@
-hehe
+# DejaView
+
+A map of Hyderabad's past and present, built only from dated, cited, open data. Every layer
+says where it came from, when it was observed, and whether it is observed, derived or
+simulated. Missing data is shown as missing.
+
+## Requirements
+
+- Node.js 22 LTS and pnpm 10 (`npm install -g pnpm`)
+- Python 3.12 and [uv](https://docs.astral.sh/uv/)
+- Docker Desktop (PostGIS, osmium and Planetiler run in containers)
+- [just](https://github.com/casey/just)
+
+## Run it locally
+
+```sh
+cp .env.example .env      # optional; defaults match
+just setup                # uv sync + pnpm install + pre-commit hooks
+just db-up                # PostGIS on localhost:5433
+just db-migrate
+just db-seed
+just test
+just dev                  # API on :8000, web on http://localhost:5173
+```
+
+PostGIS listens on **5433**, not 5432, so it does not clash with a local PostgreSQL install.
+The API also runs without the database; `/api/health` then reports `database: unavailable`.
+
+## Build the basemap
+
+The map needs an OpenStreetMap vector tile archive, built once on your machine:
+
+```sh
+just tiles-basemap
+```
+
+This downloads the Geofabrik India Southern Zone extract (about 560 MB, checked against its
+MD5), clips it to Hyderabad with osmium, builds `data/tiles/hyderabad.pmtiles` with Planetiler,
+writes the city boundary and a search gazetteer, fetches label fonts, and records a run manifest
+in `data/runs/`. Until it has run, the app shows an empty map that names this command.
+
+## Checks
+
+```sh
+just lint     # ruff, pyright, eslint, prettier, tsc, schema and manifest checks
+just test     # pytest and vitest
+```
+
+## Layout
+
+- `backend/` FastAPI app, Pydantic contracts, confidence rubric, geospatial helpers, tests
+- `frontend/` React, MapLibre GL, generated contract types
+- `scripts/` downloads, tile builds, schema export, manifest validation
+- `data/` tracked registries (`cities.yaml`, `layers.yaml`, `manifest.yaml`) and run manifests;
+  raw, processed and tile data are gitignored
+
+## Licences
+
+Code is MIT. Map data © OpenStreetMap contributors, ODbL 1.0. Each dataset keeps its own
+licence; see `data/manifest.yaml`.
