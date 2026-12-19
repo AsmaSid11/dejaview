@@ -83,6 +83,21 @@ and WorldCover display rasters, and tiles each epoch into a raster PMTiles file 
 `data/tiles/` (about 1 MB per Landsat or GHSL epoch, about 25 MB per 10 m WorldCover year). Landsat streams about 72 band files and takes the
 longest. Series that have not been built are listed in the panel with the command to run.
 
+## Build the change statistics
+
+Disappeared → "City and wards" compares two lake epochs for the study area and every OSM
+ward. After `just lakes` and `just rasters`:
+
+```sh
+just indices                     # everything
+just indices --only ghsl         # or one part: landsat, ghsl
+```
+
+This streams the same Landsat scenes again for median NDVI (about 5 minutes) and resamples
+GHSL built-up to 100 m on EPSG:32644 without changing its totals, writing small rasters to
+`data/processed/change/`. Ward figures also need PostGIS (`just db-up`, `just db-seed`);
+without it only study-area figures are shown.
+
 ## Checks
 
 ```sh
