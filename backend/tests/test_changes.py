@@ -220,6 +220,8 @@ def test_same_instrument_and_season_compares_every_class(
     assert w1["built_up"]["to_m2"] == 8_000.0 and w2["built_up"]["to_m2"] == 0.0
     assert len(body["overlay_legend"]) == 4
     assert body["confidence"]["level"] in {"high", "medium", "low"}
+    assert body["confidence"] == city["confidence"]
+    assert w1["confidence"]["level"] in {"high", "medium", "low"}
 
 
 def test_cross_instrument_pairs_compare_open_water_only(
@@ -261,3 +263,19 @@ def test_errors_name_the_missing_step(client: TestClient, data_dir: Path):
     assert _get(client, "c2005", "c1990").json()["error"]["code"] == "epoch_order"
     assert _get(client, "c1990", "c1990").json()["error"]["code"] == "same_epoch"
     assert _get(client, "c1990", "c2099").status_code == 404
+
+
+def test_ward_outlines_are_wgs84_geojson(client: TestClient, wards: None):
+    response = client.get("/api/cities/hyderabad/changes/wards.geojson")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("application/geo+json")
+    body = response.json()
+    assert [f["properties"]["name"] for f in body["features"]] == ["Ward 1 West", "Ward 2 East"]
+    ring = np.array(body["features"][0]["geometry"]["coordinates"][0])
+    assert abs(ring[:, 0].min() - LON) < 0.01 and abs(ring[:, 1].min() - LAT) < 0.01
+
+
+def test_ward_outlines_without_postgis_say_so(client: TestClient):
+    response = client.get("/api/cities/hyderabad/changes/wards.geojson")
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "areas_unavailable"

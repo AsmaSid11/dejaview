@@ -70,6 +70,9 @@ class AreaChange(Contract):
     mean_ndvi_before: float | None = None
     mean_ndvi_after: float | None = None
     built_up: BuiltUpChange | None = None
+    confidence: Confidence | None = Field(
+        default=None, description="For this area's figures; absent when they are withheld"
+    )
 
 
 class ChangeReport(Contract):

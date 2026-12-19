@@ -69,6 +69,10 @@ export interface AreaChange {
   bbox?: number[] | null;
   built_up?: BuiltUpChange | null;
   classes?: ClassChange[];
+  /**
+   * For this area's figures; absent when they are withheld
+   */
+  confidence?: Confidence | null;
   id: string;
   kind: "city" | "ward";
   mean_ndvi_after?: number | null;
@@ -116,6 +120,34 @@ export interface ClassChange {
    * Stopped being this class
    */
   lost_m2: number;
+}
+/**
+ * Confidence in one finding. Never a score for a whole location.
+ *
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "Confidence".
+ */
+export interface Confidence {
+  /**
+   * Null when the finding is unavailable and was not scored
+   */
+  factors?: ConfidenceFactors | null;
+  level: "high" | "medium" | "low" | "unavailable";
+  reason: string;
+}
+/**
+ * Each factor is scored 0, 1 or 2. See docs/METHODOLOGY.md for the rubric.
+ *
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "ConfidenceFactors".
+ */
+export interface ConfidenceFactors {
+  observation_count: number;
+  observation_quality: number;
+  source_agreement: number;
+  source_quality: number;
+  spatial_resolution: number;
+  temporal_coverage: number;
 }
 /**
  * This interface was referenced by `DejaViewContracts`'s JSON-Schema
@@ -204,34 +236,6 @@ export interface ChangeReport {
   same_instrument: boolean;
   same_season: boolean;
   to_epoch: ChangeEpoch;
-}
-/**
- * Confidence in one finding. Never a score for a whole location.
- *
- * This interface was referenced by `DejaViewContracts`'s JSON-Schema
- * via the `definition` "Confidence".
- */
-export interface Confidence {
-  /**
-   * Null when the finding is unavailable and was not scored
-   */
-  factors?: ConfidenceFactors | null;
-  level: "high" | "medium" | "low" | "unavailable";
-  reason: string;
-}
-/**
- * Each factor is scored 0, 1 or 2. See docs/METHODOLOGY.md for the rubric.
- *
- * This interface was referenced by `DejaViewContracts`'s JSON-Schema
- * via the `definition` "ConfidenceFactors".
- */
-export interface ConfidenceFactors {
-  observation_count: number;
-  observation_quality: number;
-  source_agreement: number;
-  source_quality: number;
-  spatial_resolution: number;
-  temporal_coverage: number;
 }
 /**
  * This interface was referenced by `DejaViewContracts`'s JSON-Schema

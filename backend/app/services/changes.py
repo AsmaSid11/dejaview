@@ -21,8 +21,10 @@ from typing import Any
 
 import numpy as np
 import rasterio
+import shapely
 from numpy.typing import NDArray
 from rasterio.features import rasterize
+from shapely.geometry import mapping, shape
 
 from app.core.confidence import (
     EpochEvidence,
@@ -79,6 +81,8 @@ MIN_OBSERVED_FRACTION = 0.70
 MIN_ZONE_PIXELS = 100
 """About 9 ha at 30 m: smaller zones are dominated by edge pixels."""
 WARD_KIND = "ward"
+OUTLINE_TOLERANCE_M = 10.0
+"""Display simplification for ward outlines; statistics use the full polygons."""
 
 
 def _hex(c: tuple[int, int, int]) -> str:
@@ -493,6 +497,41 @@ def _lakes(registry: Registry, city_id: str) -> LakeData:
     return data
 
 
+@dataclass(frozen=True)
+class _Stats:
+    transitions: ZonalTransitions
+    ndvi: tuple[NDArray[np.float64], NDArray[np.float64]] | None
+    built: _Built | None
+
+
+_STATS_CACHE: dict[tuple[Any, ...], _Stats] = {}
+
+
+def _stats(
+    registry: Registry,
+    city_id: str,
+    grid_a: _EpochGrid,
+    grid_b: _EpochGrid,
+    full: bool,
+    areas: list[AreaShape],
+    ghsl: tuple[Epoch, Epoch] | None,
+) -> _Stats:
+    zones = _zones(city_id, areas, grid_a.transform, grid_a.classes.shape)
+    n = len(areas)
+    ndvi = None
+    if full:
+        both = np.isfinite(grid_a.ndvi) & np.isfinite(grid_b.ndvi)
+        ndvi = (
+            zonal_mean(grid_a.ndvi, zones, n, mask=both),
+            zonal_mean(grid_b.ndvi, zones, n, mask=both),
+        )
+    return _Stats(
+        transitions=zonal_transitions(grid_a.classes, grid_b.classes, zones, n),
+        ndvi=ndvi,
+        built=_ghsl(registry, city_id, (ghsl[0].year, ghsl[1].year), areas) if ghsl else None,
+    )
+
+
 def change_report(
     registry: Registry, features: FeatureLookup, city_id: str, from_id: str, to_id: str
 ) -> ChangeReport:
@@ -516,29 +555,35 @@ def change_report(
             areas_reason = "No OSM ward polygons are loaded. Run `just db-seed`."
     except FeaturesUnavailableError as exc:
         areas_reason = f"Ward figures need the OSM polygons in PostGIS. {exc}"
-    zones = _zones(city_id, areas, grid_a.transform, grid_a.classes.shape)
-    n = len(areas)
-    t = zonal_transitions(grid_a.classes, grid_b.classes, zones, n)
-
-    ndvi = None
-    if full:
-        both = np.isfinite(grid_a.ndvi) & np.isfinite(grid_b.ndvi)
-        ndvi = (
-            zonal_mean(grid_a.ndvi, zones, n, mask=both),
-            zonal_mean(grid_b.ndvi, zones, n, mask=both),
-        )
-
     ghsl_entry = registry.dataset(GHSL_BUILT_S_ID)
     ghsl = None
-    built = None
     if ghsl_entry is not None:
         ya, yb = ghsl_year_for(ghsl_entry.epochs, a), ghsl_year_for(ghsl_entry.epochs, b)
         if ya is not None and yb is not None and ya.year != yb.year:
             ghsl = (ya, yb)
-            built = _ghsl(registry, city_id, (ya.year, yb.year), areas)
+
+    ghsl_path = change_paths(registry.data_dir, city_id).ghsl_utm
+    key = (
+        city_id,
+        key_a,
+        key_b,
+        full,
+        tuple(s.id for s in areas),
+        (ghsl[0].year, ghsl[1].year) if ghsl else None,
+        ghsl_path.stat().st_mtime if ghsl_path.is_file() else None,
+    )
+    stats = _STATS_CACHE.get(key)
+    if stats is None:
+        if len(_STATS_CACHE) > 8:
+            _STATS_CACHE.clear()
+        stats = _STATS_CACHE[key] = _stats(registry, city_id, grid_a, grid_b, full, areas, ghsl)
+    t, ndvi, built = stats.transitions, stats.ndvi, stats.built
 
     def area(index: int, ident: str, name: str, kind: str, bbox: list[float] | None) -> AreaChange:
-        return _area(index, ident, name, kind, t, pixel_area, compared, ndvi, built, ghsl, bbox)
+        out = _area(index, ident, name, kind, t, pixel_area, compared, ndvi, built, ghsl, bbox)
+        if not out.reportable:
+            return out
+        return out.model_copy(update={"confidence": _confidence(a, b, out.observed_fraction, full)})
 
     box = city.bbox
     city_bbox = [box.west, box.south, box.east, box.north]
@@ -578,9 +623,37 @@ def change_report(
         overlay_coordinates=corners,
         overlay_legend=OVERLAY_LEGEND if full else OVERLAY_LEGEND[:2],
         caveats=CAVEATS,
-        confidence=_confidence(a, b, city_change.observed_fraction, full),
+        confidence=city_change.confidence or _confidence(a, b, city_change.observed_fraction, full),
         provenance=provenance,
     )
+
+
+def ward_outlines(features: FeatureLookup, city_id: str, crs: str) -> dict[str, Any]:
+    """Ward polygons as a WGS84 GeoJSON FeatureCollection, simplified for display only."""
+    try:
+        areas = features.areas(city_id, WARD_KIND)
+    except FeaturesUnavailableError as exc:
+        raise ChangeError(503, "areas_unavailable", f"Ward outlines need PostGIS. {exc}") from exc
+    tf = get_transformer(crs, WGS84)
+
+    def to_lonlat(xy: NDArray[np.float64]) -> NDArray[np.float64]:
+        lon, lat = tf.transform(xy[:, 0], xy[:, 1])
+        return np.round(np.column_stack([lon, lat]), 6)
+
+    out = []
+    for a in areas:
+        geom = shapely.transform(
+            shape(a.geometry).simplify(OUTLINE_TOLERANCE_M, preserve_topology=True), to_lonlat
+        )
+        out.append(
+            {
+                "type": "Feature",
+                "id": a.id,
+                "properties": {"id": a.id, "name": a.name or f"Unnamed ward {a.id}"},
+                "geometry": mapping(geom),
+            }
+        )
+    return {"type": "FeatureCollection", "features": out}
 
 
 def change_overlay(registry: Registry, city_id: str, from_id: str, to_id: str) -> bytes:

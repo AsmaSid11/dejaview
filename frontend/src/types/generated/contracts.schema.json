@@ -39,6 +39,18 @@
           },
           "type": "array"
         },
+        "confidence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Confidence"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "For this area's figures; absent when they are withheld"
+        },
         "id": {
           "type": "string"
         },
