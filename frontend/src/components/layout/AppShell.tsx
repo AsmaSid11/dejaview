@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Navigate, useLocation } from "react-router";
-import { useCity, useLakes, useLayers } from "../../hooks/queries";
+import { useCity, useDifference, useLakes, useLayers, useTimeline } from "../../hooks/queries";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { moduleForPath } from "../../modules/registry";
 import { useMapStore } from "../../store/mapStore";
@@ -11,6 +11,9 @@ import { CompareOverlay } from "../lakes/CompareOverlay";
 import { MapContext } from "../map/mapContext";
 import { ApiUnreachable, MapStatusOverlay } from "../map/MapStatusOverlay";
 import { MapView } from "../map/MapView";
+import type { DifferenceSpec, RasterSpec } from "../map/rasterLayers";
+import { TimelineCompare } from "../timeline/TimelineCompare";
+import { canDifference, RASTER_OPACITY } from "../timeline/timelineUtils";
 import { DockContent } from "../panels/DockContent";
 import { LocationCard } from "../panels/LocationCard";
 import { BottomBar } from "./BottomBar";
@@ -38,6 +41,41 @@ export function AppShell() {
   const epochs = useMemo(() => lakes.data?.epochs ?? [], [lakes.data]);
   const epochIds = useMemo(() => epochs.map((e) => e.id), [epochs]);
   const compareActive = useMapStore((s) => s.compare.active);
+  const timeline = useTimeline();
+  const tl = useMapStore((s) => s.timeline);
+  const timeMachine = module?.id === "time-machine";
+  const series = timeMachine
+    ? timeline.data?.series.find((s) => s.id === tl.seriesId && s.available)
+    : undefined;
+  const shownEpochId = tl.compare === "off" ? tl.epochId : tl.compare === "swipe" ? tl.left : null;
+  const shownTile = series?.epochs.find((e) => e.id === shownEpochId)?.tile_url ?? null;
+  const raster = useMemo<RasterSpec | null>(
+    () =>
+      series && shownTile
+        ? {
+            path: shownTile,
+            opacity: RASTER_OPACITY[series.id] ?? 0.9,
+            attribution: series.provenance.attribution,
+          }
+        : null,
+    [series, shownTile],
+  );
+  const differenceQuery = useDifference(
+    series && tl.compare === "difference" && canDifference(series) ? series.id : null,
+    tl.left,
+    tl.right,
+  );
+  const differenceData = tl.compare === "difference" ? differenceQuery.data : undefined;
+  const difference = useMemo<DifferenceSpec | null>(
+    () =>
+      differenceData
+        ? {
+            url: `${window.location.origin}${differenceData.image_url}`,
+            coordinates: differenceData.coordinates as DifferenceSpec["coordinates"],
+          }
+        : null,
+    [differenceData],
+  );
   const ghostEpoch = useMapStore((s) => s.ghostEpoch);
   const setGhostEpoch = useMapStore((s) => s.setGhostEpoch);
 
@@ -102,11 +140,22 @@ export function AppShell() {
             epochIds={epochIds}
             padding={padding}
             retryToken={retryToken}
+            raster={raster}
+            difference={difference}
             onMap={setMap}
           />
         )}
         {ready && map && compareActive && epochs.length > 1 && (
           <CompareOverlay main={map} layers={layers.data} epochs={epochs} padding={padding} />
+        )}
+        {ready && map && series && tl.compare === "swipe" && tl.left && tl.right && (
+          <TimelineCompare
+            main={map}
+            layers={layers.data}
+            epochIds={epochIds}
+            series={series}
+            padding={padding}
+          />
         )}
         {apiError ? (
           <ApiUnreachable
@@ -120,7 +169,7 @@ export function AppShell() {
         <TopBar breakpoint={breakpoint} module={module} />
         {desktop && <LeftDock module={module} />}
         {desktop && <RightDock module={module} />}
-        <BottomBar compact={breakpoint === "phone"} />
+        <BottomBar compact={breakpoint === "phone"} moduleId={module.id} />
 
         {!desktop && (
           <AnimatePresence>

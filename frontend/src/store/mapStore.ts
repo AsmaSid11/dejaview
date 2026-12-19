@@ -66,6 +66,20 @@ interface MapState {
 
   compare: CompareState;
   setCompare: (patch: Partial<CompareState>) => void;
+
+  /** Time Machine raster series and epoch on the main map; compare uses left/right. */
+  timeline: TimelineState;
+  setTimeline: (patch: Partial<TimelineState>) => void;
+}
+
+export interface TimelineState {
+  seriesId: string | null;
+  epochId: string | null;
+  playing: boolean;
+  compare: "off" | "swipe" | "difference";
+  left: string | null;
+  right: string | null;
+  split: number;
 }
 
 export interface CompareState {
@@ -141,6 +155,24 @@ export const useMapStore = create<MapState>((set) => ({
         ...state.compare,
         ...patch,
         split: Math.min(0.95, Math.max(0.05, patch.split ?? state.compare.split)),
+      },
+    })),
+
+  timeline: {
+    seriesId: null,
+    epochId: null,
+    playing: false,
+    compare: "off",
+    left: null,
+    right: null,
+    split: 0.5,
+  },
+  setTimeline: (patch) =>
+    set((state) => ({
+      timeline: {
+        ...state.timeline,
+        ...patch,
+        split: Math.min(0.95, Math.max(0.05, patch.split ?? state.timeline.split)),
       },
     })),
 }));

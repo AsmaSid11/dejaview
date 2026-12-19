@@ -18,7 +18,7 @@ export const MODULES: ModuleDef[] = [
     intro:
       "Lakes, built-up surface and land cover, one dated dataset at a time. The strip below shows when each source actually observed the city, and leaves the gaps visible.",
     status:
-      "Today's map comes from OpenStreetMap. Historical layers appear here once their pipelines have been run.",
+      "Pick one raster series at a time and step only through the epochs actually built. Comparisons stay within a series: same sensor or model, same grid. Not available: pre-1984 imagery (no licensed, georeferenced CORONA or historical map with a recorded error is ingested).",
   },
   {
     id: "what-was-here",
@@ -28,7 +28,7 @@ export const MODULES: ModuleDef[] = [
     intro:
       "Click the map to inspect a location. Each answer names its dataset, date, resolution and whether it was observed, derived or simulated.",
     status:
-      "Currently answers from OpenStreetMap only. Land cover, built-up surface and lake epochs per point arrive with the inspect API in Phase 3.",
+      "Answers come from the native pixel of each dataset, never resampled: observed open water per lake epoch (30 m), JRC water occurrence 1984 to 2024, ESA WorldCover 2020 and 2021 (10 m) and modelled GHSL built-up surface 1975 to 2030 (100 m). Not available yet: notified FTL and buffer boundaries, building age (GHS-AGE) and historical imagery tiles.",
   },
   {
     id: "disappeared",

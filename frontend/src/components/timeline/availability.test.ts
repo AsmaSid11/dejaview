@@ -49,6 +49,18 @@ describe("buildTracks", () => {
     expect(track!.markers[2]!.tooltip).toContain("Projection");
   });
 
+  it("marks only built epochs as ingested and links them to their series", () => {
+    const [track] = buildTracks([ghsl], (_, e) => ({
+      ingested: e.year !== 2030,
+      seriesId: "ghsl-built-up",
+      epochId: String(e.year),
+    }));
+    expect(track!.markers.map((m) => m.ingested)).toEqual([true, true, false]);
+    expect(track!.markers[0]!.epochId).toBe("1975");
+    expect(track!.markers[2]!.seriesId).toBeNull();
+    expect(track!.markers[2]!.tooltip).toContain("not ingested");
+  });
+
   it("has no gap between consecutive years", () => {
     const [track] = buildTracks([
       dataset({

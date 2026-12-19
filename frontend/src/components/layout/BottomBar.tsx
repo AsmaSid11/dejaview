@@ -2,7 +2,9 @@ import { useDatasets, useLayers } from "../../hooks/queries";
 import { useMapStore } from "../../store/mapStore";
 import { formatLatLon } from "../../utils/coords";
 import { scaleBar } from "../../utils/scale";
+import type { ModuleId } from "../../types";
 import { AvailabilityStrip } from "../timeline/AvailabilityStrip";
+import { TimelineControls } from "../timeline/TimelineControls";
 import { Icon } from "../ui/Icon";
 
 function Readout() {
@@ -60,8 +62,9 @@ function ActiveLayerChips() {
   );
 }
 
-export function BottomBar({ compact }: { compact: boolean }) {
+export function BottomBar({ compact, moduleId }: { compact: boolean; moduleId: ModuleId }) {
   const { data: datasets, isLoading } = useDatasets();
+  const timeMachine = moduleId === "time-machine";
   return (
     <footer
       className="panel absolute right-[var(--inset)] bottom-[var(--inset)] left-[var(--inset)] z-20 flex flex-col justify-between px-3 pt-2 pb-1.5"
@@ -72,11 +75,12 @@ export function BottomBar({ compact }: { compact: boolean }) {
           {isLoading || !datasets ? (
             <div className="skeleton h-8 rounded" aria-hidden="true" />
           ) : (
-            <AvailabilityStrip datasets={datasets} compact={compact} />
+            <AvailabilityStrip datasets={datasets} compact={compact} pickable={timeMachine} />
           )}
         </div>
       </div>
-      <div className="flex items-center gap-4 border-t border-white/5 pt-1.5">
+      <div className="flex min-w-0 items-center gap-4 overflow-hidden border-t border-white/5 pt-1.5">
+        {timeMachine && <TimelineControls />}
         <Readout />
         <ScaleBar />
         {!compact && (

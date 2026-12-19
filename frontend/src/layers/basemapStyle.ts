@@ -8,6 +8,7 @@ import type {
 export const BASEMAP_SOURCE = "basemap";
 export const BOUNDARY_SOURCE = "city-boundary";
 export const PIN_SOURCE = "pin";
+export const PIN_LAYER = "pin";
 export const OSM_ATTRIBUTION =
   '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>';
 
@@ -454,7 +455,7 @@ export function buildBasemapStyle(options: StyleOptions): StyleSpecification {
       },
     },
     {
-      id: "pin",
+      id: PIN_LAYER,
       type: "circle",
       source: PIN_SOURCE,
       paint: {

@@ -160,9 +160,12 @@ body {
 .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
   filter: invert(0.85);
 }
+.maplibregl-ctrl-attrib,
+.maplibregl-ctrl-attrib-inner {
+  color: var(--color-ink-2) !important;
+}
 .maplibregl-ctrl-attrib {
   background: var(--panel-fill) !important;
-  color: var(--color-ink-2);
   border: 1px solid var(--panel-border);
   font-size: 11px;
 }

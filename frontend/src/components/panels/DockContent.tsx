@@ -1,6 +1,7 @@
 import { useLayers } from "../../hooks/queries";
 import type { ModuleDef } from "../../modules/registry";
 import { GhostEpochPicker, LakePanel } from "../lakes/LakePanel";
+import { TimelinePanel } from "../timeline/TimelinePanel";
 import { EmptyState } from "../ui/EmptyState";
 import { Skeleton } from "../ui/Skeleton";
 import { LayerList } from "./LayerList";
@@ -59,6 +60,7 @@ export function DockContent({
     <div className="space-y-6">
       <ModuleIntro module={module} />
       {module.id === "disappeared" && section !== "legend" && <LakePanel />}
+      {module.id === "time-machine" && section !== "legend" && <TimelinePanel />}
       {module.id === "time-machine" && section !== "legend" && <GhostEpochPicker />}
       {body}
     </div>

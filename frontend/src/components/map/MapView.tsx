@@ -16,12 +16,15 @@ import {
   ghostFilter,
   INTERACTIVE_LAYERS,
   OPACITY,
+  PIN_LAYER,
   PIN_SOURCE,
   restingOpacity,
 } from "../../layers/basemapStyle";
 import { type Selection, useMapStore } from "../../store/mapStore";
 import type { City, Layer } from "../../types";
-import { formatCameraHash, parseCameraHash } from "../../utils/hash";
+import { formatCameraHash, parseCameraHash, parseInspectHash } from "../../utils/hash";
+import { inspectedPoint } from "../inspect/inspectUtils";
+import { type DifferenceSpec, type RasterSpec, showDifference, showRaster } from "./rasterLayers";
 import { type StyleInputs, epochColor, sourcePaths, styleFor } from "./styleInputs";
 import { whenLayer } from "./whenLayer";
 
@@ -61,10 +64,22 @@ export interface MapViewProps {
   epochIds: string[];
   padding: { top: number; right: number; bottom: number; left: number };
   retryToken: number;
+  /** Time Machine raster epoch drawn on this map, if any. */
+  raster: RasterSpec | null;
+  difference: DifferenceSpec | null;
   onMap: (map: MapLibreMap | null) => void;
 }
 
-export function MapView({ city, layers, epochIds, padding, retryToken, onMap }: MapViewProps) {
+export function MapView({
+  city,
+  layers,
+  epochIds,
+  padding,
+  retryToken,
+  raster,
+  difference,
+  onMap,
+}: MapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const hideTimers = useRef(new Map<string, number>());
@@ -136,6 +151,13 @@ export function MapView({ city, layers, epochIds, padding, retryToken, onMap }: 
       (window as unknown as { __dejaviewMap?: MapLibreMap }).__dejaviewMap = map;
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: false }), "bottom-right");
     map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-right");
+    map.once("load", () => {
+      if (map.getContainer().clientWidth < 640)
+        map
+          .getContainer()
+          .querySelector(".maplibregl-ctrl-attrib")
+          ?.classList.remove("maplibregl-compact-show");
+    });
     map
       .getCanvas()
       .setAttribute("aria-label", `Map of ${city.name}. Press Enter to inspect the centre.`);
@@ -161,14 +183,24 @@ export function MapView({ city, layers, epochIds, padding, retryToken, onMap }: 
       }
     });
 
+    const inspectAt = parseInspectHash(window.location.hash);
+    if (inspectAt) store().select({ kind: "point", lngLat: [inspectAt.lon, inspectAt.lat] });
+
     const syncCamera = () => {
       const c = map.getCenter();
       const camera = { lat: c.lat, lon: c.lng, zoom: map.getZoom() };
       store().setCamera(camera);
-      window.history.replaceState(null, "", formatCameraHash(camera));
+      window.history.replaceState(
+        null,
+        "",
+        formatCameraHash(camera, inspectedPoint(store().selection)),
+      );
     };
     map.on("moveend", syncCamera);
     syncCamera();
+    const unsubscribeSelection = useMapStore.subscribe((state, prev) => {
+      if (state.selection !== prev.selection) syncCamera();
+    });
 
     const onHashChange = () => {
       const h = parseCameraHash(window.location.hash);
@@ -235,6 +267,7 @@ export function MapView({ city, layers, epochIds, padding, retryToken, onMap }: 
     onMap(map);
     return () => {
       cancelAnimationFrame(frame);
+      unsubscribeSelection();
       window.removeEventListener("hashchange", onHashChange);
       map.getCanvas().removeEventListener("keydown", onKey);
       timers.forEach((t) => window.clearTimeout(t));
@@ -319,6 +352,18 @@ export function MapView({ city, layers, epochIds, padding, retryToken, onMap }: 
     });
   }, [ghostEpoch, ghostVisible, styleKey]);
 
+  // Time Machine raster epoch and difference overlay, re-added after a style rebuild.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    return whenLayer(map, PIN_LAYER, () => showRaster(map, raster, fadeMs()));
+  }, [raster, styleKey]);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    return whenLayer(map, PIN_LAYER, () => showDifference(map, difference));
+  }, [difference, styleKey]);
+
   // Compare mode: this map shows the left epoch as a fill.
   useEffect(() => {
     const map = mapRef.current;
@@ -368,11 +413,16 @@ export function MapView({ city, layers, epochIds, padding, retryToken, onMap }: 
             : [],
       });
     };
-    apply(useMapStore.getState().selection);
-    return useMapStore.subscribe((state, prev) => {
-      if (state.selection !== prev.selection) apply(state.selection);
+    const map = mapRef.current;
+    if (!map) return;
+    // A permalinked selection is made before the style exists; draw it once the pin layer does.
+    return whenLayer(map, PIN_LAYER, () => {
+      apply(useMapStore.getState().selection);
+      return useMapStore.subscribe((state, prev) => {
+        if (state.selection !== prev.selection) apply(state.selection);
+      });
     });
-  }, []);
+  }, [styleKey]);
 
   // Keep the visual centre clear of the docks.
   const { top, right, bottom, left } = padding;
