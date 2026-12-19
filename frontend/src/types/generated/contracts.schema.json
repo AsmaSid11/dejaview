@@ -691,6 +691,18 @@
           ],
           "default": null,
           "description": "Only from a cited polygon; never inferred"
+        },
+        "provenance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Provenance"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Source of name and neighbourhood, when either is set"
         }
       },
       "required": [

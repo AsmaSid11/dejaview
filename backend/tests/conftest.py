@@ -7,9 +7,10 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from app.api.deps import get_registry
+from app.api.deps import get_features, get_registry
 from app.core.config import REPO_ROOT
 from app.main import create_app
+from app.services.features import AreaHit, FeatureLookup, FeaturesUnavailableError, WaterHit
 from app.services.registry import Registry
 
 
@@ -24,9 +25,28 @@ def data_dir(tmp_path: Path) -> Path:
     return target
 
 
+class NoFeatures:
+    """Stands in for PostGIS so API tests never touch a local database."""
+
+    def containing(self, city_id: str, lon: float, lat: float) -> list[AreaHit]:
+        raise FeaturesUnavailableError("PostGIS is not reachable in tests.")
+
+    def nearby_water(
+        self, city_id: str, lon: float, lat: float, radius_m: float, limit: int
+    ) -> list[WaterHit]:
+        raise FeaturesUnavailableError("PostGIS is not reachable in tests.")
+
+
 @pytest.fixture
-def client(data_dir: Path) -> Iterator[TestClient]:
+def features() -> list[FeatureLookup]:
+    """Replace element 0 to give API tests a different feature lookup."""
+    return [NoFeatures()]
+
+
+@pytest.fixture
+def client(data_dir: Path, features: list[FeatureLookup]) -> Iterator[TestClient]:
     app = create_app()
     app.dependency_overrides[get_registry] = lambda: Registry.load(data_dir)
+    app.dependency_overrides[get_features] = lambda: features[0]
     with TestClient(app) as c:
         yield c

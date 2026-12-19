@@ -17,6 +17,9 @@ class InspectLocation(Contract):
         default=None, description="Only from a cited polygon; never inferred"
     )
     name: str | None = None
+    provenance: Provenance | None = Field(
+        default=None, description="Source of name and neighbourhood, when either is set"
+    )
 
 
 class LandCoverSample(Contract):

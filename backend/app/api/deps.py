@@ -6,6 +6,7 @@ from typing import Annotated
 from fastapi import Depends, Query
 
 from app.core.config import get_settings
+from app.services.features import FeatureLookup, PostgisFeatures
 from app.services.registry import Registry
 
 
@@ -15,5 +16,12 @@ def get_registry() -> Registry:
 
 
 RegistryDep = Annotated[Registry, Depends(get_registry)]
+
+
+def get_features() -> FeatureLookup:
+    return PostgisFeatures()
+
+
+FeaturesDep = Annotated[FeatureLookup, Depends(get_features)]
 Limit = Annotated[int, Query(ge=1, le=100)]
 Offset = Annotated[int, Query(ge=0)]

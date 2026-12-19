@@ -307,6 +307,10 @@ export interface InspectLocation {
    * Only from a cited polygon; never inferred
    */
   neighbourhood?: string | null;
+  /**
+   * Source of name and neighbourhood, when either is set
+   */
+  provenance?: Provenance | null;
 }
 /**
  * This interface was referenced by `DejaViewContracts`'s JSON-Schema
