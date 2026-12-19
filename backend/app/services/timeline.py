@@ -122,6 +122,16 @@ def resolve_timeline(registry: Registry, city_id: str) -> Timeline:
         if missing:
             which = "No epoch" if len(missing) == len(epochs) else ", ".join(missing)
             reason = f"{which} built on this machine. Run `just {cfg.build_recipe}`."
+        provenance = registry.provenance_for(cfg.dataset_id)
+        spans = [e.date_range for e in epochs if e.available and e.date_range]
+        if spans and provenance.date_range is None and provenance.observation_date is None:
+            provenance = provenance.model_copy(
+                update={
+                    "date_range": DateRange(
+                        start=min(s.start for s in spans), end=max(s.end for s in spans)
+                    )
+                }
+            )
         series.append(
             TimelineSeries(
                 id=cfg.id,
@@ -137,7 +147,7 @@ def resolve_timeline(registry: Registry, city_id: str) -> Timeline:
                 available=any(e.available for e in epochs),
                 unavailable_reason=reason,
                 epochs=epochs,
-                provenance=registry.provenance_for(cfg.dataset_id),
+                provenance=provenance,
             )
         )
     return Timeline(city_id=city_id, series=series)

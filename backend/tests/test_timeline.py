@@ -93,6 +93,7 @@ def test_partial_tiles_list_the_missing_epochs(client: TestClient, data_dir: Pat
     assert wc["unavailable_reason"].startswith("2020 (v100) built")
     tiles = [e["tile_url"] for e in wc["epochs"]]
     assert tiles == [None, "tiles/hyderabad-worldcover-2021.pmtiles"]
+    assert wc["provenance"]["date_range"] == {"start": "2021-01-01", "end": "2021-12-31"}
 
 
 def test_water_difference_counts_and_image(client: TestClient, data_dir: Path):
