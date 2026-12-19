@@ -825,7 +825,7 @@ export interface NetworkSummary {
   city_id: string;
   edges?: number | null;
   /**
-   * Along EPSG:32644 geometry
+   * Along EPSG:32644 geometry; a two-way road counted once
    */
   length_km?: number | null;
   /**

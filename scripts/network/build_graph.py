@@ -40,6 +40,7 @@ from app.geospatial.network import (  # noqa: E402
     centrality_classes,
     class_speeds,
     road_class,
+    road_length_m,
     top_share_overlap,
     travel_time_s,
 )
@@ -114,7 +115,6 @@ def build(xml: Path) -> dict[str, Any]:
 
     graph = ox.add_edge_speeds(graph, hwy_speeds=class_speeds())
     graph = ox.project_graph(graph, to_crs=HYDERABAD_UTM)
-    tagged_m = 0.0
     for u, v, data in graph.edges(data=True):
         geom = data.get("geometry") or LineString(
             [(graph.nodes[u]["x"], graph.nodes[u]["y"]), (graph.nodes[v]["x"], graph.nodes[v]["y"])]
@@ -123,17 +123,19 @@ def build(xml: Path) -> dict[str, Any]:
         data["length_m"] = float(geom.length)
         data["cls"] = road_class(data.get("highway"))
         data["time_s"] = float(travel_time_s(data["length_m"], data["speed_kph"]))
-        if data.get("maxspeed") is not None:
-            tagged_m += data["length_m"]
 
     digraph = ox.convert.to_digraph(graph, weight="time_s")
     weak = sorted(nx.weakly_connected_components(digraph), key=len, reverse=True)
     strong = sorted(nx.strongly_connected_components(digraph), key=len, reverse=True)
     main = strong[0]
     main_graph = digraph.subgraph(main).copy()
-    total_m = sum(d["length_m"] for _, _, d in graph.edges(data=True))
-    main_m = sum(d["length_m"] for _, _, d in main_graph.edges(data=True))
-    weak_main_m = sum(d["length_m"] for u, _, d in graph.edges(data=True) if u in weak[0])
+    edges_m = [(u, v, d["length_m"]) for u, v, d in graph.edges(data=True)]
+    total_m = road_length_m(edges_m)
+    main_m = road_length_m((u, v, m) for u, v, m in edges_m if u in main and v in main)
+    weak_main_m = road_length_m((u, v, m) for u, v, m in edges_m if u in weak[0])
+    tagged_m = road_length_m(
+        (u, v, d["length_m"]) for u, v, d in graph.edges(data=True) if d.get("maxspeed") is not None
+    )
     print(f"  components: {len(weak):,} weak, {len(strong):,} strong; main {len(main):,} nodes")
 
     t0 = time.perf_counter()

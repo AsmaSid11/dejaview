@@ -7,7 +7,7 @@ and are never presented as live conditions.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Hashable, Iterable, Sequence
 
 import numpy as np
 import shapely
@@ -93,6 +93,24 @@ def top_share_overlap(a: NDArray[np.floating], b: NDArray[np.floating], share: f
     top_a = set(np.argsort(a)[-n:].tolist())
     top_b = set(np.argsort(b)[-n:].tolist())
     return len(top_a & top_b) / len(top_a | top_b)
+
+
+TWO_WAY_TOLERANCE_M = 0.5
+
+
+def road_length_m(edges: Iterable[tuple[Hashable, Hashable, float]]) -> float:
+    """Length of road with a two-way road counted once. A directed edge whose reverse exists
+    with the same length (within 0.5 m) is half of a two-way road."""
+    by_pair: dict[tuple[Hashable, Hashable], list[float]] = {}
+    for u, v, length in edges:
+        by_pair.setdefault((u, v), []).append(length)
+    total = 0.0
+    for (u, v), lengths in by_pair.items():
+        reverse = by_pair.get((v, u), []) if u != v else []
+        for length in lengths:
+            two_way = any(abs(length - r) <= TWO_WAY_TOLERANCE_M for r in reverse)
+            total += length / 2 if two_way else length
+    return total
 
 
 def reach_polygons(

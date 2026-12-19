@@ -11,9 +11,19 @@ from app.geospatial.network import (
     class_speeds,
     reach_polygons,
     road_class,
+    road_length_m,
     top_share_overlap,
     travel_time_s,
 )
+
+
+def test_road_length_counts_a_two_way_road_once():
+    two_way = [("a", "b", 100.0), ("b", "a", 100.2)]
+    one_way = [("b", "c", 50.0)]
+    different_road_back = [("c", "b", 80.0)]
+    loop = [("d", "d", 30.0)]
+    assert road_length_m(two_way) == pytest.approx(100.1)
+    assert road_length_m(two_way + one_way + different_road_back + loop) == pytest.approx(260.1)
 
 
 def test_road_class_picks_the_most_important_and_folds_links():

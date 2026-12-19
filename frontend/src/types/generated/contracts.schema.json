@@ -2187,7 +2187,7 @@
             }
           ],
           "default": null,
-          "description": "Along EPSG:32644 geometry"
+          "description": "Along EPSG:32644 geometry; a two-way road counted once"
         },
         "main_share": {
           "anyOf": [

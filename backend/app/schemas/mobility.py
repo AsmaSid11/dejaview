@@ -22,7 +22,9 @@ class NetworkSummary(Contract):
     unavailable_reason: str | None = None
     nodes: int | None = None
     edges: int | None = None
-    length_km: float | None = Field(default=None, description="Along EPSG:32644 geometry")
+    length_km: float | None = Field(
+        default=None, description="Along EPSG:32644 geometry; a two-way road counted once"
+    )
     weak_components: int | None = None
     strong_components: int | None = None
     main_share: float | None = Field(
