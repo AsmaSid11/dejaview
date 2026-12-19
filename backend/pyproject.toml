@@ -20,6 +20,7 @@ dependencies = [
   "jsonschema>=4.23",
   "httpx>=0.28",
   "scipy>=1.14",
+  "networkx>=3.4",
 ]
 
 [dependency-groups]
@@ -39,7 +40,6 @@ ingest = [
   "pmtiles>=3.4",
 ]
 network = [
-  "networkx>=3.4",
   "osmnx>=2.0",
 ]
 

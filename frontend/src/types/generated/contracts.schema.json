@@ -894,6 +894,113 @@
       "title": "DateRange",
       "type": "object"
     },
+    "DensityReport": {
+      "additionalProperties": false,
+      "description": "GHS-POP modelled residents, city-wide and per OSM ward. A model, not a census.",
+      "properties": {
+        "area_km2": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "available": {
+          "type": "boolean"
+        },
+        "caveats": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "city_id": {
+          "type": "string"
+        },
+        "epoch_year": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "legend": {
+          "items": {
+            "$ref": "#/$defs/LegendItem"
+          },
+          "type": "array"
+        },
+        "method": {
+          "default": "derived",
+          "enum": [
+            "observed",
+            "derived",
+            "simulated"
+          ],
+          "type": "string"
+        },
+        "provenance": {
+          "items": {
+            "$ref": "#/$defs/Provenance"
+          },
+          "type": "array"
+        },
+        "residents": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Study area, rounded to 1,000"
+        },
+        "unavailable_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "wards": {
+          "items": {
+            "$ref": "#/$defs/WardDensity"
+          },
+          "type": "array"
+        },
+        "wards_unavailable_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "city_id",
+        "available"
+      ],
+      "title": "DensityReport",
+      "type": "object"
+    },
     "Epoch": {
       "additionalProperties": false,
       "properties": {
@@ -1087,6 +1194,44 @@
         "basemap_archive"
       ],
       "title": "HealthResponse",
+      "type": "object"
+    },
+    "HeatScene": {
+      "additionalProperties": false,
+      "properties": {
+        "acquired": {
+          "description": "Scene centre time, UTC",
+          "format": "date-time",
+          "type": "string"
+        },
+        "local_time": {
+          "description": "Acquisition time in IST",
+          "type": "string"
+        },
+        "observed_fraction": {
+          "description": "Share of study-area pixels kept after QA",
+          "type": "number"
+        },
+        "platform": {
+          "type": "string"
+        },
+        "scene_cloud_cover": {
+          "description": "USGS whole-scene cloud cover, percent",
+          "type": "number"
+        },
+        "scene_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "scene_id",
+        "platform",
+        "acquired",
+        "local_time",
+        "scene_cloud_cover",
+        "observed_fraction"
+      ],
+      "title": "HeatScene",
       "type": "object"
     },
     "HistoricalImagery": {
@@ -1982,6 +2127,165 @@
       "title": "NearbyFeature",
       "type": "object"
     },
+    "NetworkSummary": {
+      "additionalProperties": false,
+      "description": "The drivable OSM road graph for one city, or why it is missing.",
+      "properties": {
+        "available": {
+          "type": "boolean"
+        },
+        "caveats": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "centrality_sources": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "centrality_stability": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Overlap of the top 5% of edges between two halves of the source sample"
+        },
+        "city_id": {
+          "type": "string"
+        },
+        "edges": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "length_km": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Along EPSG:32644 geometry"
+        },
+        "main_share": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Share of road length in the largest strongly connected part"
+        },
+        "maxspeed_tagged_share": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Share of road length with a posted maxspeed in OSM"
+        },
+        "method": {
+          "default": "derived",
+          "enum": [
+            "observed",
+            "derived",
+            "simulated"
+          ],
+          "type": "string"
+        },
+        "nodes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "provenance": {
+          "items": {
+            "$ref": "#/$defs/Provenance"
+          },
+          "type": "array"
+        },
+        "speeds": {
+          "items": {
+            "$ref": "#/$defs/SpeedClass"
+          },
+          "type": "array"
+        },
+        "strong_components": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "unavailable_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "weak_components": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "city_id",
+        "available"
+      ],
+      "title": "NetworkSummary",
+      "type": "object"
+    },
     "ObservedChange": {
       "additionalProperties": false,
       "properties": {
@@ -2140,6 +2444,208 @@
         "processing"
       ],
       "title": "Provenance",
+      "type": "object"
+    },
+    "ReachBand": {
+      "additionalProperties": false,
+      "properties": {
+        "area_km2": {
+          "description": "Area within the buffer of reached roads, EPSG:32644",
+          "type": "number"
+        },
+        "geometry": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "GeoJSON (Multi)Polygon in WGS84"
+        },
+        "minutes": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "minutes",
+        "area_km2",
+        "geometry"
+      ],
+      "title": "ReachBand",
+      "type": "object"
+    },
+    "ReachResult": {
+      "additionalProperties": false,
+      "properties": {
+        "bands": {
+          "description": "Cumulative, shortest time first",
+          "items": {
+            "$ref": "#/$defs/ReachBand"
+          },
+          "type": "array"
+        },
+        "buffer_m": {
+          "type": "number"
+        },
+        "caveats": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "city_id": {
+          "type": "string"
+        },
+        "method": {
+          "default": "derived",
+          "enum": [
+            "observed",
+            "derived",
+            "simulated"
+          ],
+          "type": "string"
+        },
+        "origin": {
+          "$ref": "#/$defs/SnappedPoint"
+        },
+        "provenance": {
+          "items": {
+            "$ref": "#/$defs/Provenance"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "city_id",
+        "origin",
+        "buffer_m",
+        "bands",
+        "caveats",
+        "provenance"
+      ],
+      "title": "ReachResult",
+      "type": "object"
+    },
+    "RouteResult": {
+      "additionalProperties": false,
+      "properties": {
+        "caveats": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "city_id": {
+          "type": "string"
+        },
+        "destination": {
+          "$ref": "#/$defs/SnappedPoint"
+        },
+        "free_flow_s": {
+          "description": "At posted or assumed speeds; not traffic",
+          "type": "number"
+        },
+        "geometry": {
+          "additionalProperties": true,
+          "description": "GeoJSON LineString in WGS84",
+          "type": "object"
+        },
+        "length_m": {
+          "type": "number"
+        },
+        "method": {
+          "default": "derived",
+          "enum": [
+            "observed",
+            "derived",
+            "simulated"
+          ],
+          "type": "string"
+        },
+        "origin": {
+          "$ref": "#/$defs/SnappedPoint"
+        },
+        "provenance": {
+          "items": {
+            "$ref": "#/$defs/Provenance"
+          },
+          "type": "array"
+        },
+        "via": {
+          "description": "Longest named roads on the path, longest first",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "city_id",
+        "origin",
+        "destination",
+        "length_m",
+        "free_flow_s",
+        "via",
+        "geometry",
+        "caveats",
+        "provenance"
+      ],
+      "title": "RouteResult",
+      "type": "object"
+    },
+    "SnappedPoint": {
+      "additionalProperties": false,
+      "properties": {
+        "lat": {
+          "type": "number"
+        },
+        "lon": {
+          "type": "number"
+        },
+        "snap_distance_m": {
+          "description": "To the nearest node of the main road network",
+          "type": "number"
+        },
+        "snapped_lat": {
+          "type": "number"
+        },
+        "snapped_lon": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "lon",
+        "lat",
+        "snapped_lon",
+        "snapped_lat",
+        "snap_distance_m"
+      ],
+      "title": "SnappedPoint",
+      "type": "object"
+    },
+    "SpeedClass": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "road_class": {
+          "type": "string"
+        },
+        "speed_kph": {
+          "description": "Assumed free-flow speed where no maxspeed is tagged",
+          "type": "number"
+        }
+      },
+      "required": [
+        "road_class",
+        "label",
+        "speed_kph"
+      ],
+      "title": "SpeedClass",
       "type": "object"
     },
     "Timeline": {
@@ -2595,6 +3101,354 @@
       "title": "UnavailableBoundary",
       "type": "object"
     },
+    "UrbanHeatReport": {
+      "additionalProperties": false,
+      "description": "Land-surface temperature from one clear Landsat scene, city-wide and per OSM ward.",
+      "properties": {
+        "available": {
+          "type": "boolean"
+        },
+        "caveats": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "city_id": {
+          "type": "string"
+        },
+        "legend": {
+          "items": {
+            "$ref": "#/$defs/LegendItem"
+          },
+          "type": "array"
+        },
+        "median_c": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "method": {
+          "default": "derived",
+          "enum": [
+            "observed",
+            "derived",
+            "simulated"
+          ],
+          "type": "string"
+        },
+        "p2_c": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "p98_c": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "pixel_size_m": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "provenance": {
+          "items": {
+            "$ref": "#/$defs/Provenance"
+          },
+          "type": "array"
+        },
+        "scene": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HeatScene"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "unavailable_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "uncertainty_median_k": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Median USGS ST_QA uncertainty of the kept pixels"
+        },
+        "wards": {
+          "items": {
+            "$ref": "#/$defs/WardHeat"
+          },
+          "type": "array"
+        },
+        "wards_unavailable_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "city_id",
+        "available"
+      ],
+      "title": "UrbanHeatReport",
+      "type": "object"
+    },
+    "WardDensity": {
+      "additionalProperties": false,
+      "properties": {
+        "area_km2": {
+          "description": "Pixel count times pixel area on the EPSG:32644 grid",
+          "type": "number"
+        },
+        "bbox": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "WGS84 west, south, east, north"
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "per_km2": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Modelled, rounded to 100"
+        },
+        "reportable": {
+          "type": "boolean"
+        },
+        "residents": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Modelled, rounded to 100"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "area_km2",
+        "reportable"
+      ],
+      "title": "WardDensity",
+      "type": "object"
+    },
+    "WardFigure": {
+      "additionalProperties": false,
+      "properties": {
+        "area_km2": {
+          "description": "Pixel count times pixel area on the EPSG:32644 grid",
+          "type": "number"
+        },
+        "bbox": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "WGS84 west, south, east, north"
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "reportable": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "area_km2",
+        "reportable"
+      ],
+      "title": "WardFigure",
+      "type": "object"
+    },
+    "WardHeat": {
+      "additionalProperties": false,
+      "properties": {
+        "area_km2": {
+          "description": "Pixel count times pixel area on the EPSG:32644 grid",
+          "type": "number"
+        },
+        "bbox": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "WGS84 west, south, east, north"
+        },
+        "difference_c": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Ward mean minus the study-area median, same scene"
+        },
+        "id": {
+          "type": "string"
+        },
+        "mean_c": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "name": {
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "observed_fraction": {
+          "description": "Share of the ward's pixels with a valid LST",
+          "type": "number"
+        },
+        "reportable": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "area_km2",
+        "reportable",
+        "observed_fraction"
+      ],
+      "title": "WardHeat",
+      "type": "object"
+    },
     "WaterBoundary": {
       "additionalProperties": false,
       "properties": {
@@ -2715,6 +3569,9 @@
     "DateRange": {
       "$ref": "#/$defs/DateRange"
     },
+    "DensityReport": {
+      "$ref": "#/$defs/DensityReport"
+    },
     "Epoch": {
       "$ref": "#/$defs/Epoch"
     },
@@ -2732,6 +3589,9 @@
     },
     "HealthResponse": {
       "$ref": "#/$defs/HealthResponse"
+    },
+    "HeatScene": {
+      "$ref": "#/$defs/HeatScene"
     },
     "HistoricalImagery": {
       "$ref": "#/$defs/HistoricalImagery"
@@ -2781,6 +3641,9 @@
     "NearbyFeature": {
       "$ref": "#/$defs/NearbyFeature"
     },
+    "NetworkSummary": {
+      "$ref": "#/$defs/NetworkSummary"
+    },
     "ObservedChange": {
       "$ref": "#/$defs/ObservedChange"
     },
@@ -2789,6 +3652,21 @@
     },
     "Provenance": {
       "$ref": "#/$defs/Provenance"
+    },
+    "ReachBand": {
+      "$ref": "#/$defs/ReachBand"
+    },
+    "ReachResult": {
+      "$ref": "#/$defs/ReachResult"
+    },
+    "RouteResult": {
+      "$ref": "#/$defs/RouteResult"
+    },
+    "SnappedPoint": {
+      "$ref": "#/$defs/SnappedPoint"
+    },
+    "SpeedClass": {
+      "$ref": "#/$defs/SpeedClass"
     },
     "Timeline": {
       "$ref": "#/$defs/Timeline"
@@ -2810,6 +3688,18 @@
     },
     "UnavailableBoundary": {
       "$ref": "#/$defs/UnavailableBoundary"
+    },
+    "UrbanHeatReport": {
+      "$ref": "#/$defs/UrbanHeatReport"
+    },
+    "WardDensity": {
+      "$ref": "#/$defs/WardDensity"
+    },
+    "WardFigure": {
+      "$ref": "#/$defs/WardFigure"
+    },
+    "WardHeat": {
+      "$ref": "#/$defs/WardHeat"
     },
     "WaterBoundary": {
       "$ref": "#/$defs/WaterBoundary"

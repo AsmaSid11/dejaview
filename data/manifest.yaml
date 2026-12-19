@@ -95,22 +95,29 @@ datasets:
     phase: 3
 
   - id: ghsl_pop
-    name: GHS-POP population grid
+    name: GHS-POP R2023A residential population, 2020 epoch
     provider: European Commission, Joint Research Centre
-    url: https://human-settlement.emergency.copernicus.eu/datasets.php
+    url: https://human-settlement.emergency.copernicus.eu/ghs_pop2023.php
     licence: CC BY 4.0
     licence_url: https://creativecommons.org/licenses/by/4.0/
-    attribution: "GHS-POP © European Union"
-    observation: 5-year epochs; exact release and filenames confirmed at first download.
+    attribution: "GHS-POP R2023A © European Union (Schiavina, Freire, Carioli & MacManus)"
+    citation: "Schiavina M., Freire S., Carioli A., MacManus K. GHS-POP R2023A - GHS population grid multitemporal (1975-2030). European Commission, Joint Research Centre [Dataset]. doi:10.2905/2FF68A52-5B5B-4A22-8F40-C41DA8332CFE"
+    observation: Model epoch 2020; census-based totals extrapolated to the epoch and spread over GHS-BUILT-S built-up surface.
     resolution_m: 100
     coverage: Global
-    access_method: GHSL download portal
-    processing_steps: []
+    access_method: Anonymous HTTPS download of tile R7_C26 (about 71 MB) from jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL/GHS_POP_GLOBE_R2023A/GHS_POP_E2020_GLOBE_R2023A_54009_100/V1-0/tiles/
+    processing_steps:
+      - Download the 100 m Mollweide (ESRI:54009) tile R7_C26 (`just systems`)
+      - Clip to the bbox on the native grid; residents per 1 ha cell
+      - Sum-preserving resampling to the 30 m EPSG:32644 grid for ward totals
+      - Fixed colour ramp on the native grid, nearest-neighbour to Web Mercator, raster PMTiles
     limitations:
       - Modelled population disaggregated from census units; not a census count.
+      - India's census inputs predate the epoch; the 2020 totals are extrapolations.
+      - Residents are placed where built-up surface is, so dense commercial cores can be over-assigned.
     method: derived
-    verified: false
-    verification_note: Release and filenames not yet confirmed.
+    verified: true
+    verification_note: Directory listing, tile R7_C26 (Last-Modified 2024-09-24), JRC data catalogue record and CC BY 4.0 terms checked 2026-12-19.
     status: planned
     phase: 6
 
@@ -246,6 +253,59 @@ datasets:
     verification_note: Derived in this repository from the verified landsat_c2_l2 entry.
     status: planned
     phase: 4
+
+  - id: dejaview_lst
+    name: Dry-season land-surface temperature, one clear Landsat 8/9 scene
+    provider: DejaView, derived from USGS Landsat Collection 2 Level-2 via Planetary Computer
+    url: https://planetarycomputer.microsoft.com/dataset/landsat-c2-l2
+    licence: Derived from public-domain Landsat data
+    licence_url: https://www.usgs.gov/faqs/are-there-any-restrictions-use-or-redistribution-landsat-data
+    attribution: "Landsat imagery courtesy of the U.S. Geological Survey"
+    observation: The clearest April-May Landsat 8/9 scene over the study area in the latest year that has one; its date is in the run manifest.
+    resolution_m: 30
+    coverage: City bbox
+    access_method: Built locally by `just systems`.
+    processing_steps:
+      - Candidates with scene cloud cover under 10%; the one with the most QA-clear study-area pixels wins, later date on ties
+      - ST_B10 x 0.00341802 + 149.0 K, minus 273.15, on the 30 m EPSG:32644 grid
+      - QA_PIXEL mask of fill, cloud, dilated cloud, cirrus and shadow; ST_QA uncertainty above 5 K dropped
+      - Fixed colour ramp (28-52 °C) for every scene, bilinear to Web Mercator for display only
+    limitations:
+      - Land-surface (skin) temperature at about 10:30 IST, not air temperature.
+      - A single day; weather on that day shifts every value.
+      - Thermal band observed at 100 m and resampled to 30 m by USGS.
+    method: derived
+    verified: true
+    verification_note: Derived in this repository from the verified landsat_c2_l2 entry.
+    status: planned
+    phase: 6
+
+  - id: dejaview_road_graph
+    name: Drivable road graph with free-flow times and sampled centrality
+    provider: DejaView, derived from OpenStreetMap with OSMnx and NetworkX
+    url: https://www.openstreetmap.org/copyright
+    licence: ODbL 1.0 (derived database)
+    licence_url: https://opendatacommons.org/licenses/odbl/1-0/
+    attribution: "© OpenStreetMap contributors"
+    observation: The OSM snapshot of the city extract; its date is in the run manifest.
+    resolution_m: null
+    coverage: City bbox
+    access_method: Built locally by `just graph`.
+    processing_steps:
+      - osmium tags-filter to drivable highway classes, minus private, no-motor-vehicle and area ways
+      - OSMnx graph from OSM XML with topology simplification
+      - Posted maxspeed where tagged, otherwise an assumed speed per road class
+      - Lengths and free-flow times from EPSG:32644 geometry
+      - NetworkX weak and strong components; edge betweenness on free-flow time from 48 sampled sources
+    limitations:
+      - Free-flow estimates; no traffic, signals, turns or congestion.
+      - Betweenness is sampled; only its classes, not exact values, are shown.
+      - Only roads mapped in OSM; mis-tagged one-ways and access restrictions affect routes.
+    method: derived
+    verified: true
+    verification_note: Derived in this repository from the verified osm_geofabrik_southern_zone entry.
+    status: planned
+    phase: 6
 
   - id: sentinel2_l2a
     name: Sentinel-2 Level-2A

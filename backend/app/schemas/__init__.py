@@ -38,7 +38,23 @@ from app.schemas.lakes import (
 )
 from app.schemas.layer import Layer, LayerConfig, LayerSource, LegendItem
 from app.schemas.manifest import DatasetEntry, DatasetManifest, Epoch
+from app.schemas.mobility import (
+    NetworkSummary,
+    ReachBand,
+    ReachResult,
+    RouteResult,
+    SnappedPoint,
+    SpeedClass,
+)
 from app.schemas.provenance import Provenance
+from app.schemas.systems import (
+    DensityReport,
+    HeatScene,
+    UrbanHeatReport,
+    WardDensity,
+    WardFigure,
+    WardHeat,
+)
 from app.schemas.timeline import (
     Timeline,
     TimelineDifference,
@@ -99,6 +115,18 @@ EXPORTED_MODELS = (
     BuiltUpChange,
     AreaChange,
     ChangeReport,
+    SpeedClass,
+    NetworkSummary,
+    SnappedPoint,
+    RouteResult,
+    ReachBand,
+    ReachResult,
+    WardFigure,
+    WardHeat,
+    HeatScene,
+    UrbanHeatReport,
+    WardDensity,
+    DensityReport,
 )
 
 __all__ = [
@@ -119,12 +147,14 @@ __all__ = [
     "DatasetList",
     "DatasetManifest",
     "DateRange",
+    "DensityReport",
     "Epoch",
     "ErrorBody",
     "ErrorDetail",
     "Gazetteer",
     "GazetteerEntry",
     "HealthResponse",
+    "HeatScene",
     "HistoricalImagery",
     "InspectLocation",
     "InspectResponse",
@@ -141,9 +171,15 @@ __all__ = [
     "LayerSource",
     "LegendItem",
     "NearbyFeature",
+    "NetworkSummary",
     "ObservedChange",
     "PageMeta",
     "Provenance",
+    "ReachBand",
+    "ReachResult",
+    "RouteResult",
+    "SnappedPoint",
+    "SpeedClass",
     "Timeline",
     "TimelineDifference",
     "TimelineEpoch",
@@ -151,5 +187,9 @@ __all__ = [
     "TimelineSeries",
     "TimelineSeriesConfig",
     "UnavailableBoundary",
+    "UrbanHeatReport",
+    "WardDensity",
+    "WardFigure",
+    "WardHeat",
     "WaterBoundary",
 ]

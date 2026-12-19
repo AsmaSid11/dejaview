@@ -145,7 +145,7 @@ layers:
     identity: historical
     modules: [time-machine, disappeared, what-was-here]
     dataset_ids: [ghsl_built_s_r2023a]
-    unavailable_reason: Sampled per point in What Was Here; map tiles arrive with the Time Machine in Phase 4.
+    unavailable_reason: Shown as a Time Machine series and sampled per point in What Was Here; not a standalone overlay.
 
   - id: land-cover
     city_id: hyderabad
@@ -155,24 +155,88 @@ layers:
     identity: environmental
     modules: [what-was-here, invisible-city]
     dataset_ids: [esa_worldcover]
-    unavailable_reason: Sampled per point in What Was Here; map tiles arrive with the Time Machine in Phase 4.
+    unavailable_reason: Shown as a Time Machine series and sampled per point in What Was Here; not a standalone overlay.
+
+  # --- Invisible City: current systems ----------------------------------------------
+  - id: road-hierarchy
+    city_id: hyderabad
+    label: Drivable road hierarchy
+    description: The routable OSM graph by road class. Major roads from zoom 9, every street from zoom 13.
+    group: overlay
+    identity: current
+    modules: [invisible-city]
+    source: { kind: pmtiles-vector, path: tiles/hyderabad-roads.pmtiles, build_recipe: graph }
+    style_layers: [net-class]
+    legend:
+      - { label: "Motorway or trunk", color: "#9BEAF5", shape: line }
+      - { label: "Primary", color: "#52D6E8", shape: line }
+      - { label: "Secondary", color: "#3FB3C4", shape: line }
+      - { label: "Tertiary", color: "#2E8A99", shape: line }
+      - { label: "Local street", color: "#2A5561", shape: line }
+    dataset_ids: [dejaview_road_graph]
+
+  - id: road-centrality
+    city_id: hyderabad
+    label: Through-route centrality (sampled)
+    description: Share of sampled shortest free-flow paths that use each road, in classes. A network property, not traffic.
+    group: overlay
+    identity: current
+    modules: [invisible-city]
+    source: { kind: pmtiles-vector, path: tiles/hyderabad-roads.pmtiles, build_recipe: graph }
+    style_layers: [net-centrality]
+    default_visible: false
+    legend:
+      - { label: "Top 5% of used roads", color: "#E8FBFF", shape: line }
+      - { label: "80th-95th percentile", color: "#52D6E8", shape: line }
+      - { label: "50th-80th percentile", color: "#2E8A99", shape: line }
+      - { label: "Used, below the median", color: "#1F4A57", shape: line }
+    dataset_ids: [dejaview_road_graph]
+
+  - id: network-fragments
+    city_id: hyderabad
+    label: Disconnected road fragments
+    description: Drivable OSM roads with no connection to the city's main network; usually gaps in the mapping, not real islands.
+    group: overlay
+    identity: current
+    modules: [invisible-city]
+    source: { kind: pmtiles-vector, path: tiles/hyderabad-roads.pmtiles, build_recipe: graph }
+    style_layers: [net-fragments]
+    default_visible: false
+    legend:
+      - { label: "Not connected to the main network", color: "#E07A6A", shape: line }
+    dataset_ids: [dejaview_road_graph]
 
   - id: surface-temperature
     city_id: hyderabad
     label: Land-surface temperature
-    description: Landsat surface temperature, dry-season composite. Not air temperature.
+    description: Skin temperature of roofs, roads, soil and canopy from one clear April-May Landsat scene at about 10:30 IST. Not air temperature.
     group: overlay
     identity: environmental
     modules: [invisible-city]
-    dataset_ids: [landsat_c2_l2]
-    unavailable_reason: Not computed yet. Planned for Phase 6; the acquisition dates will be shown here.
+    source: { kind: pmtiles-raster, path: tiles/hyderabad-lst.pmtiles, build_recipe: systems }
+    style_layers: [lst-raster]
+    legend:
+      - { label: "28 °C or cooler", color: "#2C1A5C", shape: fill }
+      - { label: "34 °C", color: "#7A2470", shape: fill }
+      - { label: "40 °C", color: "#CC4052", shape: fill }
+      - { label: "46 °C", color: "#F08030", shape: fill }
+      - { label: "52 °C or hotter", color: "#FAD66E", shape: fill }
+    dataset_ids: [dejaview_lst]
 
   - id: population
     city_id: hyderabad
-    label: Modelled population
-    description: GHS-POP modelled residents per cell; not a census.
+    label: Modelled residents, 2020
+    description: GHS-POP residents per hectare, spread from census totals over built-up surface. A model, not a census.
     group: overlay
     identity: neutral
     modules: [invisible-city]
+    source: { kind: pmtiles-raster, path: tiles/hyderabad-population.pmtiles, build_recipe: systems }
+    style_layers: [population-raster]
+    default_visible: false
+    legend:
+      - { label: "1 per ha", color: "#3A485C", shape: fill }
+      - { label: "25 per ha", color: "#5C7088", shape: fill }
+      - { label: "100 per ha", color: "#96A8BC", shape: fill }
+      - { label: "250 per ha", color: "#CDD8E4", shape: fill }
+      - { label: "500 or more per ha", color: "#F4F8FC", shape: fill }
     dataset_ids: [ghsl_pop]
-    unavailable_reason: Not ingested yet, and the release filenames are unverified. Planned for Phase 6.

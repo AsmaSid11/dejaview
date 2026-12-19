@@ -20,12 +20,14 @@ export interface DejaViewContracts {
   DatasetList?: DatasetList;
   DatasetManifest?: DatasetManifest;
   DateRange?: DateRange;
+  DensityReport?: DensityReport;
   Epoch?: Epoch;
   ErrorBody?: ErrorBody;
   ErrorDetail?: ErrorDetail;
   Gazetteer?: Gazetteer;
   GazetteerEntry?: GazetteerEntry;
   HealthResponse?: HealthResponse;
+  HeatScene?: HeatScene;
   HistoricalImagery?: HistoricalImagery;
   InspectLocation?: InspectLocation;
   InspectResponse?: InspectResponse;
@@ -42,9 +44,15 @@ export interface DejaViewContracts {
   LayerSource?: LayerSource;
   LegendItem?: LegendItem;
   NearbyFeature?: NearbyFeature;
+  NetworkSummary?: NetworkSummary;
   ObservedChange?: ObservedChange;
   PageMeta?: PageMeta;
   Provenance?: Provenance;
+  ReachBand?: ReachBand;
+  ReachResult?: ReachResult;
+  RouteResult?: RouteResult;
+  SnappedPoint?: SnappedPoint;
+  SpeedClass?: SpeedClass;
   Timeline?: Timeline;
   TimelineDifference?: TimelineDifference;
   TimelineEpoch?: TimelineEpoch;
@@ -52,6 +60,10 @@ export interface DejaViewContracts {
   TimelineSeries?: TimelineSeries;
   TimelineSeriesConfig?: TimelineSeriesConfig;
   UnavailableBoundary?: UnavailableBoundary;
+  UrbanHeatReport?: UrbanHeatReport;
+  WardDensity?: WardDensity;
+  WardFigure?: WardFigure;
+  WardHeat?: WardHeat;
   WaterBoundary?: WaterBoundary;
 }
 /**
@@ -379,6 +391,55 @@ export interface DatasetManifest {
   version: number;
 }
 /**
+ * GHS-POP modelled residents, city-wide and per OSM ward. A model, not a census.
+ *
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "DensityReport".
+ */
+export interface DensityReport {
+  area_km2?: number | null;
+  available: boolean;
+  caveats?: string[];
+  city_id: string;
+  epoch_year?: number | null;
+  legend?: LegendItem[];
+  method?: "observed" | "derived" | "simulated";
+  provenance?: Provenance[];
+  /**
+   * Study area, rounded to 1,000
+   */
+  residents?: number | null;
+  unavailable_reason?: string | null;
+  wards?: WardDensity[];
+  wards_unavailable_reason?: string | null;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "WardDensity".
+ */
+export interface WardDensity {
+  /**
+   * Pixel count times pixel area on the EPSG:32644 grid
+   */
+  area_km2: number;
+  /**
+   * WGS84 west, south, east, north
+   */
+  bbox?: number[] | null;
+  id: string;
+  name: string;
+  note?: string | null;
+  /**
+   * Modelled, rounded to 100
+   */
+  per_km2?: number | null;
+  reportable: boolean;
+  /**
+   * Modelled, rounded to 100
+   */
+  residents?: number | null;
+}
+/**
  * This interface was referenced by `DejaViewContracts`'s JSON-Schema
  * via the `definition` "ErrorBody".
  */
@@ -431,6 +492,30 @@ export interface HealthResponse {
   database_detail?: string | null;
   status: "ok";
   version: string;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "HeatScene".
+ */
+export interface HeatScene {
+  /**
+   * Scene centre time, UTC
+   */
+  acquired: string;
+  /**
+   * Acquisition time in IST
+   */
+  local_time: string;
+  /**
+   * Share of study-area pixels kept after QA
+   */
+  observed_fraction: number;
+  platform: string;
+  /**
+   * USGS whole-scene cloud cover, percent
+   */
+  scene_cloud_cover: number;
+  scene_id: string;
 }
 /**
  * This interface was referenced by `DejaViewContracts`'s JSON-Schema
@@ -724,6 +809,128 @@ export interface LayerList {
   items: Layer[];
 }
 /**
+ * The drivable OSM road graph for one city, or why it is missing.
+ *
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "NetworkSummary".
+ */
+export interface NetworkSummary {
+  available: boolean;
+  caveats?: string[];
+  centrality_sources?: number | null;
+  /**
+   * Overlap of the top 5% of edges between two halves of the source sample
+   */
+  centrality_stability?: number | null;
+  city_id: string;
+  edges?: number | null;
+  /**
+   * Along EPSG:32644 geometry
+   */
+  length_km?: number | null;
+  /**
+   * Share of road length in the largest strongly connected part
+   */
+  main_share?: number | null;
+  /**
+   * Share of road length with a posted maxspeed in OSM
+   */
+  maxspeed_tagged_share?: number | null;
+  method?: "observed" | "derived" | "simulated";
+  nodes?: number | null;
+  provenance?: Provenance[];
+  speeds?: SpeedClass[];
+  strong_components?: number | null;
+  unavailable_reason?: string | null;
+  weak_components?: number | null;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "SpeedClass".
+ */
+export interface SpeedClass {
+  label: string;
+  road_class: string;
+  /**
+   * Assumed free-flow speed where no maxspeed is tagged
+   */
+  speed_kph: number;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "ReachBand".
+ */
+export interface ReachBand {
+  /**
+   * Area within the buffer of reached roads, EPSG:32644
+   */
+  area_km2: number;
+  /**
+   * GeoJSON (Multi)Polygon in WGS84
+   */
+  geometry: {
+    [k: string]: unknown | undefined;
+  } | null;
+  minutes: number;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "ReachResult".
+ */
+export interface ReachResult {
+  /**
+   * Cumulative, shortest time first
+   */
+  bands: ReachBand[];
+  buffer_m: number;
+  caveats: string[];
+  city_id: string;
+  method?: "observed" | "derived" | "simulated";
+  origin: SnappedPoint;
+  provenance: Provenance[];
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "SnappedPoint".
+ */
+export interface SnappedPoint {
+  lat: number;
+  lon: number;
+  /**
+   * To the nearest node of the main road network
+   */
+  snap_distance_m: number;
+  snapped_lat: number;
+  snapped_lon: number;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "RouteResult".
+ */
+export interface RouteResult {
+  caveats: string[];
+  city_id: string;
+  destination: SnappedPoint;
+  /**
+   * At posted or assumed speeds; not traffic
+   */
+  free_flow_s: number;
+  /**
+   * GeoJSON LineString in WGS84
+   */
+  geometry: {
+    [k: string]: unknown | undefined;
+  };
+  length_m: number;
+  method?: "observed" | "derived" | "simulated";
+  origin: SnappedPoint;
+  provenance: Provenance[];
+  /**
+   * Longest named roads on the path, longest first
+   */
+  via: string[];
+}
+/**
  * This interface was referenced by `DejaViewContracts`'s JSON-Schema
  * via the `definition` "Timeline".
  */
@@ -838,6 +1045,77 @@ export interface TimelineSeriesConfig {
   label: string;
   legend: LegendItem[];
   resolution_m: number;
+}
+/**
+ * Land-surface temperature from one clear Landsat scene, city-wide and per OSM ward.
+ *
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "UrbanHeatReport".
+ */
+export interface UrbanHeatReport {
+  available: boolean;
+  caveats?: string[];
+  city_id: string;
+  legend?: LegendItem[];
+  median_c?: number | null;
+  method?: "observed" | "derived" | "simulated";
+  p2_c?: number | null;
+  p98_c?: number | null;
+  pixel_size_m?: number | null;
+  provenance?: Provenance[];
+  scene?: HeatScene | null;
+  unavailable_reason?: string | null;
+  /**
+   * Median USGS ST_QA uncertainty of the kept pixels
+   */
+  uncertainty_median_k?: number | null;
+  wards?: WardHeat[];
+  wards_unavailable_reason?: string | null;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "WardHeat".
+ */
+export interface WardHeat {
+  /**
+   * Pixel count times pixel area on the EPSG:32644 grid
+   */
+  area_km2: number;
+  /**
+   * WGS84 west, south, east, north
+   */
+  bbox?: number[] | null;
+  /**
+   * Ward mean minus the study-area median, same scene
+   */
+  difference_c?: number | null;
+  id: string;
+  mean_c?: number | null;
+  name: string;
+  note?: string | null;
+  /**
+   * Share of the ward's pixels with a valid LST
+   */
+  observed_fraction: number;
+  reportable: boolean;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "WardFigure".
+ */
+export interface WardFigure {
+  /**
+   * Pixel count times pixel area on the EPSG:32644 grid
+   */
+  area_km2: number;
+  /**
+   * WGS84 west, south, east, north
+   */
+  bbox?: number[] | null;
+  id: string;
+  name: string;
+  note?: string | null;
+  reportable: boolean;
 }
 /**
  * This interface was referenced by `DejaViewContracts`'s JSON-Schema

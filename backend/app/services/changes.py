@@ -215,7 +215,7 @@ def _epoch_key(registry: Registry, city_id: str, epoch_id: str) -> EpochKey:
 _ZONE_CACHE: dict[tuple[Any, ...], NDArray[np.int32]] = {}
 
 
-def _zones(
+def ward_zones(
     city_id: str, areas: list[AreaShape], transform: rasterio.Affine, shape: tuple[int, int]
 ) -> NDArray[np.int32]:
     """Ward labels 1..n by pixel centre; 0 outside every ward. Cached per grid and ward set."""
@@ -277,7 +277,7 @@ def _ghsl(
         bands = {d.split(" ")[0]: i for i, d in enumerate(src.descriptions, start=1) if d}
         if str(years[0]) not in bands or str(years[1]) not in bands:
             return None
-        zones = _zones(city_id, areas, src.transform, src.shape)
+        zones = ward_zones(city_id, areas, src.transform, src.shape)
         a = src.read(bands[str(years[0])])
         b = src.read(bands[str(years[1])])
         cell = abs(src.transform.a * src.transform.e)
@@ -364,7 +364,7 @@ def _class_changes(
     return out
 
 
-def _bbox_lonlat(geometry: dict[str, Any], crs: str) -> list[float]:
+def bbox_lonlat(geometry: dict[str, Any], crs: str) -> list[float]:
     coords = np.array(
         [
             pt
@@ -516,7 +516,7 @@ def _stats(
     areas: list[AreaShape],
     ghsl: tuple[Epoch, Epoch] | None,
 ) -> _Stats:
-    zones = _zones(city_id, areas, grid_a.transform, grid_a.classes.shape)
+    zones = ward_zones(city_id, areas, grid_a.transform, grid_a.classes.shape)
     n = len(areas)
     ndvi = None
     if full:
@@ -594,7 +594,7 @@ def change_report(
             s.id,
             s.name or f"Unnamed ward {s.id}",
             "ward",
-            _bbox_lonlat(s.geometry, grid_a.crs),
+            bbox_lonlat(s.geometry, grid_a.crs),
         )
         for i, s in enumerate(areas, start=1)
     ]

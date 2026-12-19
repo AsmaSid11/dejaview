@@ -43,6 +43,26 @@ WORLDCOVER_PALETTE: dict[int, tuple[int, int, int]] = {
 }
 """ESA WorldCover v100/v200 product colours (Product User Manual)."""
 
+RampStop = tuple[float, tuple[int, int, int, int]]
+
+LST_STOPS: list[RampStop] = [
+    (28.0, (44, 26, 92, 150)),
+    (34.0, (122, 36, 112, 180)),
+    (40.0, (204, 64, 82, 205)),
+    (46.0, (240, 128, 48, 220)),
+    (52.0, (250, 214, 110, 235)),
+]
+"""Land-surface temperature in degrees C. Fixed for every scene so dates compare by eye."""
+
+POPULATION_STOPS: list[RampStop] = [
+    (1.0, (58, 72, 92, 70)),
+    (25.0, (92, 112, 136, 140)),
+    (100.0, (150, 168, 188, 185)),
+    (250.0, (205, 216, 228, 215)),
+    (500.0, (244, 248, 252, 235)),
+]
+"""Modelled residents per 100 m cell (one hectare). Cells under one resident stay clear."""
+
 
 def median_composite(stack: NDArray[np.floating]) -> NDArray[np.float32]:
     """Per-pixel median over axis 0, ignoring NaN; NaN where nothing was observed."""
@@ -83,6 +103,26 @@ def built_up_rgba(
     for band, c in enumerate(colour):
         out[band][valid] = c
     out[3][valid] = np.round(40 + share[valid] * 200).astype(np.uint8)
+    return out
+
+
+def ramp_rgba(
+    values: NDArray[np.floating], stops: list[RampStop], *, clear_below: bool = False
+) -> NDArray[np.uint8]:
+    """Piecewise-linear colour and opacity between fixed stops, clamped at both ends.
+    NaN stays clear; so do values below the first stop when ``clear_below`` is set."""
+    levels = np.array([s[0] for s in stops], dtype=np.float64)
+    if np.any(np.diff(levels) <= 0):
+        raise ValueError("Ramp stops must increase")
+    v = values.astype(np.float64)
+    shown = np.isfinite(v)
+    if clear_below:
+        shown &= v >= levels[0]
+    clipped = np.clip(np.where(shown, v, levels[0]), levels[0], levels[-1])
+    out = _rgba(values.shape)
+    for band in range(4):
+        channel = np.interp(clipped, levels, [s[1][band] for s in stops])
+        out[band] = np.where(shown, np.round(channel), 0).astype(np.uint8)
     return out
 
 

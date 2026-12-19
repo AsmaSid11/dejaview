@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "run_id": "20261219T114939Z-systems",
+  "pipeline": "systems",
+  "status": "succeeded",
+  "started_at": "2026-12-19T11:49:39.719152+00:00",
+  "finished_at": "2026-12-19T12:14:42.643092+00:00",
+  "git_commit": "d6be72f963fad546509393ff46377afdb6600a50",
+  "command": [
+    "scripts/systems/build_systems.py",
+    "--only",
+    "population"
+  ],
+  "parameters": {
+    "city_id": "hyderabad",
+    "bbox": [
+      78.18,
+      17.18,
+      78.72,
+      17.68
+    ],
+    "tiles": {
+      "hyderabad-population.pmtiles": {
+        "width": 1179,
+        "height": 768,
+        "overviews": 2,
+        "format": "PNG",
+        "resampling": "nearest"
+      }
+    },
+    "population": {
+      "tile": "R7_C26",
+      "epoch": 2020,
+      "native_crs": "ESRI:54009",
+      "native_total": 10410857,
+      "utm30_total": 10122546,
+      "resampling": "density per m2, area-weighted average, times target cell area",
+      "ramp_per_ha": [
+        1.0,
+        25.0,
+        100.0,
+        250.0,
+        500.0
+      ]
+    }
+  },
+  "software": {
+    "python": "3.12.1",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "tools": {
+      "rasterio": "1.5.2",
+      "gdal": "3.12.2",
+      "pystac_client": "0.9.1"
+    }
+  },
+  "inputs": [
+    {
+      "path": "data/raw/ghsl/GHS_POP_E2020_GLOBE_R2023A_54009_100_V1_0_R7_C26.zip",
+      "sha256": "2c588097d15c3efe1bb2d37d86edfbb2890aac9f06a5a5ce67fb2bab68a2c597",
+      "bytes": 70769233,
+      "role": "input",
+      "source_id": "ghsl_pop",
+      "url": "https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL/GHS_POP_GLOBE_R2023A/GHS_POP_E2020_GLOBE_R2023A_54009_100/V1-0/tiles/GHS_POP_E2020_GLOBE_R2023A_54009_100_V1_0_R7_C26.zip",
+      "snapshot_date": "2024-09-24"
+    }
+  ],
+  "outputs": [
+    {
+      "path": "data/processed/systems/hyderabad-ghs-pop-2020.tif",
+      "sha256": "a9a55be4538aa6a932684a33663ca906bd39a95f2c4c456659d2db9f9120abd4",
+      "bytes": 1233709,
+      "role": "output",
+      "source_id": null,
+      "url": null,
+      "snapshot_date": null
+    },
+    {
+      "path": "data/processed/systems/hyderabad-ghs-pop-2020-utm30.tif",
+      "sha256": "41289efd4c51dc7fd22ed830b46209fa35d2bec0cb4765f88c8d31a78b9a4aa6",
+      "bytes": 9805282,
+      "role": "output",
+      "source_id": null,
+      "url": null,
+      "snapshot_date": null
+    },
+    {
+      "path": "data/tiles/hyderabad-population.pmtiles",
+      "sha256": "324c5bf3760be34e491e2bb619fa2edaa18898c310b8c880bbc0ebb695441d55",
+      "bytes": 1064916,
+      "role": "output",
+      "source_id": null,
+      "url": null,
+      "snapshot_date": null
+    }
+  ],
+  "produces": [
+    {
+      "dataset_id": "ghsl_pop",
+      "date_range": {
+        "start": "2020-01-01",
+        "end": "2020-12-31"
+      }
+    }
+  ],
+  "attribution": [
+    "Landsat imagery courtesy of the U.S. Geological Survey",
+    "GHS-POP R2023A \u00a9 European Union (Schiavina, Freire, Carioli & MacManus)"
+  ],
+  "notes": [
+    "Built 2026-12-19",
+    "Display tiles only: Web Mercator resampling is never used for measurement."
+  ]
+}
