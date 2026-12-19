@@ -104,7 +104,7 @@ layers:
     description: Water Landsat saw in October-December composites, drawn as amber outlines over today's mapped water. Observed extent, not Full Tank Level.
     group: overlay
     identity: historical
-    modules: [time-machine, disappeared, what-was-here]
+    modules: [time-machine, disappeared, what-was-here, stories]
     source: { kind: pmtiles-vector, path: tiles/hyderabad-lake-epochs.pmtiles, build_recipe: lakes }
     style_layers: [lake-ghost-line]
     legend:
@@ -117,7 +117,7 @@ layers:
     description: Share of valid Landsat observations in which JRC Global Surface Water saw water. A long-term summary, not a single date.
     group: overlay
     identity: historical
-    modules: [time-machine, disappeared, invisible-city]
+    modules: [time-machine, disappeared, invisible-city, stories]
     source: { kind: pmtiles-vector, path: tiles/hyderabad-jrc-occurrence.pmtiles, build_recipe: lakes }
     style_layers: [jrc-occurrence-fill]
     default_visible: false

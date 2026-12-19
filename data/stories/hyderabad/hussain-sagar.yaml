@@ -1,0 +1,78 @@
+id: hussain-sagar
+city_id: hyderabad
+title: Hussain Sagar
+dek: Why the tank was dug, the night the city feared it would breach, and what Landsat sees in it now.
+published: 2026-12-19
+
+chapters:
+  - id: excavated
+    title: A tank for the city
+    camera: { center: [78.4754, 17.4229], zoom: 13.4 }
+    layers: [water, roads, labels]
+    sentences:
+      - text: >-
+          Hussain Sagar was excavated in 1562, during the reign of Ibrahim Quli Qutub Shah,
+          on a tributary of the Musi.
+        cite: [district-hussain-sagar]
+      - text: >-
+          It was built for the irrigation and other water needs of the city, and served that
+          purpose until 1930.
+        cite: [district-hussain-sagar]
+
+  - id: flood-1908
+    title: The night of the flood
+    camera: { center: [78.4754, 17.4229], zoom: 13.0 }
+    layers: [water, roads, labels]
+    sentences:
+      - text: The flood of 28 September 1908 killed about 15,000 people in Hyderabad.
+        cite: [hindu-1908]
+      - text: >-
+          As the water rose, the city was awash with rumours that Hussain Sagar would breach,
+          and people feared the Tank Bund would break.
+        cite: [hindu-1908]
+
+  - id: observed
+    title: What Landsat sees after the monsoon
+    camera: { center: [78.4754, 17.4229], zoom: 13.6 }
+    layers: [water, labels, lake-observed-extent]
+    ghost_epoch: c1990
+    raster: { series: landsat-true-colour, epoch: c2023 }
+    sentences:
+      - text: >-
+          In October to December composites, Landsat saw {area_1990} of open water in Hussain
+          Sagar c. 1990 and {area_2023} c. 2023, a change of {change}.
+        cite: [lake-epochs]
+        figures:
+          area_1990: { kind: lake_area, lake: r2833155, epoch: c1990 }
+          area_2023: { kind: lake_area, lake: r2833155, epoch: c2023 }
+          change: { kind: lake_change, lake: r2833155, from: c1990, to: c2023 }
+      - text: >-
+          At 30 m resolution, a one-pixel shift of the shoreline alone could move the c. 2023
+          figure by about {margin}.
+        cite: [lake-epochs]
+        figures:
+          margin: { kind: lake_uncertainty, lake: r2833155, epoch: c2023 }
+      - text: >-
+          The amber outline is water observed c. 1990, not the lake's notified Full Tank Level
+          boundary.
+        cite: [lake-epochs]
+
+references:
+  - id: district-hussain-sagar
+    kind: web
+    title: Hussain Sagar Lake
+    publisher: Hyderabad District, Government of Telangana
+    published: "Page last updated 16 March 2022"
+    url: https://hyderabad.telangana.gov.in/tourist-place/hussain-sagar-lake/
+    accessed: 2026-12-19
+  - id: hindu-1908
+    kind: web
+    title: The 1908 Hyderabad flood in retrospect
+    author: Serish Nanisetti
+    publisher: The Hindu
+    published: "27 September 2018"
+    url: https://www.thehindu.com/news/cities/Hyderabad/the-1908-flood-in-retrospect/article25052087.ece
+    accessed: 2026-12-19
+  - id: lake-epochs
+    kind: dataset
+    dataset: dejaview_lake_epochs
