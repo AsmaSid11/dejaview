@@ -1,4 +1,5 @@
 import type {
+  ChangeReport,
   City,
   CityList,
   DatasetList,
@@ -65,6 +66,8 @@ export const api = {
       `/api/cities/${id}/timeline/${series}/difference?from=${from}&to=${to}`,
       s,
     ),
+  changes: (id: string, from: string, to: string, s?: AbortSignal) =>
+    getJson<ChangeReport>(`/api/cities/${id}/changes?from=${from}&to=${to}`, s),
   inspect: (id: string, lat: number, lon: number, s?: AbortSignal) =>
     getJson<InspectResponse>(
       `/api/locations/inspect?city_id=${id}&lat=${lat.toFixed(6)}&lon=${lon.toFixed(6)}`,

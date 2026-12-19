@@ -70,6 +70,18 @@ interface MapState {
   /** Time Machine raster series and epoch on the main map; compare uses left/right. */
   timeline: TimelineState;
   setTimeline: (patch: Partial<TimelineState>) => void;
+
+  /** Disappeared module: lake list or city and ward change statistics. */
+  change: ChangeState;
+  setChange: (patch: Partial<ChangeState>) => void;
+}
+
+export interface ChangeState {
+  view: "lakes" | "areas";
+  from: string | null;
+  to: string | null;
+  areaId: string | null;
+  overlay: boolean;
 }
 
 export interface TimelineState {
@@ -175,4 +187,7 @@ export const useMapStore = create<MapState>((set) => ({
         split: Math.min(0.95, Math.max(0.05, patch.split ?? state.timeline.split)),
       },
     })),
+
+  change: { view: "lakes", from: null, to: null, areaId: null, overlay: true },
+  setChange: (patch) => set((state) => ({ change: { ...state.change, ...patch } })),
 }));

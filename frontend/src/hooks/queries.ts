@@ -73,6 +73,16 @@ export const useDifference = (series: string | null, from: string | null, to: st
     retry: (count, err) => !(err instanceof ApiError && err.status < 500) && count < 2,
   });
 
+/** Change statistics between two lake epochs; `from` must be the earlier one. */
+export const useChanges = (from: string | null, to: string | null) =>
+  useQuery({
+    queryKey: ["changes", CITY_ID, from, to],
+    queryFn: ({ signal }) => api.changes(CITY_ID, from!, to!, signal),
+    enabled: !!from && !!to && from !== to,
+    staleTime: 5 * 60_000,
+    retry: (count, err) => !(err instanceof ApiError && err.status < 500) && count < 2,
+  });
+
 export const useGazetteer = () =>
   useQuery({
     queryKey: ["gazetteer", CITY_ID],

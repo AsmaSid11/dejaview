@@ -3,11 +3,21 @@ import { AnimatePresence, motion } from "framer-motion";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Navigate, useLocation } from "react-router";
-import { useCity, useDifference, useLakes, useLayers, useTimeline } from "../../hooks/queries";
+import {
+  CITY_ID,
+  useCity,
+  useDifference,
+  useLakes,
+  useLayers,
+  useTimeline,
+} from "../../hooks/queries";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { moduleForPath } from "../../modules/registry";
 import { useMapStore } from "../../store/mapStore";
+import { ChangeMapNote } from "../change/ChangeMapNote";
+import { useChangeReport } from "../change/useChangeReport";
 import { CompareOverlay } from "../lakes/CompareOverlay";
+import type { OutlineSpec } from "../map/areaOutlines";
 import { MapContext } from "../map/mapContext";
 import { ApiUnreachable, MapStatusOverlay } from "../map/MapStatusOverlay";
 import { MapView } from "../map/MapView";
@@ -66,15 +76,34 @@ export function AppShell() {
     tl.right,
   );
   const differenceData = tl.compare === "difference" ? differenceQuery.data : undefined;
-  const difference = useMemo<DifferenceSpec | null>(
+  const changeState = useMapStore((s) => s.change);
+  const changeView = module?.id === "disappeared" && changeState.view === "areas";
+  const changeReport = useChangeReport(changeView).report.data;
+  const report = changeView ? changeReport : undefined;
+  const changeOverlay = report && changeState.overlay ? report : undefined;
+  const difference = useMemo<DifferenceSpec | null>(() => {
+    if (differenceData)
+      return {
+        url: `${window.location.origin}${differenceData.image_url}`,
+        coordinates: differenceData.coordinates as DifferenceSpec["coordinates"],
+      };
+    if (changeOverlay)
+      return {
+        url: `${window.location.origin}${changeOverlay.overlay_url}`,
+        coordinates: changeOverlay.overlay_coordinates as DifferenceSpec["coordinates"],
+      };
+    return null;
+  }, [differenceData, changeOverlay]);
+  const hasWards = (report?.areas.length ?? 0) > 0;
+  const outlines = useMemo<OutlineSpec | null>(
     () =>
-      differenceData
+      hasWards
         ? {
-            url: `${window.location.origin}${differenceData.image_url}`,
-            coordinates: differenceData.coordinates as DifferenceSpec["coordinates"],
+            url: `${window.location.origin}/api/cities/${CITY_ID}/changes/wards.geojson`,
+            selectedId: changeState.areaId,
           }
         : null,
-    [differenceData],
+    [hasWards, changeState.areaId],
   );
   const ghostEpoch = useMapStore((s) => s.ghostEpoch);
   const setGhostEpoch = useMapStore((s) => s.setGhostEpoch);
@@ -142,7 +171,18 @@ export function AppShell() {
             retryToken={retryToken}
             raster={raster}
             difference={difference}
+            outlines={outlines}
             onMap={setMap}
+          />
+        )}
+        {ready && changeOverlay && (
+          <ChangeMapNote
+            report={changeOverlay}
+            style={{
+              top: TOPBAR + INSET * 2,
+              left: padding.left,
+              right: padding.right,
+            }}
           />
         )}
         {ready && map && compareActive && epochs.length > 1 && (

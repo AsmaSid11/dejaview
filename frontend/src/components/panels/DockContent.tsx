@@ -1,5 +1,7 @@
 import { useLayers } from "../../hooks/queries";
 import type { ModuleDef } from "../../modules/registry";
+import { useMapStore } from "../../store/mapStore";
+import { ChangePanel, DisappearedViewToggle } from "../change/ChangePanel";
 import { GhostEpochPicker, LakePanel } from "../lakes/LakePanel";
 import { TimelinePanel } from "../timeline/TimelinePanel";
 import { EmptyState } from "../ui/EmptyState";
@@ -17,6 +19,7 @@ export function DockContent({
   section: "layers" | "legend" | "both";
 }) {
   const { data: layers, isLoading, isError, error, refetch } = useLayers();
+  const changeView = useMapStore((s) => s.change.view);
 
   let body;
   if (isLoading) body = <Skeleton rows={5} />;
@@ -59,7 +62,12 @@ export function DockContent({
   return (
     <div className="space-y-6">
       <ModuleIntro module={module} />
-      {module.id === "disappeared" && section !== "legend" && <LakePanel />}
+      {module.id === "disappeared" && section !== "legend" && (
+        <>
+          <DisappearedViewToggle />
+          {changeView === "areas" ? <ChangePanel /> : <LakePanel />}
+        </>
+      )}
       {module.id === "time-machine" && section !== "legend" && <TimelinePanel />}
       {module.id === "time-machine" && section !== "legend" && <GhostEpochPicker />}
       {body}

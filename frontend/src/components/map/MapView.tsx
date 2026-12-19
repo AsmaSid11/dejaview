@@ -24,6 +24,7 @@ import { type Selection, useMapStore } from "../../store/mapStore";
 import type { City, Layer } from "../../types";
 import { formatCameraHash, parseCameraHash, parseInspectHash } from "../../utils/hash";
 import { inspectedPoint } from "../inspect/inspectUtils";
+import { type OutlineSpec, showOutlines } from "./areaOutlines";
 import { type DifferenceSpec, type RasterSpec, showDifference, showRaster } from "./rasterLayers";
 import { type StyleInputs, epochColor, sourcePaths, styleFor } from "./styleInputs";
 import { whenLayer } from "./whenLayer";
@@ -67,6 +68,8 @@ export interface MapViewProps {
   /** Time Machine raster epoch drawn on this map, if any. */
   raster: RasterSpec | null;
   difference: DifferenceSpec | null;
+  /** Statistics zones (OSM wards) outlined in the change view. */
+  outlines: OutlineSpec | null;
   onMap: (map: MapLibreMap | null) => void;
 }
 
@@ -78,6 +81,7 @@ export function MapView({
   retryToken,
   raster,
   difference,
+  outlines,
   onMap,
 }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -363,6 +367,11 @@ export function MapView({
     if (!map) return;
     return whenLayer(map, PIN_LAYER, () => showDifference(map, difference));
   }, [difference, styleKey]);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    return whenLayer(map, PIN_LAYER, () => showOutlines(map, outlines));
+  }, [outlines, styleKey]);
 
   // Compare mode: this map shows the left epoch as a fill.
   useEffect(() => {
