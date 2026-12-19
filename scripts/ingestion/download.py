@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import sys
+import time
 from pathlib import Path
 
 import httpx
@@ -21,6 +22,7 @@ from app.schemas.manifest import DatasetEntry  # noqa: E402
 from app.services.registry import Registry  # noqa: E402
 
 RAW_DIR = REPO_ROOT / "data" / "raw"
+DOWNLOAD_ATTEMPTS = 6
 
 
 class DownloadRefusedError(RuntimeError):
@@ -38,23 +40,49 @@ def resolve_entry(dataset_id: str, registry: Registry) -> DatasetEntry:
     return entry
 
 
-def download(url: str, dest: Path, expected_md5: str | None = None) -> Path:
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    tmp = dest.with_suffix(dest.suffix + ".part")
-    md5 = hashlib.md5()
-    with httpx.stream("GET", url, follow_redirects=True, timeout=60) as response:
+def _fetch(url: str, tmp: Path) -> None:
+    """Append to ``tmp``, resuming with a Range request when the server allows it."""
+    done = tmp.stat().st_size if tmp.is_file() else 0
+    headers = {"Range": f"bytes={done}-"} if done else {}
+    with httpx.stream("GET", url, follow_redirects=True, timeout=60, headers=headers) as response:
         response.raise_for_status()
-        total = int(response.headers.get("content-length", 0))
-        done = 0
-        with tmp.open("wb") as fh:
+        if response.status_code != 206:
+            done = 0
+        total = done + int(response.headers.get("content-length", 0))
+        with tmp.open("ab" if done else "wb") as fh:
             for chunk in response.iter_bytes(1024 * 1024):
                 fh.write(chunk)
-                md5.update(chunk)
                 done += len(chunk)
                 if total:
                     print(f"\r  {done / 1e6:,.0f} / {total / 1e6:,.0f} MB", end="", flush=True)
+
+
+def _md5(path: Path) -> str:
+    md5 = hashlib.md5()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(1024 * 1024), b""):
+            md5.update(chunk)
+    return md5.hexdigest()
+
+
+def download(
+    url: str, dest: Path, expected_md5: str | None = None, attempts: int = DOWNLOAD_ATTEMPTS
+) -> Path:
+    """Stream ``url`` to ``dest``; transport errors resume where they stopped."""
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dest.with_suffix(dest.suffix + ".part")
+    tmp.unlink(missing_ok=True)
+    for attempt in range(1, attempts + 1):
+        try:
+            _fetch(url, tmp)
+            break
+        except httpx.TransportError as exc:
+            if attempt == attempts:
+                raise
+            print(f"\n  resuming after {type(exc).__name__} ({attempt}/{attempts})")
+            time.sleep(2 * attempt)
     print()
-    if expected_md5 and md5.hexdigest() != expected_md5:
+    if expected_md5 and _md5(tmp) != expected_md5:
         tmp.unlink(missing_ok=True)
         raise RuntimeError(f"MD5 mismatch for {url}")
     tmp.replace(dest)
