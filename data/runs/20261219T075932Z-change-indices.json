@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "run_id": "20261219T075932Z-change-indices",
+  "pipeline": "change-indices",
+  "status": "succeeded",
+  "started_at": "2026-12-19T07:59:32.849132+00:00",
+  "finished_at": "2026-12-19T07:59:43.969762+00:00",
+  "git_commit": "bf1fed1bad1d4e1afdba6e26fae8a07e8ba7e72c",
+  "command": [
+    "scripts/change/build_indices.py",
+    "--only",
+    "ghsl"
+  ],
+  "parameters": {
+    "city_id": "hyderabad",
+    "bbox": [
+      78.18,
+      17.18,
+      78.72,
+      17.68
+    ],
+    "ghsl_utm": {
+      "cell_m": 100.0,
+      "shape": [
+        562,
+        582
+      ],
+      "resampling": "density per m2, area-weighted average, times target cell area",
+      "totals": [
+        {
+          "band": "1975 (derived)",
+          "built_up_km2": 79.813
+        },
+        {
+          "band": "1980 (derived)",
+          "built_up_km2": 88.788
+        },
+        {
+          "band": "1985 (derived)",
+          "built_up_km2": 100.693
+        },
+        {
+          "band": "1990 (derived)",
+          "built_up_km2": 115.314
+        },
+        {
+          "band": "1995 (derived)",
+          "built_up_km2": 143.189
+        },
+        {
+          "band": "2000 (derived)",
+          "built_up_km2": 179.258
+        },
+        {
+          "band": "2005 (derived)",
+          "built_up_km2": 201.753
+        },
+        {
+          "band": "2010 (derived)",
+          "built_up_km2": 230.984
+        },
+        {
+          "band": "2015 (derived)",
+          "built_up_km2": 262.918
+        },
+        {
+          "band": "2020 (derived)",
+          "built_up_km2": 286.566
+        },
+        {
+          "band": "2025 (simulated)",
+          "built_up_km2": 298.65
+        },
+        {
+          "band": "2030 (simulated)",
+          "built_up_km2": 305.618
+        }
+      ]
+    }
+  },
+  "software": {
+    "python": "3.12.1",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "tools": {
+      "rasterio": "1.5.2",
+      "gdal": "3.12.2",
+      "pystac_client": "0.9.1"
+    }
+  },
+  "inputs": [],
+  "outputs": [
+    {
+      "path": "data/processed/change/hyderabad-ghsl-built-s-utm100.tif",
+      "sha256": "cdb240bba57d24dd018245fdcf4dddf6b06d29ba3d2273b2631c23a529b32306",
+      "bytes": 10471660,
+      "role": "output",
+      "source_id": null,
+      "url": null,
+      "snapshot_date": null
+    }
+  ],
+  "produces": [],
+  "attribution": [
+    "Landsat imagery courtesy of the U.S. Geological Survey",
+    "GHS-BUILT-S R2023A \u00a9 European Union, 1995-2025 (Pesaresi & Politis 2023)"
+  ],
+  "notes": [
+    "Built 2026-12-19"
+  ]
+}

@@ -86,3 +86,8 @@ rasters:
 # Needs `just lakes` and `just rasters`.
 timeline *args:
     uv run --project backend --group ingest python -u -m scripts.imagery.build_timeline {{args}}
+
+# Change rasters: NDVI/NDWI medians per lake epoch (same scenes) and GHSL resampled
+# sum-preserving to a 100 m EPSG:32644 grid. Needs `just lakes` and `just rasters`.
+indices *args:
+    uv run --project backend --group ingest python -u -m scripts.change.build_indices {{args}}
