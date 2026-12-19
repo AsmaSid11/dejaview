@@ -156,6 +156,8 @@ def test_stories_without_built_data_explain_each_gap(data_dir: Path, client: Tes
     shutil.copytree(SHIPPED, data_dir / STORIES_DIR / "hyderabad")
     listing = client.get("/api/cities/hyderabad/stories").json()
     assert listing["page"]["total"] == len(list(SHIPPED.glob("*.yaml")))
+    titles = [item["title"] for item in listing["items"]]
+    assert titles == sorted(titles)
 
     body = client.get("/api/cities/hyderabad/stories/hussain-sagar").json()
     sentences = [s for c in body["chapters"] for s in c["sentences"]]

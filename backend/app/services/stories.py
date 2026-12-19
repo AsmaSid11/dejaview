@@ -309,9 +309,8 @@ def _load(registry: Registry, files: list[Path]) -> LoadedStories:
 
 
 def story_list(registry: Registry, city_id: str, limit: int, offset: int) -> StoryList:
-    stories = sorted(
-        load_stories(registry, city_id).stories, key=lambda s: (s.published, s.title), reverse=True
-    )
+    by_title = sorted(load_stories(registry, city_id).stories, key=lambda s: s.title)
+    stories = sorted(by_title, key=lambda s: s.published, reverse=True)
     return StoryList(
         city_id=city_id,
         items=[
