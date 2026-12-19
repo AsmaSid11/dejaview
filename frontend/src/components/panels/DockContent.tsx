@@ -3,6 +3,7 @@ import type { ModuleDef } from "../../modules/registry";
 import { useMapStore } from "../../store/mapStore";
 import { ChangePanel, DisappearedViewToggle } from "../change/ChangePanel";
 import { GhostEpochPicker, LakePanel } from "../lakes/LakePanel";
+import { StoriesPanel } from "../stories/StoriesPanel";
 import { SystemsPanel, SystemsTabs } from "../systems/SystemsPanel";
 import { TimelinePanel } from "../timeline/TimelinePanel";
 import { EmptyState } from "../ui/EmptyState";
@@ -21,6 +22,7 @@ export function DockContent({
 }) {
   const { data: layers, isLoading, isError, error, refetch } = useLayers();
   const changeView = useMapStore((s) => s.change.view);
+  const reading = useMapStore((s) => s.story.id !== null) && module.id === "stories";
 
   let body;
   if (isLoading) body = <Skeleton rows={5} />;
@@ -54,7 +56,7 @@ export function DockContent({
                 Legend
               </h3>
             )}
-            <Legend layers={layers} />
+            <Legend layers={layers} moduleId={module.id} />
           </section>
         )}
       </>
@@ -62,7 +64,8 @@ export function DockContent({
 
   return (
     <div className="space-y-6">
-      <ModuleIntro module={module} />
+      {!(reading && section !== "legend") && <ModuleIntro module={module} />}
+      {module.id === "stories" && section !== "legend" && <StoriesPanel />}
       {module.id === "disappeared" && section !== "legend" && (
         <>
           <DisappearedViewToggle />

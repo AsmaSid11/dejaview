@@ -11,10 +11,11 @@ import {
   useDifference,
   useLakes,
   useLayers,
+  useStory,
   useTimeline,
   useUrbanHeat,
 } from "../../hooks/queries";
-import { useBreakpoint } from "../../hooks/useBreakpoint";
+import { prefersReducedMotion, useBreakpoint } from "../../hooks/useBreakpoint";
 import { moduleForPath } from "../../modules/registry";
 import { useMapStore } from "../../store/mapStore";
 import { ChangeMapNote } from "../change/ChangeMapNote";
@@ -65,17 +66,28 @@ export function AppShell() {
     : undefined;
   const shownEpochId = tl.compare === "off" ? tl.epochId : tl.compare === "swipe" ? tl.left : null;
   const shownTile = series?.epochs.find((e) => e.id === shownEpochId)?.tile_url ?? null;
-  const raster = useMemo<RasterSpec | null>(
-    () =>
-      series && shownTile
-        ? {
-            path: shownTile,
-            opacity: RASTER_OPACITY[series.id] ?? 0.9,
-            attribution: series.provenance.attribution,
-          }
-        : null,
-    [series, shownTile],
-  );
+  const storyState = useMapStore((s) => s.story);
+  const storiesModule = module?.id === "stories";
+  const story = useStory(storiesModule ? storyState.id : null).data;
+  const chapter = story
+    ? (story.chapters.find((c) => c.id === storyState.chapterId) ?? story.chapters[0])
+    : undefined;
+  const chapterRaster = chapter?.raster ?? null;
+  const raster = useMemo<RasterSpec | null>(() => {
+    if (series && shownTile)
+      return {
+        path: shownTile,
+        opacity: RASTER_OPACITY[series.id] ?? 0.9,
+        attribution: series.provenance.attribution,
+      };
+    if (chapterRaster)
+      return {
+        path: chapterRaster.tile_url,
+        opacity: RASTER_OPACITY[chapterRaster.series_id] ?? 0.9,
+        attribution: chapterRaster.attribution,
+      };
+    return null;
+  }, [series, shownTile, chapterRaster]);
   const differenceQuery = useDifference(
     series && tl.compare === "difference" && canDifference(series) ? series.id : null,
     tl.left,
@@ -109,8 +121,9 @@ export function AppShell() {
     invisibleCity &&
     ((systems.tab === "heat" && (heat?.wards?.length ?? 0) > 0) ||
       (systems.tab === "density" && (density?.wards?.length ?? 0) > 0));
-  const hasWards = (report?.areas.length ?? 0) > 0 || systemsWards;
-  const selectedWard = systemsWards ? systems.wardId : changeState.areaId;
+  const storyWard = chapter?.outline_area_id ?? null;
+  const hasWards = (report?.areas.length ?? 0) > 0 || systemsWards || storyWard !== null;
+  const selectedWard = storyWard ?? (systemsWards ? systems.wardId : changeState.areaId);
   const outlines = useMemo<OutlineSpec | null>(
     () =>
       hasWards
@@ -144,6 +157,10 @@ export function AppShell() {
     if (!invisibleCity && useMapStore.getState().systems.tool !== "none")
       setSystems({ tool: "none", points: [] });
   }, [invisibleCity, setSystems]);
+  const setStory = useMapStore((s) => s.setStory);
+  useEffect(() => {
+    if (!storiesModule) setStory({ id: null, chapterId: null });
+  }, [storiesModule, setStory]);
   const ghostEpoch = useMapStore((s) => s.ghostEpoch);
   const setGhostEpoch = useMapStore((s) => s.setGhostEpoch);
 
@@ -152,6 +169,38 @@ export function AppShell() {
   }, [ghostEpoch, epochIds, setGhostEpoch]);
   const [map, setMap] = useState<MapLibreMap | null>(null);
   const [retryToken, setRetryToken] = useState(0);
+
+  useEffect(() => {
+    if (!storiesModule || !map || !layers.data) return;
+    const state = useMapStore.getState();
+    for (const layer of layers.data) {
+      if (!layer.available || !layer.modules.includes("stories")) continue;
+      state.setVisible(
+        layer.id,
+        chapter ? chapter.layers.includes(layer.id) : layer.default_visible,
+      );
+    }
+    if (!chapter) return;
+    if (chapter.ghost_epoch) state.setGhostEpoch(chapter.ghost_epoch);
+    // Omit duration unless motion is reduced: MapLibre treats an explicit undefined as NaN.
+    const motion = prefersReducedMotion() ? { duration: 0 } : {};
+    const { bbox, center, zoom } = chapter.camera;
+    if (bbox?.length === 4)
+      map.fitBounds(
+        [
+          [bbox[0]!, bbox[1]!],
+          [bbox[2]!, bbox[3]!],
+        ],
+        { padding: 48, maxZoom: 15, essential: true, ...motion },
+      );
+    else if (center?.length === 2)
+      map.flyTo({
+        center: [center[0]!, center[1]!],
+        zoom: zoom ?? map.getZoom(),
+        essential: true,
+        ...motion,
+      });
+  }, [storiesModule, chapter, map, layers.data]);
 
   const selection = useMapStore((s) => s.selection);
   const select = useMapStore((s) => s.select);

@@ -35,11 +35,13 @@ function ScaleBar() {
   );
 }
 
-function ActiveLayerChips() {
+function ActiveLayerChips({ moduleId }: { moduleId: ModuleId }) {
   const { data: layers = [] } = useLayers();
   const visibility = useMapStore((s) => s.visibility);
   const setVisible = useMapStore((s) => s.setVisible);
-  const active = layers.filter((l) => l.available && (visibility[l.id] ?? l.default_visible));
+  const active = layers.filter(
+    (l) => l.available && l.modules.includes(moduleId) && (visibility[l.id] ?? l.default_visible),
+  );
   return (
     <ul
       className="scrollbar-thin flex min-w-0 gap-1.5 overflow-x-auto"
@@ -85,7 +87,7 @@ export function BottomBar({ compact, moduleId }: { compact: boolean; moduleId: M
         <ScaleBar />
         {!compact && (
           <div className="ml-auto min-w-0">
-            <ActiveLayerChips />
+            <ActiveLayerChips moduleId={moduleId} />
           </div>
         )}
       </div>

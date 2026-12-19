@@ -57,7 +57,8 @@ export const MODULES: ModuleDef[] = [
     title: "Cited walk-throughs",
     intro:
       "Short editorial tours that move the map to the evidence. Every claim links to a dataset or published source.",
-    status: "No stories published. A story ships only when every sentence in it has a source.",
+    status:
+      "Every sentence cites a published source or a dataset, and numbers are computed from DejaView's datasets when you open the story; a figure that cannot be computed here is marked missing, with the reason. Not published yet: transport corridors, for want of a verified source.",
   },
 ];
 

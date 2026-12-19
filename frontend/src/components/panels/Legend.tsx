@@ -1,5 +1,5 @@
 import { useMapStore } from "../../store/mapStore";
-import type { Layer, LegendItem } from "../../types";
+import type { Layer, LegendItem, ModuleId } from "../../types";
 import { MethodBadge } from "../ui/MethodBadge";
 
 function Swatch({ item }: { item: LegendItem }) {
@@ -26,9 +26,11 @@ function Swatch({ item }: { item: LegendItem }) {
   }
 }
 
-export function Legend({ layers }: { layers: Layer[] }) {
+export function Legend({ layers, moduleId }: { layers: Layer[]; moduleId: ModuleId }) {
   const visibility = useMapStore((s) => s.visibility);
-  const shown = layers.filter((l) => l.available && (visibility[l.id] ?? l.default_visible));
+  const shown = layers.filter(
+    (l) => l.available && l.modules.includes(moduleId) && (visibility[l.id] ?? l.default_visible),
+  );
 
   if (shown.length === 0) {
     return <p className="text-[13px] text-ink-2">No layers are switched on.</p>;

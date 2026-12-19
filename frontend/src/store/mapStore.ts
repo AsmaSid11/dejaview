@@ -80,6 +80,15 @@ interface MapState {
   setSystems: (patch: Partial<SystemsState>) => void;
   /** Add a clicked point to the active tool; a full tool starts over from this point. */
   addToolPoint: (lngLat: [number, number]) => void;
+
+  /** Stories: the open story and the chapter the map is showing. */
+  story: StoryState;
+  setStory: (patch: Partial<StoryState>) => void;
+}
+
+export interface StoryState {
+  id: string | null;
+  chapterId: string | null;
 }
 
 export type SystemsTab = "mobility" | "heat" | "density";
@@ -220,4 +229,7 @@ export const useMapStore = create<MapState>((set) => ({
       const next = points.length >= max ? [lngLat] : [...points, lngLat];
       return { systems: { ...state.systems, points: next } };
     }),
+
+  story: { id: null, chapterId: null },
+  setStory: (patch) => set((state) => ({ story: { ...state.story, ...patch } })),
 }));

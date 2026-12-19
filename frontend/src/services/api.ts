@@ -12,6 +12,8 @@ import type {
   NetworkSummary,
   ReachResult,
   RouteResult,
+  Story,
+  StoryList,
   Timeline,
   TimelineDifference,
   LakeList,
@@ -98,4 +100,8 @@ export const api = {
   urbanHeat: (id: string, s?: AbortSignal) =>
     getJson<UrbanHeatReport>(`/api/cities/${id}/urban-heat`, s),
   density: (id: string, s?: AbortSignal) => getJson<DensityReport>(`/api/cities/${id}/density`, s),
+  stories: (id: string, s?: AbortSignal) =>
+    getJson<StoryList>(`/api/cities/${id}/stories?limit=100`, s),
+  story: (id: string, storyId: string, s?: AbortSignal) =>
+    getJson<Story>(`/api/cities/${id}/stories/${encodeURIComponent(storyId)}`, s),
 };

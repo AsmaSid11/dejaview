@@ -127,6 +127,22 @@ export const useDensity = (enabled: boolean) =>
     staleTime: 5 * 60_000,
   });
 
+export const useStories = (enabled: boolean) =>
+  useQuery({
+    queryKey: ["stories", CITY_ID],
+    queryFn: ({ signal }) => api.stories(CITY_ID, signal),
+    enabled,
+  });
+
+export const useStory = (storyId: string | null) =>
+  useQuery({
+    queryKey: ["story", CITY_ID, storyId],
+    queryFn: ({ signal }) => api.story(CITY_ID, storyId!, signal),
+    enabled: storyId !== null,
+    staleTime: 5 * 60_000,
+    retry: noRetryOnClientError,
+  });
+
 export const useGazetteer = () =>
   useQuery({
     queryKey: ["gazetteer", CITY_ID],
