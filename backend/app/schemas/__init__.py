@@ -47,6 +47,16 @@ from app.schemas.mobility import (
     SpeedClass,
 )
 from app.schemas.provenance import Provenance
+from app.schemas.stories import (
+    Story,
+    StoryCamera,
+    StoryChapter,
+    StoryList,
+    StoryRaster,
+    StoryReference,
+    StorySentence,
+    StorySummary,
+)
 from app.schemas.systems import (
     DensityReport,
     HeatScene,
@@ -127,6 +137,14 @@ EXPORTED_MODELS = (
     UrbanHeatReport,
     WardDensity,
     DensityReport,
+    StoryReference,
+    StorySentence,
+    StoryCamera,
+    StoryRaster,
+    StoryChapter,
+    StorySummary,
+    StoryList,
+    Story,
 )
 
 __all__ = [
@@ -180,6 +198,14 @@ __all__ = [
     "RouteResult",
     "SnappedPoint",
     "SpeedClass",
+    "Story",
+    "StoryCamera",
+    "StoryChapter",
+    "StoryList",
+    "StoryRaster",
+    "StoryReference",
+    "StorySentence",
+    "StorySummary",
     "Timeline",
     "TimelineDifference",
     "TimelineEpoch",

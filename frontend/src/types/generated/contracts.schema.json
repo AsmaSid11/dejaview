@@ -2648,6 +2648,432 @@
       "title": "SpeedClass",
       "type": "object"
     },
+    "Story": {
+      "additionalProperties": false,
+      "properties": {
+        "chapters": {
+          "items": {
+            "$ref": "#/$defs/StoryChapter"
+          },
+          "type": "array"
+        },
+        "city_id": {
+          "type": "string"
+        },
+        "dek": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "provenance": {
+          "items": {
+            "$ref": "#/$defs/Provenance"
+          },
+          "type": "array"
+        },
+        "published": {
+          "format": "date",
+          "type": "string"
+        },
+        "references": {
+          "items": {
+            "$ref": "#/$defs/StoryReference"
+          },
+          "type": "array"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "city_id",
+        "title",
+        "dek",
+        "published",
+        "chapters",
+        "references",
+        "provenance"
+      ],
+      "title": "Story",
+      "type": "object"
+    },
+    "StoryCamera": {
+      "additionalProperties": false,
+      "properties": {
+        "bbox": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "[west, south, east, north]"
+        },
+        "center": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "[lon, lat]"
+        },
+        "zoom": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "StoryCamera",
+      "type": "object"
+    },
+    "StoryChapter": {
+      "additionalProperties": false,
+      "properties": {
+        "camera": {
+          "$ref": "#/$defs/StoryCamera"
+        },
+        "ghost_epoch": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Lake epoch for ghost outlines"
+        },
+        "id": {
+          "type": "string"
+        },
+        "layers": {
+          "description": "Layer ids this chapter turns on",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "outline_area_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Ward outline to highlight"
+        },
+        "raster": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StoryRaster"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "raster_unavailable_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "sentences": {
+          "items": {
+            "$ref": "#/$defs/StorySentence"
+          },
+          "type": "array"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "camera",
+        "layers",
+        "sentences"
+      ],
+      "title": "StoryChapter",
+      "type": "object"
+    },
+    "StoryList": {
+      "additionalProperties": false,
+      "properties": {
+        "city_id": {
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/StorySummary"
+          },
+          "type": "array"
+        },
+        "page": {
+          "$ref": "#/$defs/PageMeta"
+        }
+      },
+      "required": [
+        "city_id",
+        "items",
+        "page"
+      ],
+      "title": "StoryList",
+      "type": "object"
+    },
+    "StoryRaster": {
+      "additionalProperties": false,
+      "properties": {
+        "attribution": {
+          "type": "string"
+        },
+        "epoch_id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "method": {
+          "enum": [
+            "observed",
+            "derived",
+            "simulated"
+          ],
+          "type": "string"
+        },
+        "series_id": {
+          "type": "string"
+        },
+        "tile_url": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "series_id",
+        "epoch_id",
+        "label",
+        "tile_url",
+        "method",
+        "attribution"
+      ],
+      "title": "StoryRaster",
+      "type": "object"
+    },
+    "StoryReference": {
+      "additionalProperties": false,
+      "description": "A source a sentence cites: a DejaView dataset or a published page.",
+      "properties": {
+        "accessed": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "When the page was last checked"
+        },
+        "author": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "dataset_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Manifest id for dataset sources"
+        },
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "dataset",
+            "web"
+          ],
+          "type": "string"
+        },
+        "published": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Publication date as printed"
+        },
+        "publisher": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "title": {
+          "type": "string"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "title"
+      ],
+      "title": "StoryReference",
+      "type": "object"
+    },
+    "StorySentence": {
+      "additionalProperties": false,
+      "properties": {
+        "available": {
+          "type": "boolean"
+        },
+        "citations": {
+          "description": "Reference ids, in citation order",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "methods": {
+          "description": "How its figures came to exist; empty for prose",
+          "items": {
+            "enum": [
+              "observed",
+              "derived",
+              "simulated"
+            ],
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null when a figure it needs is not available"
+        },
+        "unavailable_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "text",
+        "available",
+        "citations"
+      ],
+      "title": "StorySentence",
+      "type": "object"
+    },
+    "StorySummary": {
+      "additionalProperties": false,
+      "properties": {
+        "chapters": {
+          "type": "integer"
+        },
+        "dek": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "published": {
+          "format": "date",
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "dek",
+        "published",
+        "chapters"
+      ],
+      "title": "StorySummary",
+      "type": "object"
+    },
     "Timeline": {
       "additionalProperties": false,
       "properties": {
@@ -3667,6 +4093,30 @@
     },
     "SpeedClass": {
       "$ref": "#/$defs/SpeedClass"
+    },
+    "Story": {
+      "$ref": "#/$defs/Story"
+    },
+    "StoryCamera": {
+      "$ref": "#/$defs/StoryCamera"
+    },
+    "StoryChapter": {
+      "$ref": "#/$defs/StoryChapter"
+    },
+    "StoryList": {
+      "$ref": "#/$defs/StoryList"
+    },
+    "StoryRaster": {
+      "$ref": "#/$defs/StoryRaster"
+    },
+    "StoryReference": {
+      "$ref": "#/$defs/StoryReference"
+    },
+    "StorySentence": {
+      "$ref": "#/$defs/StorySentence"
+    },
+    "StorySummary": {
+      "$ref": "#/$defs/StorySummary"
     },
     "Timeline": {
       "$ref": "#/$defs/Timeline"

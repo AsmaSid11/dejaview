@@ -53,6 +53,14 @@ export interface DejaViewContracts {
   RouteResult?: RouteResult;
   SnappedPoint?: SnappedPoint;
   SpeedClass?: SpeedClass;
+  Story?: Story;
+  StoryCamera?: StoryCamera;
+  StoryChapter?: StoryChapter;
+  StoryList?: StoryList;
+  StoryRaster?: StoryRaster;
+  StoryReference?: StoryReference;
+  StorySentence?: StorySentence;
+  StorySummary?: StorySummary;
   Timeline?: Timeline;
   TimelineDifference?: TimelineDifference;
   TimelineEpoch?: TimelineEpoch;
@@ -929,6 +937,139 @@ export interface RouteResult {
    * Longest named roads on the path, longest first
    */
   via: string[];
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "Story".
+ */
+export interface Story {
+  chapters: StoryChapter[];
+  city_id: string;
+  dek: string;
+  id: string;
+  provenance: Provenance[];
+  published: string;
+  references: StoryReference[];
+  title: string;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "StoryChapter".
+ */
+export interface StoryChapter {
+  camera: StoryCamera;
+  /**
+   * Lake epoch for ghost outlines
+   */
+  ghost_epoch?: string | null;
+  id: string;
+  /**
+   * Layer ids this chapter turns on
+   */
+  layers: string[];
+  /**
+   * Ward outline to highlight
+   */
+  outline_area_id?: string | null;
+  raster?: StoryRaster | null;
+  raster_unavailable_reason?: string | null;
+  sentences: StorySentence[];
+  title: string;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "StoryCamera".
+ */
+export interface StoryCamera {
+  /**
+   * [west, south, east, north]
+   */
+  bbox?: number[] | null;
+  /**
+   * [lon, lat]
+   */
+  center?: number[] | null;
+  zoom?: number | null;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "StoryRaster".
+ */
+export interface StoryRaster {
+  attribution: string;
+  epoch_id: string;
+  label: string;
+  method: "observed" | "derived" | "simulated";
+  series_id: string;
+  tile_url: string;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "StorySentence".
+ */
+export interface StorySentence {
+  available: boolean;
+  /**
+   * Reference ids, in citation order
+   *
+   * @minItems 1
+   */
+  citations: [string, ...string[]];
+  /**
+   * How its figures came to exist; empty for prose
+   */
+  methods?: ("observed" | "derived" | "simulated")[];
+  /**
+   * Null when a figure it needs is not available
+   */
+  text: string | null;
+  unavailable_reason?: string | null;
+}
+/**
+ * A source a sentence cites: a DejaView dataset or a published page.
+ *
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "StoryReference".
+ */
+export interface StoryReference {
+  /**
+   * When the page was last checked
+   */
+  accessed?: string | null;
+  author?: string | null;
+  /**
+   * Manifest id for dataset sources
+   */
+  dataset_id?: string | null;
+  id: string;
+  kind: "dataset" | "web";
+  /**
+   * Publication date as printed
+   */
+  published?: string | null;
+  publisher?: string | null;
+  title: string;
+  url?: string | null;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "StoryList".
+ */
+export interface StoryList {
+  city_id: string;
+  items: StorySummary[];
+  page: PageMeta;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "StorySummary".
+ */
+export interface StorySummary {
+  chapters: number;
+  dek: string;
+  id: string;
+  published: string;
+  title: string;
 }
 /**
  * This interface was referenced by `DejaViewContracts`'s JSON-Schema
