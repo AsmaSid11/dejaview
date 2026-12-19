@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
+from typing import Any
 
-from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, String, Text, func
+from geoalchemy2 import Geometry
+from sqlalchemy import JSON, Boolean, Date, DateTime, Float, ForeignKey, Integer, String, Text, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -22,6 +24,22 @@ class CityRow(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+
+
+class OsmAreaRow(Base):
+    """OSM polygons used by point inspection. Geometry is EPSG:32644 so ST_Area and
+    ST_Distance are in metres."""
+
+    __tablename__ = "osm_areas"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    city_id: Mapped[str] = mapped_column(ForeignKey("cities.id"), primary_key=True)
+    kind: Mapped[str] = mapped_column(String(16))
+    name: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    admin_level: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    tags: Mapped[dict] = mapped_column(JSON)
+    geom: Mapped[Any] = mapped_column(Geometry("MULTIPOLYGON", srid=32644, spatial_index=False))
+    snapshot_date: Mapped[date | None] = mapped_column(Date, nullable=True)
 
 
 class DatasetRow(Base):
