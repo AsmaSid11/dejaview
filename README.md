@@ -80,7 +80,7 @@ just timeline --only landsat     # or one series: landsat, ghsl, worldcover
 
 This composites Landsat true colour from the same scenes behind the lake epochs, renders GHSL
 and WorldCover display rasters, and tiles each epoch into a raster PMTiles file in
-`data/tiles/` (about 1 MB per epoch). Landsat streams about 72 band files and takes the
+`data/tiles/` (about 1 MB per Landsat or GHSL epoch, about 25 MB per 10 m WorldCover year). Landsat streams about 72 band files and takes the
 longest. Series that have not been built are listed in the panel with the command to run.
 
 ## Checks

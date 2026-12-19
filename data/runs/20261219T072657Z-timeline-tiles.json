@@ -1,0 +1,273 @@
+{
+  "schema_version": 1,
+  "run_id": "20261219T072657Z-timeline-tiles",
+  "pipeline": "timeline-tiles",
+  "status": "succeeded",
+  "started_at": "2026-12-19T07:26:57.334132+00:00",
+  "finished_at": "2026-12-19T07:44:07.533609+00:00",
+  "git_commit": "33c8e3bad93b7cd6584812805724d2f78ebcf7a8",
+  "command": [
+    "scripts/imagery/build_timeline.py",
+    "--only",
+    "ghsl",
+    "--only",
+    "worldcover"
+  ],
+  "parameters": {
+    "city_id": "hyderabad",
+    "bbox": [
+      78.18,
+      17.18,
+      78.72,
+      17.68
+    ],
+    "tiles": {
+      "hyderabad-ghsl-1975.pmtiles": {
+        "width": 1179,
+        "height": 768,
+        "overviews": 2,
+        "format": "PNG",
+        "resampling": "nearest"
+      },
+      "hyderabad-ghsl-1980.pmtiles": {
+        "width": 1179,
+        "height": 768,
+        "overviews": 2,
+        "format": "PNG",
+        "resampling": "nearest"
+      },
+      "hyderabad-ghsl-1985.pmtiles": {
+        "width": 1179,
+        "height": 768,
+        "overviews": 2,
+        "format": "PNG",
+        "resampling": "nearest"
+      },
+      "hyderabad-ghsl-1990.pmtiles": {
+        "width": 1179,
+        "height": 768,
+        "overviews": 2,
+        "format": "PNG",
+        "resampling": "nearest"
+      },
+      "hyderabad-ghsl-1995.pmtiles": {
+        "width": 1179,
+        "height": 768,
+        "overviews": 2,
+        "format": "PNG",
+        "resampling": "nearest"
+      },
+      "hyderabad-ghsl-2000.pmtiles": {
+        "width": 1179,
+        "height": 768,
+        "overviews": 2,
+        "format": "PNG",
+        "resampling": "nearest"
+      },
+      "hyderabad-ghsl-2005.pmtiles": {
+        "width": 1179,
+        "height": 768,
+        "overviews": 2,
+        "format": "PNG",
+        "resampling": "nearest"
+      },
+      "hyderabad-ghsl-2010.pmtiles": {
+        "width": 1179,
+        "height": 768,
+        "overviews": 2,
+        "format": "PNG",
+        "resampling": "nearest"
+      },
+      "hyderabad-ghsl-2015.pmtiles": {
+        "width": 1179,
+        "height": 768,
+        "overviews": 2,
+        "format": "PNG",
+        "resampling": "nearest"
+      },
+      "hyderabad-ghsl-2020.pmtiles": {
+        "width": 1179,
+        "height": 768,
+        "overviews": 2,
+        "format": "PNG",
+        "resampling": "nearest"
+      },
+      "hyderabad-ghsl-2025.pmtiles": {
+        "width": 1179,
+        "height": 768,
+        "overviews": 2,
+        "format": "PNG",
+        "resampling": "nearest"
+      },
+      "hyderabad-ghsl-2030.pmtiles": {
+        "width": 1179,
+        "height": 768,
+        "overviews": 2,
+        "format": "PNG",
+        "resampling": "nearest"
+      },
+      "hyderabad-worldcover-2020.pmtiles": {
+        "width": 12586,
+        "height": 12217,
+        "overviews": 5,
+        "format": "PNG",
+        "resampling": "nearest"
+      },
+      "hyderabad-worldcover-2021.pmtiles": {
+        "width": 12586,
+        "height": 12217,
+        "overviews": 5,
+        "format": "PNG",
+        "resampling": "nearest"
+      }
+    }
+  },
+  "software": {
+    "python": "3.12.1",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "tools": {
+      "rasterio": "1.5.2",
+      "gdal": "3.12.2",
+      "pystac_client": "0.9.1"
+    }
+  },
+  "inputs": [],
+  "outputs": [
+    {
+      "path": "data/tiles/hyderabad-ghsl-1975.pmtiles",
+      "sha256": "3f368fa4d56dbafed01b5ff53981ce4a0d00ceea91224a149bce3c3a6c064c8a",
+      "bytes": 236832,
+      "role": "output",
+      "source_id": null,
+      "url": null,
+      "snapshot_date": null
+    },
+    {
+      "path": "data/tiles/hyderabad-ghsl-1980.pmtiles",
+      "sha256": "c40bb300a5b98d254c3e5df625ed9f422decdf99b3dbcf5c9e4a565f013219b1",
+      "bytes": 283473,
+      "role": "output",
+      "source_id": null,
+      "url": null,
+      "snapshot_date": null
+    },
+    {
+      "path": "data/tiles/hyderabad-ghsl-1985.pmtiles",
+      "sha256": "a16d2f9ff4dca7b0241940cdab8c5ddaab2004c2fa488e54b1c680f32ee6494d",
+      "bytes": 324217,
+      "role": "output",
+      "source_id": null,
+      "url": null,
+      "snapshot_date": null
+    },
+    {
+      "path": "data/tiles/hyderabad-ghsl-1990.pmtiles",
+      "sha256": "eec18618ed1e63bea2f394d89fd9cd5f6a102f63b7e2096ace5cdedae7ab7002",
+      "bytes": 360067,
+      "role": "output",
+      "source_id": null,
+      "url": null,
+      "snapshot_date": null
+    },
+    {
+      "path": "data/tiles/hyderabad-ghsl-1995.pmtiles",
+      "sha256": "50e87d50dd1edfe41d2cbfa2a271b61a1b13f75737523e9f2ca061088bcc43a6",
+      "bytes": 402417,
+      "role": "output",
+      "source_id": null,
+      "url": null,
+      "snapshot_date": null
+    },
+    {
+      "path": "data/tiles/hyderabad-ghsl-2000.pmtiles",
+      "sha256": "90cb226e007d68bfac2490b331a0943e1e7ad4f7d7befed1e93a1c3bb520bedf",
+      "bytes": 435654,
+      "role": "output",
+      "source_id": null,
+      "url": null,
+      "snapshot_date": null
+    },
+    {
+      "path": "data/tiles/hyderabad-ghsl-2005.pmtiles",
+      "sha256": "4215db3261e7c6e37e7daa7141f70e1ad886cdddaf74f34bc5b181e489efeee2",
+      "bytes": 483628,
+      "role": "output",
+      "source_id": null,
+      "url": null,
+      "snapshot_date": null
+    },
+    {
+      "path": "data/tiles/hyderabad-ghsl-2010.pmtiles",
+      "sha256": "54f76a64fa0ffee9376a384b9816ee65b11106f54af6cd7e656ca050756cb82f",
+      "bytes": 528978,
+      "role": "output",
+      "source_id": null,
+      "url": null,
+      "snapshot_date": null
+    },
+    {
+      "path": "data/tiles/hyderabad-ghsl-2015.pmtiles",
+      "sha256": "7f3a117620d1889a1c4fbb46b830e2e3873b694a795f50b9a7a8c47c36380a7a",
+      "bytes": 586562,
+      "role": "output",
+      "source_id": null,
+      "url": null,
+      "snapshot_date": null
+    },
+    {
+      "path": "data/tiles/hyderabad-ghsl-2020.pmtiles",
+      "sha256": "324e66514625ba27c7ea8daf4a59c4c59b63824261d4640ba9bd702dc6431cf8",
+      "bytes": 631297,
+      "role": "output",
+      "source_id": null,
+      "url": null,
+      "snapshot_date": null
+    },
+    {
+      "path": "data/tiles/hyderabad-ghsl-2025.pmtiles",
+      "sha256": "4750d5b52bc92be61fb58661e7a3ca6aef1843783c8dbd5d7d780590d5bf3989",
+      "bytes": 643124,
+      "role": "output",
+      "source_id": null,
+      "url": null,
+      "snapshot_date": null
+    },
+    {
+      "path": "data/tiles/hyderabad-ghsl-2030.pmtiles",
+      "sha256": "82ac253e496508fb5121a7bf84d2db4056c40b626fb10e3b05c8ec2358f6ad80",
+      "bytes": 660946,
+      "role": "output",
+      "source_id": null,
+      "url": null,
+      "snapshot_date": null
+    },
+    {
+      "path": "data/tiles/hyderabad-worldcover-2020.pmtiles",
+      "sha256": "8041efcf905ac42973246305380af662c63ea47300a6a7172c2acab7cf68b320",
+      "bytes": 24436622,
+      "role": "output",
+      "source_id": null,
+      "url": null,
+      "snapshot_date": null
+    },
+    {
+      "path": "data/tiles/hyderabad-worldcover-2021.pmtiles",
+      "sha256": "a05ef1904c779712000c9e0b02987865efd31286516591276b78c6b7a70f01c6",
+      "bytes": 21846449,
+      "role": "output",
+      "source_id": null,
+      "url": null,
+      "snapshot_date": null
+    }
+  ],
+  "produces": [],
+  "attribution": [
+    "Landsat imagery courtesy of the U.S. Geological Survey",
+    "GHS-BUILT-S R2023A \u00a9 European Union, 1995-2025 (Pesaresi & Politis 2023)",
+    "\u00a9 ESA WorldCover project / Contains modified Copernicus Sentinel data processed by ESA WorldCover consortium"
+  ],
+  "notes": [
+    "Built 2026-12-19",
+    "Display tiles only: Web Mercator resampling is never used for measurement."
+  ]
+}
