@@ -215,6 +215,7 @@ layers:
     modules: [invisible-city]
     source: { kind: pmtiles-raster, path: tiles/hyderabad-lst.pmtiles, build_recipe: systems }
     style_layers: [lst-raster]
+    default_visible: false
     legend:
       - { label: "28 °C or cooler", color: "#2C1A5C", shape: fill }
       - { label: "34 °C", color: "#7A2470", shape: fill }

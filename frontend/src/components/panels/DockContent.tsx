@@ -3,6 +3,7 @@ import type { ModuleDef } from "../../modules/registry";
 import { useMapStore } from "../../store/mapStore";
 import { ChangePanel, DisappearedViewToggle } from "../change/ChangePanel";
 import { GhostEpochPicker, LakePanel } from "../lakes/LakePanel";
+import { SystemsPanel, SystemsTabs } from "../systems/SystemsPanel";
 import { TimelinePanel } from "../timeline/TimelinePanel";
 import { EmptyState } from "../ui/EmptyState";
 import { Skeleton } from "../ui/Skeleton";
@@ -70,6 +71,12 @@ export function DockContent({
       )}
       {module.id === "time-machine" && section !== "legend" && <TimelinePanel />}
       {module.id === "time-machine" && section !== "legend" && <GhostEpochPicker />}
+      {module.id === "invisible-city" && section !== "legend" && (
+        <>
+          <SystemsTabs />
+          <SystemsPanel />
+        </>
+      )}
       {body}
     </div>
   );

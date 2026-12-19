@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { ApiError, api } from "../services/api";
+import { ApiError, api, type LngLat } from "../services/api";
 
 export const CITY_ID = "hyderabad";
 
@@ -81,6 +81,50 @@ export const useChanges = (from: string | null, to: string | null) =>
     enabled: !!from && !!to && from !== to,
     staleTime: 5 * 60_000,
     retry: (count, err) => !(err instanceof ApiError && err.status < 500) && count < 2,
+  });
+
+const noRetryOnClientError = (count: number, err: Error) =>
+  !(err instanceof ApiError && err.status < 500) && count < 2;
+
+export const useNetwork = (enabled: boolean) =>
+  useQuery({
+    queryKey: ["network", CITY_ID],
+    queryFn: ({ signal }) => api.network(CITY_ID, signal),
+    enabled,
+  });
+
+export const useRoute = (from: LngLat | null, to: LngLat | null) =>
+  useQuery({
+    queryKey: ["route", CITY_ID, from, to],
+    queryFn: ({ signal }) => api.route(CITY_ID, from!, to!, signal),
+    enabled: !!from && !!to,
+    staleTime: Infinity,
+    retry: noRetryOnClientError,
+  });
+
+export const useReach = (at: LngLat | null, minutes: number[]) =>
+  useQuery({
+    queryKey: ["reach", CITY_ID, at, minutes],
+    queryFn: ({ signal }) => api.reach(CITY_ID, at!, minutes, signal),
+    enabled: !!at,
+    staleTime: Infinity,
+    retry: noRetryOnClientError,
+  });
+
+export const useUrbanHeat = (enabled: boolean) =>
+  useQuery({
+    queryKey: ["urban-heat", CITY_ID],
+    queryFn: ({ signal }) => api.urbanHeat(CITY_ID, signal),
+    enabled,
+    staleTime: 5 * 60_000,
+  });
+
+export const useDensity = (enabled: boolean) =>
+  useQuery({
+    queryKey: ["density", CITY_ID],
+    queryFn: ({ signal }) => api.density(CITY_ID, signal),
+    enabled,
+    staleTime: 5 * 60_000,
   });
 
 export const useGazetteer = () =>

@@ -4,7 +4,10 @@ import { MethodBadge } from "../ui/MethodBadge";
 
 function dateText(p: Provenance): string {
   if (p.observation_date) return p.observation_date;
-  if (p.date_range) return `${p.date_range.start} to ${p.date_range.end}`;
+  if (p.date_range)
+    return p.date_range.start === p.date_range.end
+      ? p.date_range.start
+      : `${p.date_range.start} to ${p.date_range.end}`;
   return "Not recorded";
 }
 

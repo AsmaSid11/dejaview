@@ -1,15 +1,18 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
+import type { Geometry } from "geojson";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Navigate, useLocation } from "react-router";
 import {
   CITY_ID,
   useCity,
+  useDensity,
   useDifference,
   useLakes,
   useLayers,
   useTimeline,
+  useUrbanHeat,
 } from "../../hooks/queries";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { moduleForPath } from "../../modules/registry";
@@ -21,7 +24,10 @@ import type { OutlineSpec } from "../map/areaOutlines";
 import { MapContext } from "../map/mapContext";
 import { ApiUnreachable, MapStatusOverlay } from "../map/MapStatusOverlay";
 import { MapView } from "../map/MapView";
+import type { MobilitySpec } from "../map/mobilityLayers";
 import type { DifferenceSpec, RasterSpec } from "../map/rasterLayers";
+import { ToolMapNote } from "../systems/ToolMapNote";
+import { useMobility } from "../systems/useMobility";
 import { TimelineCompare } from "../timeline/TimelineCompare";
 import { canDifference, RASTER_OPACITY } from "../timeline/timelineUtils";
 import { DockContent } from "../panels/DockContent";
@@ -94,17 +100,50 @@ export function AppShell() {
       };
     return null;
   }, [differenceData, changeOverlay]);
-  const hasWards = (report?.areas.length ?? 0) > 0;
+  const systems = useMapStore((s) => s.systems);
+  const setSystems = useMapStore((s) => s.setSystems);
+  const invisibleCity = module?.id === "invisible-city";
+  const heat = useUrbanHeat(invisibleCity && systems.tab === "heat").data;
+  const density = useDensity(invisibleCity && systems.tab === "density").data;
+  const systemsWards =
+    invisibleCity &&
+    ((systems.tab === "heat" && (heat?.wards?.length ?? 0) > 0) ||
+      (systems.tab === "density" && (density?.wards?.length ?? 0) > 0));
+  const hasWards = (report?.areas.length ?? 0) > 0 || systemsWards;
+  const selectedWard = systemsWards ? systems.wardId : changeState.areaId;
   const outlines = useMemo<OutlineSpec | null>(
     () =>
       hasWards
         ? {
             url: `${window.location.origin}/api/cities/${CITY_ID}/changes/wards.geojson`,
-            selectedId: changeState.areaId,
+            selectedId: selectedWard,
           }
         : null,
-    [hasWards, changeState.areaId],
+    [hasWards, selectedWard],
   );
+  const mobilityQuery = useMobility(invisibleCity && systems.tab === "mobility");
+  const routeGeometry = mobilityQuery.route.data?.geometry;
+  const reachBands = mobilityQuery.reach.data?.bands;
+  const mobility = useMemo<MobilitySpec | null>(() => {
+    if (mobilityQuery.tool === "none") return null;
+    return {
+      points: mobilityQuery.points,
+      route:
+        mobilityQuery.tool === "route" ? ((routeGeometry as Geometry | undefined) ?? null) : null,
+      reach:
+        mobilityQuery.tool === "reach"
+          ? (reachBands ?? []).map((b) => ({
+              minutes: b.minutes,
+              geometry: (b.geometry as Geometry | null) ?? null,
+            }))
+          : [],
+    };
+  }, [mobilityQuery.tool, mobilityQuery.points, routeGeometry, reachBands]);
+
+  useEffect(() => {
+    if (!invisibleCity && useMapStore.getState().systems.tool !== "none")
+      setSystems({ tool: "none", points: [] });
+  }, [invisibleCity, setSystems]);
   const ghostEpoch = useMapStore((s) => s.ghostEpoch);
   const setGhostEpoch = useMapStore((s) => s.setGhostEpoch);
 
@@ -129,7 +168,8 @@ export function AppShell() {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       const state = useMapStore.getState();
-      if (state.sheet !== "none" && state.sheet !== "inspect") state.setSheet("none");
+      if (state.systems.tool !== "none") state.setSystems({ tool: "none", points: [] });
+      else if (state.sheet !== "none" && state.sheet !== "inspect") state.setSheet("none");
       else if (state.selection) state.select(null);
     };
     window.addEventListener("keydown", onKey);
@@ -172,7 +212,20 @@ export function AppShell() {
             raster={raster}
             difference={difference}
             outlines={outlines}
+            moduleId={module.id}
+            mobility={mobility}
             onMap={setMap}
+          />
+        )}
+        {ready && mobility && (
+          <ToolMapNote
+            tool={mobilityQuery.tool}
+            points={mobilityQuery.points.length}
+            style={{
+              top: TOPBAR + INSET * 2,
+              left: padding.left,
+              right: padding.right,
+            }}
           />
         )}
         {ready && changeOverlay && (

@@ -30,7 +30,7 @@ export function CompareOverlay({
   const inputs = useMemo<StyleInputs>(() => {
     const owners = new Map<string, Layer>();
     for (const layer of layers) for (const sl of layer.style_layers) owners.set(sl, layer);
-    return { owners, ...sourcePaths(layers), epochIds };
+    return { owners, moduleId: "disappeared", ...sourcePaths(layers), epochIds };
   }, [layers, epochIds]);
   // The second map is created once; later epoch changes go through applyRight.
   // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -48,7 +48,7 @@ export const MODULES: ModuleDef[] = [
     intro:
       "This module is about current systems, not change: mobility, green cover, the water network, land-surface heat and modelled density. Each layer says whether it was measured or modelled, and when.",
     status:
-      "Roads, parks and waterways come from the OpenStreetMap basemap. Land-surface temperature has no date yet because the composite has not been computed.",
+      "Roads and the drive graph come from OpenStreetMap, with free-flow speeds rather than live traffic. Land-surface temperature is one dated Landsat scene. Density is the GHS-POP 2020 model, not a census.",
   },
   {
     id: "stories",

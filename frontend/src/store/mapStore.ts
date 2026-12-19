@@ -74,7 +74,26 @@ interface MapState {
   /** Disappeared module: lake list or city and ward change statistics. */
   change: ChangeState;
   setChange: (patch: Partial<ChangeState>) => void;
+
+  /** Invisible City: which system, and the map tool that intercepts clicks. */
+  systems: SystemsState;
+  setSystems: (patch: Partial<SystemsState>) => void;
+  /** Add a clicked point to the active tool; a full tool starts over from this point. */
+  addToolPoint: (lngLat: [number, number]) => void;
 }
+
+export type SystemsTab = "mobility" | "heat" | "density";
+export type SystemsTool = "none" | "route" | "reach";
+
+export interface SystemsState {
+  tab: SystemsTab;
+  tool: SystemsTool;
+  /** Route: origin then destination. Reach: the single origin. */
+  points: [number, number][];
+  wardId: string | null;
+}
+
+export const TOOL_POINTS: Record<SystemsTool, number> = { none: 0, route: 2, reach: 1 };
 
 export interface ChangeState {
   view: "lakes" | "areas";
@@ -190,4 +209,15 @@ export const useMapStore = create<MapState>((set) => ({
 
   change: { view: "lakes", from: null, to: null, areaId: null, overlay: true },
   setChange: (patch) => set((state) => ({ change: { ...state.change, ...patch } })),
+
+  systems: { tab: "mobility", tool: "none", points: [], wardId: null },
+  setSystems: (patch) => set((state) => ({ systems: { ...state.systems, ...patch } })),
+  addToolPoint: (lngLat) =>
+    set((state) => {
+      const { tool, points } = state.systems;
+      const max = TOOL_POINTS[tool];
+      if (max === 0) return state;
+      const next = points.length >= max ? [lngLat] : [...points, lngLat];
+      return { systems: { ...state.systems, points: next } };
+    }),
 }));

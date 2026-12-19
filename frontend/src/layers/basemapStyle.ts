@@ -61,7 +61,148 @@ export const OPACITY: Record<string, { prop: string; value: number | ExpressionS
     value: ["match", ["get", "class"], "frequent", 0.55, "intermittent", 0.4, 0.3],
   },
   "lake-ghost-line": { prop: "line-opacity", value: 0.95 },
+  "net-class": { prop: "line-opacity", value: 0.9 },
+  "net-centrality": { prop: "line-opacity", value: 0.95 },
+  "net-fragments": { prop: "line-opacity", value: 0.95 },
+  "lst-raster": { prop: "raster-opacity", value: 0.82 },
+  "population-raster": { prop: "raster-opacity", value: 0.85 },
 };
+
+export const NETWORK_SOURCE = "road-network";
+
+/** A raster PMTiles overlay from the layer registry; `styleLayer` is its only style layer. */
+export interface RasterOverlay {
+  styleLayer: string;
+  path: string;
+  attribution: string;
+}
+
+/** Model cells are drawn as blocks so their 100 m size stays visible; imagery is smoothed. */
+const RASTER_RESAMPLING: Record<string, "nearest" | "linear"> = {
+  "population-raster": "nearest",
+};
+
+const byClass = (
+  motorway: number,
+  primary: number,
+  secondary: number,
+  tertiary: number,
+  other: number,
+): ExpressionSpecification => [
+  "match",
+  ["get", "class"],
+  ["motorway", "trunk"],
+  motorway,
+  "primary",
+  primary,
+  "secondary",
+  secondary,
+  "tertiary",
+  tertiary,
+  other,
+];
+
+const byCentrality = <T extends number | string>(
+  top: T,
+  high: T,
+  mid: T,
+  low: T,
+): ExpressionSpecification => ["match", ["get", "cent"], 4, top, 3, high, 2, mid, low];
+
+function networkLayers(isVisible: (id: string) => boolean): LayerSpecification[] {
+  const v = (id: string) => (isVisible(id) ? "visible" : "none");
+  const base = { type: "line", source: NETWORK_SOURCE, "source-layer": "roads" } as const;
+  return [
+    {
+      ...base,
+      id: "net-class",
+      layout: {
+        visibility: v("net-class"),
+        "line-cap": "round",
+        "line-join": "round",
+        "line-sort-key": byClass(5, 4, 3, 2, 1),
+      },
+      paint: {
+        "line-color": [
+          "match",
+          ["get", "class"],
+          ["motorway", "trunk"],
+          "#9BEAF5",
+          "primary",
+          "#52D6E8",
+          "secondary",
+          "#3FB3C4",
+          "tertiary",
+          "#2E8A99",
+          "#2A5561",
+        ],
+        "line-width": [
+          "interpolate",
+          ["exponential", 1.5],
+          ["zoom"],
+          9,
+          byClass(1.6, 1.2, 0.9, 0.6, 0.3),
+          14,
+          byClass(4.5, 3.6, 2.8, 2.2, 1.1),
+          18,
+          byClass(16, 13, 10, 8, 4),
+        ],
+        "line-opacity": restingOpacity("net-class", isVisible("net-class")),
+      },
+    },
+    {
+      ...base,
+      id: "net-centrality",
+      filter: [">", ["get", "cent"], 0],
+      layout: {
+        visibility: v("net-centrality"),
+        "line-cap": "round",
+        "line-join": "round",
+        "line-sort-key": ["get", "cent"],
+      },
+      paint: {
+        "line-color": byCentrality("#E8FBFF", "#52D6E8", "#2E8A99", "#1F4A57"),
+        "line-width": [
+          "interpolate",
+          ["exponential", 1.5],
+          ["zoom"],
+          9,
+          byCentrality(2.4, 1.5, 0.8, 0.4),
+          14,
+          byCentrality(6, 4, 2.4, 1.2),
+          18,
+          byCentrality(18, 12, 8, 4),
+        ],
+        "line-opacity": restingOpacity("net-centrality", isVisible("net-centrality")),
+      },
+    },
+    {
+      ...base,
+      id: "net-fragments",
+      filter: ["==", ["get", "main"], 0],
+      layout: { visibility: v("net-fragments"), "line-cap": "round", "line-join": "round" },
+      paint: {
+        "line-color": "#E07A6A",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 9, 1.4, 14, 3, 18, 8],
+        "line-opacity": restingOpacity("net-fragments", isVisible("net-fragments")),
+      },
+    },
+  ];
+}
+
+function rasterLayer(r: RasterOverlay, isVisible: (id: string) => boolean): LayerSpecification {
+  return {
+    id: r.styleLayer,
+    type: "raster",
+    source: `raster-${r.styleLayer}`,
+    layout: { visibility: isVisible(r.styleLayer) ? "visible" : "none" },
+    paint: {
+      "raster-opacity": restingOpacity(r.styleLayer, isVisible(r.styleLayer)),
+      "raster-resampling": RASTER_RESAMPLING[r.styleLayer] ?? "linear",
+      "raster-fade-duration": 0,
+    },
+  };
+}
 
 export const LAKE_EPOCHS_SOURCE = "lake-epochs";
 export const JRC_SOURCE = "jrc-occurrence";
@@ -88,6 +229,9 @@ export function ghostFilter(epoch: string | null): FilterSpecification {
 export interface OverlayOptions {
   lakeEpochsPath: string | null;
   jrcPath: string | null;
+  /** Drivable road graph tiles (`just graph`). */
+  roadsPath?: string | null;
+  rasters?: RasterOverlay[];
   ghostEpoch: string | null;
   /** When set, the compare fill for this epoch replaces the ghost outline. */
   fillEpoch: string | null;
@@ -421,6 +565,24 @@ export function buildBasemapStyle(options: StyleOptions): StyleSpecification {
       attribution: LANDSAT_ATTRIBUTION,
     };
     insertBefore("building-fill", epochLayers(overlays, isVisible));
+  }
+  // Raster fields sit over parks and water fill, under shorelines, roads and labels.
+  for (const r of overlays?.rasters ?? []) {
+    style.sources[`raster-${r.styleLayer}`] = {
+      type: "raster",
+      url: `pmtiles://${origin}/${r.path}`,
+      tileSize: 256,
+      attribution: r.attribution,
+    };
+    insertBefore("water-outline", [rasterLayer(r, isVisible)]);
+  }
+  if (overlays?.roadsPath) {
+    style.sources[NETWORK_SOURCE] = {
+      type: "vector",
+      url: `pmtiles://${origin}/${overlays.roadsPath}`,
+      attribution: OSM_ATTRIBUTION,
+    };
+    insertBefore("building-fill", networkLayers(isVisible));
   }
 
   if (boundaryPath) {

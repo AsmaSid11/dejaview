@@ -3,16 +3,24 @@ import type {
   City,
   CityList,
   DatasetList,
+  DensityReport,
   ErrorBody,
   Gazetteer,
   HealthResponse,
   InspectResponse,
   LakeAutopsy,
+  NetworkSummary,
+  ReachResult,
+  RouteResult,
   Timeline,
   TimelineDifference,
   LakeList,
   LayerList,
+  UrbanHeatReport,
 } from "../types";
+
+export type LngLat = [number, number];
+const coord = (v: number) => v.toFixed(6);
 
 export class ApiError extends Error {
   constructor(
@@ -73,4 +81,21 @@ export const api = {
       `/api/locations/inspect?city_id=${id}&lat=${lat.toFixed(6)}&lon=${lon.toFixed(6)}`,
       s,
     ),
+  network: (id: string, s?: AbortSignal) =>
+    getJson<NetworkSummary>(`/api/cities/${id}/mobility`, s),
+  route: (id: string, from: LngLat, to: LngLat, s?: AbortSignal) =>
+    getJson<RouteResult>(
+      `/api/cities/${id}/mobility/route?from_lon=${coord(from[0])}&from_lat=${coord(from[1])}` +
+        `&to_lon=${coord(to[0])}&to_lat=${coord(to[1])}`,
+      s,
+    ),
+  reach: (id: string, at: LngLat, minutes: number[], s?: AbortSignal) =>
+    getJson<ReachResult>(
+      `/api/cities/${id}/mobility/reach?lon=${coord(at[0])}&lat=${coord(at[1])}` +
+        minutes.map((m) => `&minutes=${m}`).join(""),
+      s,
+    ),
+  urbanHeat: (id: string, s?: AbortSignal) =>
+    getJson<UrbanHeatReport>(`/api/cities/${id}/urban-heat`, s),
+  density: (id: string, s?: AbortSignal) => getJson<DensityReport>(`/api/cities/${id}/density`, s),
 };

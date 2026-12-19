@@ -21,12 +21,20 @@ import {
   restingOpacity,
 } from "../../layers/basemapStyle";
 import { type Selection, useMapStore } from "../../store/mapStore";
-import type { City, Layer } from "../../types";
+import type { City, Layer, ModuleId } from "../../types";
 import { formatCameraHash, parseCameraHash, parseInspectHash } from "../../utils/hash";
 import { inspectedPoint } from "../inspect/inspectUtils";
 import { type OutlineSpec, showOutlines } from "./areaOutlines";
+import { type MobilitySpec, showMobility } from "./mobilityLayers";
 import { type DifferenceSpec, type RasterSpec, showDifference, showRaster } from "./rasterLayers";
-import { type StyleInputs, epochColor, sourcePaths, styleFor } from "./styleInputs";
+import {
+  LAKE_LAYER_ID,
+  type StyleInputs,
+  epochColor,
+  layerVisible,
+  sourcePaths,
+  styleFor,
+} from "./styleInputs";
 import { whenLayer } from "./whenLayer";
 
 let protocolRegistered = false;
@@ -61,6 +69,8 @@ function stringTags(props: Record<string, unknown>): Record<string, string> {
 export interface MapViewProps {
   city: City;
   layers: Layer[];
+  /** Layers are drawn only in the modules that list them. */
+  moduleId: ModuleId;
   /** Observed-extent epoch ids, oldest first (empty until `just lakes` has run). */
   epochIds: string[];
   padding: { top: number; right: number; bottom: number; left: number };
@@ -70,18 +80,22 @@ export interface MapViewProps {
   difference: DifferenceSpec | null;
   /** Statistics zones (OSM wards) outlined in the change view. */
   outlines: OutlineSpec | null;
+  /** Invisible City route or reach result. */
+  mobility: MobilitySpec | null;
   onMap: (map: MapLibreMap | null) => void;
 }
 
 export function MapView({
   city,
   layers,
+  moduleId,
   epochIds,
   padding,
   retryToken,
   raster,
   difference,
   outlines,
+  mobility,
   onMap,
 }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -92,7 +106,7 @@ export function MapView({
   const compareActive = useMapStore((s) => s.compare.active);
   const compareLeft = useMapStore((s) => s.compare.left);
 
-  const { archivePath, boundaryPath, lakeEpochsPath, jrcPath } = useMemo(
+  const { archivePath, boundaryPath, lakeEpochsPath, jrcPath, roadsPath, rasters } = useMemo(
     () => sourcePaths(layers),
     [layers],
   );
@@ -106,14 +120,27 @@ export function MapView({
   /** Latest inputs for handlers registered once at map creation. */
   const inputs = useRef<StyleInputs>({
     owners,
+    moduleId,
     archivePath,
     boundaryPath,
     lakeEpochsPath,
     jrcPath,
+    roadsPath,
+    rasters,
     epochIds,
   });
   useLayoutEffect(() => {
-    inputs.current = { owners, archivePath, boundaryPath, lakeEpochsPath, jrcPath, epochIds };
+    inputs.current = {
+      owners,
+      moduleId,
+      archivePath,
+      boundaryPath,
+      lakeEpochsPath,
+      jrcPath,
+      roadsPath,
+      rasters,
+      epochIds,
+    };
   });
 
   // Create the map once per city.
@@ -213,6 +240,8 @@ export function MapView({
     window.addEventListener("hashchange", onHashChange);
 
     const interactive = () => INTERACTIVE_LAYERS.filter((id) => map.getLayer(id));
+    const toolActive = () =>
+      inputs.current.moduleId === "invisible-city" && store().systems.tool !== "none";
     let hovered: FeatureRef | null = null;
     const setHover = (next: FeatureRef | null) => {
       if (hovered) map.setFeatureState(hovered, { hover: false });
@@ -225,7 +254,7 @@ export function MapView({
       const f = map.queryRenderedFeatures(ev.point, { layers: interactive() })[0];
       const ref = f ? featureRef(f) : null;
       if (ref?.id !== hovered?.id || ref?.sourceLayer !== hovered?.sourceLayer) setHover(ref);
-      map.getCanvas().style.cursor = f ? "pointer" : "";
+      map.getCanvas().style.cursor = toolActive() ? "crosshair" : f ? "pointer" : "";
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() =>
         store().setPointer({ lat: ev.lngLat.lat, lon: ev.lngLat.lng }),
@@ -237,6 +266,10 @@ export function MapView({
     });
 
     const selectAt = (point: maplibregl.PointLike, lngLat: maplibregl.LngLat) => {
+      if (toolActive()) {
+        store().addToolPoint([lngLat.lng, lngLat.lat]);
+        return;
+      }
       const f = map.queryRenderedFeatures(point, { layers: interactive() })[0];
       const owner = f ? inputs.current.owners.get(f.layer.id) : undefined;
       if (f && owner) {
@@ -284,7 +317,8 @@ export function MapView({
   }, [city.id]);
 
   // Rebuild the style when the set of built artefacts changes, or on retry.
-  const styleKey = `${archivePath}|${boundaryPath}|${lakeEpochsPath}|${jrcPath}|${retryToken}`;
+  const rasterKey = rasters.map((r) => r.path).join(",");
+  const styleKey = `${archivePath}|${boundaryPath}|${lakeEpochsPath}|${jrcPath}|${roadsPath}|${rasterKey}|${retryToken}`;
   const appliedStyleKey = useRef<string | null>(null);
   useEffect(() => {
     const map = mapRef.current;
@@ -306,9 +340,7 @@ export function MapView({
     for (const [styleLayer, owner] of owners) {
       if (!map.getLayer(styleLayer) || !OPACITY[styleLayer]) continue;
       const visible =
-        owner.available &&
-        (visibility[owner.id] ?? owner.default_visible) &&
-        !(styleLayer === GHOST_LAYER && compareActive);
+        layerVisible(owner, moduleId, visibility) && !(styleLayer === GHOST_LAYER && compareActive);
       const prop = OPACITY[styleLayer].prop;
       const pending = hideTimers.current.get(styleLayer);
       if (pending) window.clearTimeout(pending);
@@ -325,11 +357,17 @@ export function MapView({
         hideTimers.current.set(styleLayer, timer);
       }
     }
-  }, [visibility, owners, compareActive]);
+  }, [visibility, owners, compareActive, moduleId]);
 
   // Ghost outline: which past epoch, and a slowly breathing halo (static under reduced motion).
   const ghostVisible =
-    !compareActive && (visibility["lake-observed-extent"] ?? true) && !!lakeEpochsPath;
+    !compareActive &&
+    !!lakeEpochsPath &&
+    layerVisible(
+      layers.find((l) => l.id === LAKE_LAYER_ID),
+      moduleId,
+      visibility,
+    );
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -372,6 +410,11 @@ export function MapView({
     if (!map) return;
     return whenLayer(map, PIN_LAYER, () => showOutlines(map, outlines));
   }, [outlines, styleKey]);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    return whenLayer(map, PIN_LAYER, () => showMobility(map, mobility));
+  }, [mobility, styleKey]);
 
   // Compare mode: this map shows the left epoch as a fill.
   useEffect(() => {
