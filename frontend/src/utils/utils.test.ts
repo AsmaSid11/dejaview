@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatLatLon } from "./coords";
-import { formatCameraHash, parseCameraHash } from "./hash";
+import { formatCameraHash, parseCameraHash, parseInspectHash } from "./hash";
 import { metresPerPixel, scaleBar } from "./scale";
 
 describe("formatLatLon", () => {
@@ -28,6 +28,21 @@ describe("camera hash", () => {
   it.each(["", "#", "#17,78", "#a,b,c", "#95,78,11", "#17,200,11", "#17,78,30"])(
     "rejects %s",
     (hash) => expect(parseCameraHash(hash)).toBeNull(),
+  );
+
+  it("carries an inspect flag without breaking the camera", () => {
+    const hash = formatCameraHash(
+      { lat: 17.385, lon: 78.4867, zoom: 11 },
+      { lat: 17.4, lon: 78.4 },
+    );
+    expect(hash).toBe("#17.38500,78.48670,11.00&inspect=17.40000,78.40000");
+    expect(parseCameraHash(hash)).toEqual({ lat: 17.385, lon: 78.4867, zoom: 11 });
+    expect(parseInspectHash(hash)).toEqual({ lat: 17.4, lon: 78.4 });
+  });
+
+  it.each(["#17,78,11", "#17,78,11&inspect=", "#17,78,11&inspect=17", "#17,78,11&inspect=99,78"])(
+    "has no inspect point in %s",
+    (hash) => expect(parseInspectHash(hash)).toBeNull(),
   );
 });
 

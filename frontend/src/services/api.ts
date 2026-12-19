@@ -5,7 +5,10 @@ import type {
   ErrorBody,
   Gazetteer,
   HealthResponse,
+  InspectResponse,
   LakeAutopsy,
+  Timeline,
+  TimelineDifference,
   LakeList,
   LayerList,
 } from "../types";
@@ -56,4 +59,15 @@ export const api = {
     getJson<LakeList>(`/api/cities/${id}/lakes?limit=100&offset=${offset}`, s),
   lake: (id: string, lakeId: string, s?: AbortSignal) =>
     getJson<LakeAutopsy>(`/api/cities/${id}/lakes/${encodeURIComponent(lakeId)}`, s),
+  timeline: (id: string, s?: AbortSignal) => getJson<Timeline>(`/api/cities/${id}/timeline`, s),
+  difference: (id: string, series: string, from: string, to: string, s?: AbortSignal) =>
+    getJson<TimelineDifference>(
+      `/api/cities/${id}/timeline/${series}/difference?from=${from}&to=${to}`,
+      s,
+    ),
+  inspect: (id: string, lat: number, lon: number, s?: AbortSignal) =>
+    getJson<InspectResponse>(
+      `/api/locations/inspect?city_id=${id}&lat=${lat.toFixed(6)}&lon=${lon.toFixed(6)}`,
+      s,
+    ),
 };

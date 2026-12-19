@@ -1,4 +1,6 @@
 import { useLakes } from "../../hooks/queries";
+import { InspectPanel } from "../inspect/InspectPanel";
+import { inspectedPoint } from "../inspect/inspectUtils";
 import { useMapStore, type Selection } from "../../store/mapStore";
 import { LakeAutopsy } from "../lakes/LakeAutopsy";
 import { lakeIdForSelection } from "../lakes/lakeUtils";
@@ -62,6 +64,7 @@ export function LocationCard({
   const isLake = !!lakeId && !!lakes.data?.items.some((l) => l.id === lakeId);
   const isWater =
     selection.kind === "feature" ? selection.layerId === "water" : selection.kind === "place";
+  const point = inspectedPoint(selection);
 
   return (
     <article className="space-y-4" aria-labelledby="location-title">
@@ -109,13 +112,6 @@ export function LocationCard({
         </a>
       )}
 
-      {selection.kind === "point" && (
-        <p className="text-[13px] leading-relaxed text-ink-2">
-          No OpenStreetMap feature is drawn here. What land cover and water each dataset recorded at
-          this point arrives with point inspection in Phase 3.
-        </p>
-      )}
-
       {isLake && lakeId && <LakeAutopsy lakeId={lakeId} />}
       {!isLake && selection.kind === "feature" && isWater && lakes.data?.available && (
         <p className="text-[12px] leading-relaxed text-ink-3">
@@ -139,7 +135,9 @@ export function LocationCard({
         </section>
       )}
 
-      {pending.length > 0 && (
+      {!isLake && point && <InspectPanel point={point} />}
+
+      {!point && pending.length > 0 && (
         <section aria-label="Not available at this point yet">
           <h3 className="mb-1 text-[11px] font-medium tracking-wider text-ink-3 uppercase">
             Not available here yet

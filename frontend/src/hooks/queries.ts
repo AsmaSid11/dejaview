@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { api } from "../services/api";
+import { ApiError, api } from "../services/api";
 
 export const CITY_ID = "hyderabad";
 
@@ -44,6 +44,33 @@ export const useLakeAutopsy = (lakeId: string | null) =>
     queryKey: ["lake", CITY_ID, lakeId],
     queryFn: ({ signal }) => api.lake(CITY_ID, lakeId!, signal),
     enabled: lakeId !== null,
+  });
+
+/** Point inspection; coordinates are rounded to ~1 m so tiny pointer jitter reuses the cache. */
+export const useInspect = (point: { lat: number; lon: number } | null) => {
+  const lat = point ? Number(point.lat.toFixed(5)) : null;
+  const lon = point ? Number(point.lon.toFixed(5)) : null;
+  return useQuery({
+    queryKey: ["inspect", CITY_ID, lat, lon],
+    queryFn: ({ signal }) => api.inspect(CITY_ID, lat!, lon!, signal),
+    enabled: lat !== null && lon !== null,
+    retry: (count, err) => !(err instanceof ApiError && err.status === 422) && count < 2,
+  });
+};
+
+export const useTimeline = () =>
+  useQuery({
+    queryKey: ["timeline", CITY_ID],
+    queryFn: ({ signal }) => api.timeline(CITY_ID, signal),
+  });
+
+/** Difference overlay metadata; only for two different epochs of one series. */
+export const useDifference = (series: string | null, from: string | null, to: string | null) =>
+  useQuery({
+    queryKey: ["difference", CITY_ID, series, from, to],
+    queryFn: ({ signal }) => api.difference(CITY_ID, series!, from!, to!, signal),
+    enabled: !!series && !!from && !!to && from !== to,
+    retry: (count, err) => !(err instanceof ApiError && err.status < 500) && count < 2,
   });
 
 export const useGazetteer = () =>
