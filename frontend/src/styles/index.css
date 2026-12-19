@@ -170,6 +170,7 @@ body {
   font-size: 11px;
 }
 .maplibregl-ctrl-attrib.maplibregl-compact-show {
+  max-width: min(520px, calc(100vw - 32px));
   padding: 4px 30px 4px 10px;
   border-radius: 10px;
 }
@@ -186,4 +187,8 @@ body {
 }
 .maplibregl-ctrl-bottom-right {
   right: var(--ctrl-right, 0px);
+}
+/* Above swipe-compare overlays (z-index 5), which cover the main map. */
+[data-testid="map"] .maplibregl-ctrl-bottom-right {
+  z-index: 6;
 }
