@@ -98,6 +98,22 @@ GHSL built-up to 100 m on EPSG:32644 without changing its totals, writing small 
 `data/processed/change/`. Ward figures also need PostGIS (`just db-up`, `just db-seed`);
 without it only study-area figures are shown.
 
+## Build the Invisible City layers
+
+Invisible City needs a road graph and two rasters. After `just tiles-basemap`:
+
+```sh
+just graph                       # drivable OSM graph, centrality and road tiles (~25 min, Docker)
+just graph-bench                 # optional: route and reach timings on this machine
+just systems                     # land-surface temperature and GHS-POP 2020
+just systems --only heat         # or one part: heat, population
+```
+
+`just graph` writes routing arrays and a summary to `data/processed/network/` and one road
+tile archive. `just systems` picks the clearest April–May Landsat 8/9 scene of the latest
+year from Microsoft Planetary Computer and downloads the GHS-POP 2020 tile from the JRC
+(about 70 MB, resumable). Ward figures need PostGIS, as above.
+
 ## Checks
 
 ```sh

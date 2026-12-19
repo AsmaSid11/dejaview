@@ -93,9 +93,13 @@ indices *args:
     uv run --project backend --group ingest python -u -m scripts.change.build_indices {{args}}
 
 # Drivable OSM road graph: routing arrays, components, sampled centrality and road tiles.
-# Needs `just tiles-basemap` and Docker; about 15 minutes.
+# Needs `just tiles-basemap` and Docker; about 25 minutes.
 graph:
     uv run --project backend --group network python -u -m scripts.network.build_graph
+
+# Route and reach timings and peak memory on the built graph, as the API runs them.
+graph-bench *args:
+    uv run --project backend --group network python -u -m scripts.network.bench {{args}}
 
 # Invisible City rasters: land-surface temperature from one clear April-May Landsat 8/9
 # scene and GHS-POP 2020 modelled residents (~71 MB tile). Needs `just setup-ingest`.
