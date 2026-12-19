@@ -145,7 +145,7 @@ layers:
     identity: historical
     modules: [time-machine, disappeared, what-was-here]
     dataset_ids: [ghsl_built_s_r2023a]
-    unavailable_reason: Not ingested yet. Planned for Phase 3.
+    unavailable_reason: Sampled per point in What Was Here; map tiles arrive with the Time Machine in Phase 4.
 
   - id: land-cover
     city_id: hyderabad
@@ -155,7 +155,7 @@ layers:
     identity: environmental
     modules: [what-was-here, invisible-city]
     dataset_ids: [esa_worldcover]
-    unavailable_reason: Not ingested yet. Planned for Phase 3.
+    unavailable_reason: Sampled per point in What Was Here; map tiles arrive with the Time Machine in Phase 4.
 
   - id: surface-temperature
     city_id: hyderabad
