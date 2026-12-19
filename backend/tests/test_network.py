@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
-from shapely.geometry import LineString, Point
+from shapely.geometry import Point
 
 from app.geospatial.network import (
     centrality_classes,
     class_speeds,
+    line_samples,
     reach_polygons,
     road_class,
     road_length_m,
@@ -54,10 +55,24 @@ def test_top_share_overlap():
     assert top_share_overlap(a, -a, 0.1) == 0.0
 
 
+def test_line_samples_stay_within_spacing_and_keep_lines_apart():
+    xy = np.array([(0, 0), (100, 0), (100, 30), (500, 500), (500, 520)], dtype=float)
+    path = np.array([0, 0, 0, 1, 1])
+    points, line = line_samples(xy, path, spacing=25)
+    first = points[line == 0]
+    assert np.allclose(first[0], (0, 0)) and np.allclose(first[-1], (100, 30))
+    assert np.hypot(*np.diff(first, axis=0).T).max() <= 25 + 1e-9
+    assert len(first) == 4 + 1 + 2 + 1  # 100 m in 4 steps, then 30 m in 2
+    # no sample on the jump from the end of line 0 to the start of line 1
+    assert not ((points[:, 0] > 100) & (points[:, 0] < 500)).any()
+    assert len(points[line == 1]) == 2
+
+
 def test_reach_polygons_are_cumulative_and_hug_the_roads():
-    near = LineString([(0, 0), (1000, 0)])
-    far = LineString([(1000, 0), (3000, 0)])
-    first, second = reach_polygons([(near, 0), (far, 1)], n_bands=2, cell_m=50, buffer_cells=2)
+    xy = np.array([(0, 0), (1000, 0), (1000, 0), (3000, 0)], dtype=float)
+    first, second = reach_polygons(
+        xy, np.array([0, 0, 1, 1]), np.array([0, 1]), n_bands=2, cell_m=50, buffer_cells=2
+    )
     assert first is not None and second is not None
     assert first.contains(Point(500, 0)) and not first.contains(Point(2500, 0))
     assert second.contains(Point(2500, 0)) and second.contains(Point(500, 0))
@@ -67,4 +82,6 @@ def test_reach_polygons_are_cumulative_and_hug_the_roads():
 
 
 def test_reach_polygons_without_segments():
-    assert reach_polygons([], n_bands=3) == [None, None, None]
+    empty = np.empty((0, 2))
+    no_lines = np.empty(0, dtype=np.int64)
+    assert reach_polygons(empty, no_lines, no_lines, n_bands=3) == [None, None, None]

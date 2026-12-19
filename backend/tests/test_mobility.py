@@ -15,7 +15,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.geospatial.projection import HYDERABAD_UTM, WGS84, transform_point
-from app.services.mobility import network_paths
+from app.services.mobility import load_network, network_paths
 
 LON, LAT = 78.40, 17.40
 STEP = 200.0
@@ -108,6 +108,30 @@ def network(data_dir: Path) -> None:
 def _node(c: int, r: int, dx: float = 0.0, dy: float = 0.0) -> tuple[float, float]:
     x0, y0 = _xy0()
     return _lonlat(x0 + c * STEP + dx, y0 + r * STEP + dy)
+
+
+def test_parallel_edges_keep_the_fastest_and_zero_time_edges_stay(tmp_path: Path):
+    path = tmp_path / "net.npz"
+    np.savez(
+        path,
+        node_x=np.array([0.0, 100.0, 100.0]),
+        node_y=np.array([0.0, 0.0, 0.0]),
+        node_main=np.array([True, True, True]),
+        edge_u=np.array([0, 0, 1, 1, 2], dtype=np.int32),
+        edge_v=np.array([1, 1, 0, 2, 1], dtype=np.int32),
+        edge_length_m=np.array([150, 100, 100, 0, 0], dtype=np.float32),
+        edge_time_s=np.array([20, 8, 9, 0, 0], dtype=np.float32),
+        edge_class=np.zeros(5, dtype=np.uint8),
+        edge_name=np.full(5, -1, dtype=np.int32),
+        names=np.array(["x"]),
+        geom_offsets=np.arange(0, 12, 2, dtype=np.int64),
+        geom_xy=np.zeros((10, 2), dtype=np.float32),
+    )
+    net = load_network(path)
+    assert net.edge_between(0, 1) == 1
+    assert net.graph[0, 1] == 8
+    assert net.graph.nnz == 4
+    assert net.edge_between(1, 2) == 3
 
 
 def test_summary_without_a_build_names_the_recipe(client: TestClient):

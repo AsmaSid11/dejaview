@@ -12,10 +12,10 @@ from collections.abc import Hashable, Iterable, Sequence
 import numpy as np
 import shapely
 from numpy.typing import NDArray
-from rasterio.features import rasterize, shapes
+from rasterio.features import shapes
 from rasterio.transform import from_origin
 from scipy.ndimage import binary_dilation
-from shapely.geometry import LineString, MultiPolygon, Polygon, shape
+from shapely.geometry import MultiPolygon, Polygon, shape
 
 CLASS_ORDER = (
     "motorway",
@@ -113,46 +113,64 @@ def road_length_m(edges: Iterable[tuple[Hashable, Hashable, float]]) -> float:
     return total
 
 
+def line_samples(
+    xy: NDArray[np.floating], path: NDArray[np.integer], spacing: float
+) -> tuple[NDArray[np.float64], NDArray[np.int64]]:
+    """Points along polylines no further apart than ``spacing``, vertices included.
+
+    ``xy`` holds the vertices of every line in order and ``path`` the line each vertex
+    belongs to. Returns the points and the line of each point.
+    """
+    xy = np.asarray(xy, dtype=np.float64)
+    path = np.asarray(path, dtype=np.int64)
+    if len(xy) < 2:
+        return np.empty((0, 2)), np.empty(0, dtype=np.int64)
+    same = path[:-1] == path[1:]
+    a, b, line = xy[:-1][same], xy[1:][same], path[:-1][same]
+    steps = np.maximum(1, np.ceil(np.hypot(*(b - a).T) / spacing).astype(np.int64))
+    seg = np.repeat(np.arange(len(a)), steps + 1)
+    first = np.repeat(np.cumsum(steps + 1) - (steps + 1), steps + 1)
+    t = (np.arange(len(seg)) - first) / steps[seg]
+    return a[seg] + (b - a)[seg] * t[:, None], line[seg]
+
+
 def reach_polygons(
-    segments: Iterable[tuple[LineString, int]],
+    xy: NDArray[np.floating],
+    path: NDArray[np.integer],
+    path_band: NDArray[np.integer],
     n_bands: int,
     cell_m: float = 50.0,
     buffer_cells: int = 2,
 ) -> list[Polygon | MultiPolygon | None]:
-    """Area within ``buffer_cells * cell_m`` of road segments, cumulative per time band.
+    """Area within ``buffer_cells * cell_m`` of reached roads, cumulative per time band.
 
-    ``segments`` are (projected line, band index) pairs; band k includes every segment of
-    bands 0..k. Rasterised on a ``cell_m`` grid, dilated, then traced back to polygons, so
-    lakes and fields far from any reached road stay outside.
+    The roads are polylines given as flat vertices ``xy`` with the line index ``path`` of
+    each vertex; ``path_band[i]`` is the time band of line ``i``, and band k includes every
+    line of bands 0..k. Lines are sampled at half a cell, binned to a ``cell_m`` grid,
+    dilated, then traced back to polygons, so lakes and fields far from any reached road
+    stay outside.
     """
-    items = [(line, band) for line, band in segments if not line.is_empty]
-    if not items:
+    points, line = line_samples(xy, path, cell_m / 2)
+    if len(points) == 0:
         return [None] * n_bands
-    bounds = np.array([line.bounds for line, _ in items])
+    band = np.asarray(path_band, dtype=np.int64)[line]
     pad = (buffer_cells + 2) * cell_m
-    west, south = bounds[:, 0].min() - pad, bounds[:, 1].min() - pad
-    east, north = bounds[:, 2].max() + pad, bounds[:, 3].max() + pad
+    west, south = points.min(axis=0) - pad
+    east, north = points.max(axis=0) + pad
     width = int(np.ceil((east - west) / cell_m))
     height = int(np.ceil((north - south) / cell_m))
     transform = from_origin(west, north, cell_m, cell_m)
-    # Drawn latest band first, so where pieces overlap the earliest band wins.
-    bands = np.asarray(
-        rasterize(
-            ((line, band + 1) for line, band in sorted(items, key=lambda i: -i[1])),
-            out_shape=(height, width),
-            transform=transform,
-            fill=0,
-            dtype="int16",
-            all_touched=True,
-        )
-    )
+    col = ((points[:, 0] - west) // cell_m).astype(np.int64)
+    row = ((north - points[:, 1]) // cell_m).astype(np.int64)
     structure = np.ones((3, 3), dtype=bool)
     out: list[Polygon | MultiPolygon | None] = []
-    for k in range(1, n_bands + 1):
-        mask = (bands > 0) & (bands <= k)
-        if not mask.any():
+    for k in range(n_bands):
+        hit = band <= k
+        if not hit.any():
             out.append(None)
             continue
+        mask = np.zeros((height, width), dtype=bool)
+        mask[row[hit], col[hit]] = True
         mask = binary_dilation(mask, structure=structure, iterations=buffer_cells)
         polys = [
             shape(geom)

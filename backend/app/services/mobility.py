@@ -1,8 +1,8 @@
 """Shortest free-flow routes and drive-time reach on the OSM road graph from `just graph`.
 
 The API loads the routing arrays once, keeps only the largest strongly connected part (so
-every snapped pair has a path), and runs NetworkX Dijkstra on EPSG:32644 lengths and
-free-flow times. Nothing here is traffic: there are no live or historical speeds.
+every snapped pair has a path), and runs SciPy's compiled Dijkstra on free-flow times from
+EPSG:32644 lengths. Nothing here is traffic: there are no live or historical speeds.
 """
 
 from __future__ import annotations
@@ -16,9 +16,10 @@ from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
-import networkx as nx
 import numpy as np
 from numpy.typing import NDArray
+from scipy.sparse import csr_array
+from scipy.sparse.csgraph import dijkstra
 from scipy.spatial import KDTree
 from shapely.geometry import LineString, mapping
 from shapely.ops import substring
@@ -98,8 +99,10 @@ def network_paths(data_dir: Path, city_id: str) -> NetworkPaths:
 
 @dataclass(frozen=True)
 class RoadNetwork:
-    graph: nx.DiGraph
-    """Main strongly connected part; nodes are array indices, edges carry `t` and `i`."""
+    graph: csr_array
+    """Main strongly connected part as a free-flow time matrix (seconds), rows = from node.
+    Parallel edges keep the fastest; ``graph_edge`` is its edge index, entry for entry."""
+    graph_edge: NDArray[np.int64]
     node_xy: NDArray[np.float64]
     main_nodes: NDArray[np.int64]
     tree: KDTree
@@ -114,20 +117,32 @@ class RoadNetwork:
         a, b = self.geom_offsets[edge], self.geom_offsets[edge + 1]
         return self.geom_xy[a:b].astype(np.float64)
 
+    def edge_between(self, a: int, b: int) -> int:
+        lo, hi = self.graph.indptr[a], self.graph.indptr[a + 1]
+        k = lo + int(np.searchsorted(self.graph.indices[lo:hi], b))
+        return int(self.graph_edge[k])
+
 
 def load_network(path: Path) -> RoadNetwork:
     with np.load(path, allow_pickle=False) as z:
         arrays = {k: z[k] for k in z.files}
     main = arrays["node_main"]
-    u, v = arrays["edge_u"], arrays["edge_v"]
-    keep = np.flatnonzero(main[u] & main[v])
+    u, v = arrays["edge_u"].astype(np.int64), arrays["edge_v"].astype(np.int64)
     times = arrays["edge_time_s"]
-    graph = nx.DiGraph()
-    graph.add_edges_from((int(u[i]), int(v[i]), {"t": float(times[i]), "i": int(i)}) for i in keep)
+    keep = np.flatnonzero(main[u] & main[v] & (u != v))
+    keep = keep[np.lexsort((times[keep], v[keep], u[keep]))]
+    fastest = np.ones(len(keep), dtype=bool)
+    fastest[1:] = (u[keep][1:] != u[keep][:-1]) | (v[keep][1:] != v[keep][:-1])
+    keep = keep[fastest]
+    n = len(main)
+    indptr = np.concatenate([[0], np.cumsum(np.bincount(u[keep], minlength=n))])
+    weights = times[keep].astype(np.float64)
+    graph = csr_array((weights, v[keep].astype(np.int32), indptr), shape=(n, n))
     xy = np.column_stack([arrays["node_x"], arrays["node_y"]])
     main_nodes = np.flatnonzero(main)
     return RoadNetwork(
         graph=graph,
+        graph_edge=keep,
         node_xy=xy,
         main_nodes=main_nodes,
         tree=KDTree(xy[main_nodes]),
@@ -229,8 +244,14 @@ def route(
     b, snapped_b = _snap(net, city, *destination)
     if a == b:
         raise MobilityError(422, "same_point", "Both points snap to the same road junction.")
-    _, path = nx.bidirectional_dijkstra(net.graph, a, b, weight="t")
-    edges = [net.graph[p][q]["i"] for p, q in pairwise(path)]
+    _, pred = dijkstra(net.graph, indices=a, return_predecessors=True)
+    if pred[b] < 0:
+        raise MobilityError(422, "no_route", "No drivable route joins these two points.")
+    path = [b]
+    while path[-1] != a:
+        path.append(int(pred[path[-1]]))
+    path.reverse()
+    edges = [net.edge_between(p, q) for p, q in pairwise(path)]
     parts = [net.line(e) for e in edges]
     coords = np.concatenate([parts[0], *(p[1:] for p in parts[1:])])
     by_name: dict[str, float] = defaultdict(float)
@@ -251,30 +272,56 @@ def route(
     )
 
 
+def _ranges(
+    offsets: NDArray[np.integer], ids: NDArray[np.integer]
+) -> tuple[NDArray[np.int64], NDArray[np.int64]]:
+    """Concatenated ``offsets[i]:offsets[i + 1]`` for each id, and the length of each."""
+    starts = offsets[ids].astype(np.int64)
+    counts = offsets[ids + 1].astype(np.int64) - starts
+    shift = np.repeat(starts - np.cumsum(counts) + counts, counts)
+    return shift + np.arange(int(counts.sum())), counts
+
+
 def _reach_segments(
-    net: RoadNetwork, times: dict[int, float], limits: Sequence[float]
-) -> list[tuple[LineString, int]]:
-    """Reached road pieces with the first band they fall in; frontier edges are cut."""
-    out: list[tuple[LineString, int]] = []
-    for u, tu in times.items():
-        for _, _, data in net.graph.out_edges(u, data=True):
-            w = data["t"]
-            if w <= 0:
+    net: RoadNetwork, dist: NDArray[np.float64], limits: Sequence[float]
+) -> tuple[NDArray[np.float64], NDArray[np.int64], NDArray[np.int64]]:
+    """Reached road pieces as flat vertices, line index per vertex and band per line.
+
+    An edge that stays inside one band is taken whole; an edge that crosses a limit is cut
+    at it, each piece in the band it falls in.
+    """
+    reached = np.flatnonzero(np.isfinite(dist))
+    entry, counts = _ranges(net.graph.indptr, reached)
+    start_s = np.repeat(dist[reached], counts)
+    edge_s = net.graph.data[entry]
+    edge = net.graph_edge[entry]
+    lim = np.asarray(limits, dtype=np.float64)
+    first = np.searchsorted(lim, start_s, side="left")
+    whole = first == np.searchsorted(lim, start_s + edge_s, side="left")
+
+    vertex, n_vertices = _ranges(net.geom_offsets, edge[whole])
+    xy = [net.geom_xy[vertex].astype(np.float64)]
+    path = [np.repeat(np.arange(len(n_vertices)), n_vertices)]
+    band = [first[whole]]
+    next_path = len(n_vertices)
+    for e, tu, w in zip(edge[~whole], start_s[~whole], edge_s[~whole], strict=True):
+        line = LineString(net.line(int(e)))
+        start = 0.0
+        for b, limit in enumerate(lim):
+            end = min(1.0, (limit - tu) / w)
+            if end <= start:
                 continue
-            line = LineString(net.line(data["i"]))
-            start = 0.0
-            for band, limit in enumerate(limits):
-                end = min(1.0, (limit - tu) / w)
-                if end <= start:
-                    continue
-                whole = start == 0.0 and end == 1.0
-                piece = line if whole else substring(line, start, end, normalized=True)
-                if isinstance(piece, LineString) and piece.length > 0:
-                    out.append((piece, band))
-                start = end
-                if start >= 1.0:
-                    break
-    return out
+            piece = substring(line, start, end, normalized=True)
+            if isinstance(piece, LineString) and piece.length > 0:
+                coords = np.asarray(piece.coords, dtype=np.float64)
+                xy.append(coords)
+                path.append(np.full(len(coords), next_path))
+                band.append(np.array([b]))
+                next_path += 1
+            start = end
+            if start >= 1.0:
+                break
+    return np.concatenate(xy), np.concatenate(path), np.concatenate(band)
 
 
 def reach(
@@ -290,9 +337,9 @@ def reach(
     net = network_for(registry, city.id)
     node, snapped = _snap(net, city, *origin)
     limits = [m * 60.0 for m in bands]
-    times = nx.single_source_dijkstra_path_length(net.graph, node, cutoff=limits[-1], weight="t")
+    dist = np.asarray(dijkstra(net.graph, indices=node, limit=limits[-1]), dtype=np.float64)
     polygons = reach_polygons(
-        _reach_segments(net, times, limits),
+        *_reach_segments(net, dist, limits),
         len(bands),
         cell_m=REACH_CELL_M,
         buffer_cells=REACH_BUFFER_CELLS,
