@@ -1,0 +1,137 @@
+{
+  "schema_version": 1,
+  "run_id": "20261219T123147Z-road-graph",
+  "pipeline": "road-graph",
+  "status": "succeeded",
+  "started_at": "2026-12-19T12:31:47.712790+00:00",
+  "finished_at": "2026-12-19T13:11:55.766211+00:00",
+  "git_commit": "e92db817546fbf3b349787a2c67f3458d032b7e1",
+  "command": [
+    "scripts/network/build_graph.py"
+  ],
+  "parameters": {
+    "city_id": "hyderabad",
+    "highway": [
+      "motorway",
+      "trunk",
+      "primary",
+      "secondary",
+      "tertiary",
+      "unclassified",
+      "residential",
+      "living_street",
+      "road",
+      "motorway_link",
+      "trunk_link",
+      "primary_link",
+      "secondary_link",
+      "tertiary_link"
+    ],
+    "excluded": [
+      "w/access=private,no",
+      "w/motor_vehicle=private,no",
+      "w/area=yes"
+    ],
+    "speed_kph_where_untagged": {
+      "motorway": 80.0,
+      "trunk": 60.0,
+      "primary": 50.0,
+      "secondary": 40.0,
+      "tertiary": 30.0,
+      "unclassified": 25.0,
+      "residential": 20.0,
+      "living_street": 10.0,
+      "road": 20.0
+    },
+    "summary": {
+      "nodes": 282151,
+      "edges": 725285,
+      "length_km": 26872.4,
+      "weak_components": 587,
+      "strong_components": 828,
+      "main_nodes": 279697,
+      "main_length_km": 26631.2,
+      "main_share": 0.991,
+      "weak_main_share": 0.9932,
+      "maxspeed_tagged_share": 0.0629,
+      "centrality": {
+        "sources": 48,
+        "seed": 20261219,
+        "weight": "free-flow time",
+        "breaks": [
+          0.5,
+          0.8,
+          0.95
+        ],
+        "top5_overlap_between_halves": 0.812
+      },
+      "timings": {
+        "parse_and_simplify_s": 1256.2,
+        "centrality_s": 590.4
+      },
+      "tiles": {
+        "major": 65136,
+        "all": 727494
+      },
+      "built": "2026-12-19"
+    }
+  },
+  "software": {
+    "python": "3.12.1",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "tools": {
+      "osmium": "osmium version 1.15.0",
+      "osmnx": "2.2.0",
+      "networkx": "3.7"
+    }
+  },
+  "inputs": [
+    {
+      "path": "data/processed/osm/hyderabad.osm.pbf",
+      "sha256": "b5fe955ad183112d1013e4d263010e65503b2fae74f91a0acc72c77b2b268fad",
+      "bytes": 35843626,
+      "role": "input",
+      "source_id": "osm_geofabrik_southern_zone",
+      "url": null,
+      "snapshot_date": null
+    }
+  ],
+  "outputs": [
+    {
+      "path": "data/processed/network/hyderabad-drive.npz",
+      "sha256": "dc0551c91ef7503bc58b2eedf4450e2bf18cbd12eb4ef311994b0bdc8dad8140",
+      "bytes": 17336661,
+      "role": "output",
+      "source_id": null,
+      "url": null,
+      "snapshot_date": null
+    },
+    {
+      "path": "data/processed/network/hyderabad-network.json",
+      "sha256": "aa1693f05c712ba84942db51833805ad5fd2e69962bf9285f6fe76387b438560",
+      "bytes": 647,
+      "role": "output",
+      "source_id": null,
+      "url": null,
+      "snapshot_date": null
+    },
+    {
+      "path": "data/tiles/hyderabad-roads.pmtiles",
+      "sha256": "caae490519c2919841bb3d5e50154438f2b2c1e87c286fdc684083a392b92752",
+      "bytes": 16082344,
+      "role": "output",
+      "source_id": null,
+      "url": null,
+      "snapshot_date": null
+    }
+  ],
+  "produces": [
+    {
+      "dataset_id": "dejaview_road_graph"
+    }
+  ],
+  "attribution": [
+    "\u00a9 OpenStreetMap contributors"
+  ],
+  "notes": []
+}
