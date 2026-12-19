@@ -53,6 +53,36 @@ account), composites c. 1990, c. 2005 and c. 2023 water, measures each named OSM
 the JRC Global Surface Water occurrence tile, and builds two vector PMTiles with tippecanoe in
 Docker. The reference run took about 5 minutes on a fast connection, not counting the first tippecanoe image build. Until it has run, the Disappeared module says so.
 
+## Build the point-inspection rasters
+
+What Was Here reads one pixel per dataset at a clicked point. It needs the basemap, the lake
+epochs, and:
+
+```sh
+just db-migrate
+just db-seed    # again after the basemap: loads OSM ward, place, water and park polygons
+just rasters
+```
+
+`just rasters` downloads twelve GHSL built-up epochs (about 210 MB of zips, cached in
+`data/raw/ghsl/`) and clips ESA WorldCover 2020 and 2021 from Planetary Computer into
+cloud-optimised GeoTIFFs in `data/processed/rasters/`. Missing rasters are listed in each
+answer rather than guessed.
+
+## Build the Time Machine tiles
+
+The Time Machine plays raster epochs on the map. After `just lakes` and `just rasters`:
+
+```sh
+just timeline                    # everything
+just timeline --only landsat     # or one series: landsat, ghsl, worldcover
+```
+
+This composites Landsat true colour from the same scenes behind the lake epochs, renders GHSL
+and WorldCover display rasters, and tiles each epoch into a raster PMTiles file in
+`data/tiles/` (about 1 MB per epoch). Landsat streams about 72 band files and takes the
+longest. Series that have not been built are listed in the panel with the command to run.
+
 ## Checks
 
 ```sh

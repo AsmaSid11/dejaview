@@ -56,9 +56,10 @@ datasets:
     coverage: Global
     access_method: Anonymous HTTPS tile download or s3://jrc-ghsl/ghs-built-s (eu-central-1, unsigned).
     processing_steps:
-      - Download 100 m Mollweide (EPSG:54009) tiles covering the bbox
-      - Reproject to EPSG:32644 with sum-preserving resampling (never bilinear)
-      - Clip to bbox and write COG
+      - Download the 100 m Mollweide (ESRI:54009) tile R7_C26 per epoch (`just rasters`)
+      - Clip to the bbox on the native grid and stack the 12 epochs into one COG; no resampling
+      - Point inspection reads one native cell per epoch
+      - "Area statistics (Phase 5): reproject to EPSG:32644 with sum-preserving resampling (never bilinear)"
     limitations:
       - Modelled product; values are square metres of built-up surface per 100 m cell, not building counts.
       - Epochs between satellite anchors are interpolated.
@@ -86,10 +87,11 @@ datasets:
     limitations:
       - Not the construction year of any building; a statistical age of the cell's built stock.
       - Derived from GHS-BUILT-S, so it inherits that model's limits.
+      - Published only as a 661 MB global zip; a ranged remote read failed, so it is not ingested yet.
     method: derived
     verified: true
     verification_note: Product page and FTP index checked 2026-12-19.
-    status: planned
+    status: deferred
     phase: 3
 
   - id: ghsl_pop
@@ -214,6 +216,37 @@ datasets:
     status: planned
     phase: 2
 
+  - id: dejaview_landsat_true_colour
+    name: Post-monsoon Landsat true-colour composites (c. 1990, c. 2005, c. 2023)
+    provider: DejaView, derived from USGS Landsat Collection 2 Level-2 via Planetary Computer
+    url: https://planetarycomputer.microsoft.com/dataset/landsat-c2-l2
+    licence: Derived from public-domain Landsat data
+    licence_url: https://www.usgs.gov/faqs/are-there-any-restrictions-use-or-redistribution-landsat-data
+    attribution: "Landsat imagery courtesy of the U.S. Geological Survey"
+    observation: The same October-December scenes as the lake epochs; scene ids are in the run manifest.
+    epochs:
+      - { label: "c. 1990", year: 1990, method: derived, note: "Oct-Dec 1988-1992, Landsat 5" }
+      - { label: "c. 2005", year: 2005, method: derived, note: "Oct-Dec 2004-2006, Landsat 5" }
+      - { label: "c. 2023", year: 2023, method: derived, note: "Oct-Dec 2022-2024, Landsat 8/9" }
+    resolution_m: 30
+    coverage: City bbox
+    access_method: Built locally by `just timeline` from the scenes listed in the latest lake-epochs run.
+    processing_steps:
+      - Same scenes as the lake epochs, read onto the 30 m EPSG:32644 grid
+      - QA_PIXEL mask of fill, cloud, dilated cloud, cirrus and shadow
+      - Per-pixel median of red, green and blue surface reflectance over clear observations
+      - One fixed stretch (reflectance 0-0.3, gamma 1/1.4) for every epoch
+      - Reprojected to Web Mercator with bilinear resampling for display only, tiled to raster PMTiles
+    limitations:
+      - A display product; nothing is measured from these tiles.
+      - Medians of several years; no single date is shown.
+      - Landsat 5 TM and Landsat 8/9 OLI colours differ slightly at the same stretch.
+    method: derived
+    verified: true
+    verification_note: Derived in this repository from the verified landsat_c2_l2 entry.
+    status: planned
+    phase: 4
+
   - id: sentinel2_l2a
     name: Sentinel-2 Level-2A
     provider: ESA Copernicus, hosted by Microsoft Planetary Computer
@@ -252,7 +285,9 @@ datasets:
     coverage: Global
     access_method: AWS open data bucket or Planetary Computer collection esa-worldcover.
     processing_steps:
-      - Clip to bbox, nearest-neighbour reprojection
+      - Read tile N15E078 (map and input_quality assets) from Planetary Computer (`just rasters`)
+      - Clip to the bbox on the native EPSG:4326 grid; no reprojection
+      - Point inspection reads one native pixel; input_quality supplies Sentinel-2 observation counts and invalid share
     limitations:
       - Global accuracy about 75-77%.
       - 2020 and 2021 use different algorithms; their difference is not change.

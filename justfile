@@ -76,3 +76,13 @@ tiles-basemap:
 # JRC occurrence tiles. Needs `just setup-ingest` and `just tiles-basemap`; streams ~1 GB.
 lakes:
     uv run --project backend --group ingest python -u -m scripts.water.build_lakes
+
+# Point-inspection rasters: GHS-BUILT-S 1975-2030 (~200 MB of tiles) and ESA WorldCover
+# 2020/2021 windows, clipped in their native grids. Needs `just setup-ingest`.
+rasters:
+    uv run --project backend --group ingest python -u -m scripts.rasters.build_inspect
+
+# Time Machine raster PMTiles: Landsat true colour per lake epoch, GHSL and WorldCover.
+# Needs `just lakes` and `just rasters`.
+timeline *args:
+    uv run --project backend --group ingest python -u -m scripts.imagery.build_timeline {{args}}

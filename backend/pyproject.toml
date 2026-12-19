@@ -36,6 +36,7 @@ ingest = [
   "odc-stac>=0.3.10",
   "rioxarray>=0.18",
   "xarray>=2024.11",
+  "pmtiles>=3.4",
 ]
 network = [
   "networkx>=3.4",
