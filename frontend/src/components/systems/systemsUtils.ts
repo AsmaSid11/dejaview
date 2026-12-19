@@ -71,11 +71,12 @@ export function toolPrompt(tool: SystemsTool, points: number): string | null {
   return null;
 }
 
-/** Layers each tab turns on; the others it names are turned off so two rasters never stack. */
+/** Layers each tab turns on; the others it names are turned off so two rasters never stack
+ * and the bright road classes do not hide a raster. */
 export const TAB_LAYERS: Record<SystemsTab, Record<string, boolean>> = {
   mobility: { "road-hierarchy": true, "surface-temperature": false, population: false },
-  heat: { "surface-temperature": true, population: false },
-  density: { population: true, "surface-temperature": false },
+  heat: { "surface-temperature": true, population: false, "road-hierarchy": false },
+  density: { population: true, "surface-temperature": false, "road-hierarchy": false },
 };
 
 export type WardSort = "high" | "low" | "name";

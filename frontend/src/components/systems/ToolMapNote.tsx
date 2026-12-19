@@ -35,7 +35,7 @@ export function ToolMapNote({
           onClick={() => setSystems({ tool: "none", points: [] })}
           className="-my-0.5 shrink-0 rounded px-1.5 py-0.5 text-ink-3 hover:bg-white/5 hover:text-ink-1"
         >
-          Done <span className="text-ink-3/70">Esc</span>
+          Done <span className="hidden text-ink-3/70 sm:inline">Esc</span>
         </button>
       </div>
     </div>

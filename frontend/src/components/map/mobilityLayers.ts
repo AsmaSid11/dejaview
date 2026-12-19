@@ -3,7 +3,8 @@ import type { Feature, FeatureCollection, Geometry } from "geojson";
 
 const SOURCE = "mobility-result";
 const ANCHORS = ["pin-halo"];
-const CYAN = "#52D6E8";
+/** Neutral white so a result stands apart from the cyan road layers it is drawn over. */
+const RESULT = "#F4F8FB";
 
 export interface MobilitySpec {
   /** Clicked points, in tool order (origin first). */
@@ -20,7 +21,7 @@ const LAYERS: LayerSpecification[] = [
     source: SOURCE,
     filter: ["==", ["get", "kind"], "reach"],
     layout: { "fill-sort-key": ["-", 0, ["get", "minutes"]] },
-    paint: { "fill-color": CYAN, "fill-opacity": 0.16 },
+    paint: { "fill-color": RESULT, "fill-opacity": 0.12 },
   },
   {
     id: "mobility-reach-line",
@@ -28,9 +29,9 @@ const LAYERS: LayerSpecification[] = [
     source: SOURCE,
     filter: ["==", ["get", "kind"], "reach"],
     paint: {
-      "line-color": CYAN,
-      "line-opacity": 0.75,
-      "line-width": ["interpolate", ["linear"], ["zoom"], 10, 0.8, 15, 1.6],
+      "line-color": RESULT,
+      "line-opacity": 0.85,
+      "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1, 15, 2],
     },
   },
   {
@@ -41,7 +42,7 @@ const LAYERS: LayerSpecification[] = [
     layout: { "line-cap": "round", "line-join": "round" },
     paint: {
       "line-color": "#080E17",
-      "line-width": ["interpolate", ["linear"], ["zoom"], 10, 5, 16, 11],
+      "line-width": ["interpolate", ["linear"], ["zoom"], 10, 8, 16, 15],
     },
   },
   {
@@ -51,8 +52,8 @@ const LAYERS: LayerSpecification[] = [
     filter: ["==", ["get", "kind"], "route"],
     layout: { "line-cap": "round", "line-join": "round" },
     paint: {
-      "line-color": CYAN,
-      "line-width": ["interpolate", ["linear"], ["zoom"], 10, 2.5, 16, 6],
+      "line-color": RESULT,
+      "line-width": ["interpolate", ["linear"], ["zoom"], 10, 3, 16, 7],
     },
   },
   {
@@ -62,8 +63,8 @@ const LAYERS: LayerSpecification[] = [
     filter: ["==", ["get", "kind"], "point"],
     paint: {
       "circle-radius": 6,
-      "circle-color": ["match", ["get", "index"], 0, "#080E17", CYAN],
-      "circle-stroke-color": "#E8FBFF",
+      "circle-color": ["match", ["get", "index"], 0, "#080E17", RESULT],
+      "circle-stroke-color": RESULT,
       "circle-stroke-width": 2.5,
     },
   },
