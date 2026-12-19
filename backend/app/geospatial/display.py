@@ -26,6 +26,7 @@ AMBER = (231, 173, 101)
 VIOLET = (196, 181, 253)
 CYAN = (82, 214, 232)
 RED = (224, 122, 106)
+EMERALD = (105, 198, 154)
 
 WORLDCOVER_PALETTE: dict[int, tuple[int, int, int]] = {
     10: (0, 100, 0),
@@ -159,3 +160,35 @@ def built_difference(
         unchanged=int((valid & ~gained & ~lost).sum()),
         unobserved=int((~valid).sum()),
     )
+
+
+def class_change_rgba(
+    before: NDArray[np.integer],
+    after: NDArray[np.integer],
+    *,
+    water: int,
+    green: int,
+    no_class: int,
+    include_green: bool = True,
+) -> NDArray[np.uint8]:
+    """Water gained (cyan) and lost (red) first, then green gained (emerald) and lost
+    (amber). Unchanged and unobserved pixels stay clear."""
+    if before.shape != after.shape:
+        raise ValueError("Epochs must share one grid")
+    observed = (before != no_class) & (after != no_class)
+    changed = observed & (before != after)
+    layers = [
+        (changed & (after == water), CYAN),
+        (changed & (before == water), RED),
+    ]
+    if include_green:
+        layers += [
+            (changed & (after == green) & (before != water), EMERALD),
+            (changed & (before == green) & (after != water), AMBER),
+        ]
+    out = _rgba(before.shape)
+    for mask, colour in layers:
+        for band, c in enumerate(colour):
+            out[band][mask] = c
+        out[3][mask] = 220
+    return out
