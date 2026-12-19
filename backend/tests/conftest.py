@@ -10,7 +10,13 @@ from fastapi.testclient import TestClient
 from app.api.deps import get_features, get_registry
 from app.core.config import REPO_ROOT
 from app.main import create_app
-from app.services.features import AreaHit, FeatureLookup, FeaturesUnavailableError, WaterHit
+from app.services.features import (
+    AreaHit,
+    AreaShape,
+    FeatureLookup,
+    FeaturesUnavailableError,
+    WaterHit,
+)
 from app.services.registry import Registry
 
 
@@ -34,6 +40,9 @@ class NoFeatures:
     def nearby_water(
         self, city_id: str, lon: float, lat: float, radius_m: float, limit: int
     ) -> list[WaterHit]:
+        raise FeaturesUnavailableError("PostGIS is not reachable in tests.")
+
+    def areas(self, city_id: str, kind: str) -> list[AreaShape]:
         raise FeaturesUnavailableError("PostGIS is not reachable in tests.")
 
 

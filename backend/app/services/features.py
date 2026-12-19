@@ -6,8 +6,9 @@ nearby water and the ward are unavailable instead of guessing them.
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Any, Protocol
 
 from sqlalchemy import Connection, text
 from sqlalchemy.exc import SQLAlchemyError
@@ -38,12 +39,23 @@ class WaterHit:
     area_m2: float
 
 
+@dataclass(frozen=True)
+class AreaShape:
+    id: str
+    name: str | None
+    area_m2: float
+    geometry: dict[str, Any]
+    """GeoJSON geometry in EPSG:32644 metres."""
+
+
 class FeatureLookup(Protocol):
     def containing(self, city_id: str, lon: float, lat: float) -> list[AreaHit]: ...
 
     def nearby_water(
         self, city_id: str, lon: float, lat: float, radius_m: float, limit: int
     ) -> list[WaterHit]: ...
+
+    def areas(self, city_id: str, kind: str) -> list[AreaShape]: ...
 
 
 _POINT = "ST_Transform(ST_SetSRID(ST_MakePoint(:lon, :lat), 4326), 32644)"
@@ -64,6 +76,15 @@ _NEARBY_WATER = text(
     WHERE city_id = :city_id AND kind = 'water' AND ST_DWithin(geom, {_POINT}, :radius)
     ORDER BY distance_m, area_m2 DESC
     LIMIT :limit
+    """
+)
+
+_AREAS = text(
+    """
+    SELECT id, name, ST_Area(geom) AS area_m2, ST_AsGeoJSON(geom) AS geometry
+    FROM osm_areas
+    WHERE city_id = :city_id AND kind = :kind
+    ORDER BY id
     """
 )
 
@@ -98,5 +119,16 @@ class PostgisFeatures:
                 self._ready(conn, city_id)
                 rows = conn.execute(_NEARBY_WATER, params)
                 return [WaterHit(r.id, r.name, float(r.distance_m), float(r.area_m2)) for r in rows]
+        except SQLAlchemyError as exc:
+            raise FeaturesUnavailableError(f"PostGIS is not reachable. {DB_HINT}") from exc
+
+    def areas(self, city_id: str, kind: str) -> list[AreaShape]:
+        try:
+            with get_engine().connect() as conn:
+                self._ready(conn, city_id)
+                rows = conn.execute(_AREAS, {"city_id": city_id, "kind": kind})
+                return [
+                    AreaShape(r.id, r.name, float(r.area_m2), json.loads(r.geometry)) for r in rows
+                ]
         except SQLAlchemyError as exc:
             raise FeaturesUnavailableError(f"PostGIS is not reachable. {DB_HINT}") from exc

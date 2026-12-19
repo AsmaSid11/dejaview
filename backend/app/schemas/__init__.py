@@ -8,6 +8,14 @@ from app.schemas.api import (
     HealthResponse,
     LayerList,
 )
+from app.schemas.changes import (
+    AreaChange,
+    BuiltUpChange,
+    ChangeClass,
+    ChangeEpoch,
+    ChangeReport,
+    ClassChange,
+)
 from app.schemas.city import BBox, Camera, City
 from app.schemas.common import DateRange, ErrorBody, ErrorDetail, PageMeta
 from app.schemas.confidence import Confidence, ConfidenceFactors
@@ -85,14 +93,26 @@ EXPORTED_MODELS = (
     TimelineSeries,
     Timeline,
     TimelineDifference,
+    ChangeClass,
+    ChangeEpoch,
+    ClassChange,
+    BuiltUpChange,
+    AreaChange,
+    ChangeReport,
 )
 
 __all__ = [
     "EXPORTED_MODELS",
+    "AreaChange",
     "BBox",
+    "BuiltUpChange",
     "Camera",
+    "ChangeClass",
+    "ChangeEpoch",
+    "ChangeReport",
     "City",
     "CityList",
+    "ClassChange",
     "Confidence",
     "ConfidenceFactors",
     "DatasetEntry",

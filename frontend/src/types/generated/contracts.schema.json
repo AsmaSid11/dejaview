@@ -1,5 +1,128 @@
 {
   "$defs": {
+    "AreaChange": {
+      "additionalProperties": false,
+      "properties": {
+        "area_m2": {
+          "description": "Pixel-centre area of the zone on the 30 m grid",
+          "type": "number"
+        },
+        "bbox": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "[west, south, east, north] in degrees, for the map camera"
+        },
+        "built_up": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BuiltUpChange"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "classes": {
+          "items": {
+            "$ref": "#/$defs/ClassChange"
+          },
+          "type": "array"
+        },
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "city",
+            "ward"
+          ],
+          "type": "string"
+        },
+        "mean_ndvi_after": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "mean_ndvi_before": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "name": {
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "observed_fraction": {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        "reportable": {
+          "type": "boolean"
+        },
+        "transitions_m2": {
+          "anyOf": [
+            {
+              "items": {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "3x3 Landsat classes, rows earlier, columns later; like-for-like pairs only"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "kind",
+        "area_m2",
+        "observed_fraction",
+        "reportable"
+      ],
+      "title": "AreaChange",
+      "type": "object"
+    },
     "BBox": {
       "additionalProperties": false,
       "properties": {
@@ -31,6 +154,65 @@
         "north"
       ],
       "title": "BBox",
+      "type": "object"
+    },
+    "BuiltUpChange": {
+      "additionalProperties": false,
+      "description": "GHSL modelled built-up surface on the 100 m EPSG:32644 grid (sum-preserving).",
+      "properties": {
+        "from_m2": {
+          "type": "number"
+        },
+        "from_note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "from_year": {
+          "type": "integer"
+        },
+        "to_m2": {
+          "type": "number"
+        },
+        "to_note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "to_year": {
+          "type": "integer"
+        },
+        "transitions_m2": {
+          "description": "3x3 cell areas by built-up share: rows earlier, columns later",
+          "items": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "from_year",
+        "to_year",
+        "from_note",
+        "to_note",
+        "from_m2",
+        "to_m2",
+        "transitions_m2"
+      ],
+      "title": "BuiltUpChange",
       "type": "object"
     },
     "Camera": {
@@ -68,6 +250,232 @@
         "zoom"
       ],
       "title": "Camera",
+      "type": "object"
+    },
+    "ChangeClass": {
+      "additionalProperties": false,
+      "properties": {
+        "color": {
+          "type": "string"
+        },
+        "definition": {
+          "type": "string"
+        },
+        "id": {
+          "enum": [
+            "water",
+            "green",
+            "other",
+            "open",
+            "partly_built",
+            "mostly_built"
+          ],
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "color",
+        "definition"
+      ],
+      "title": "ChangeClass",
+      "type": "object"
+    },
+    "ChangeEpoch": {
+      "additionalProperties": false,
+      "properties": {
+        "date_range": {
+          "$ref": "#/$defs/DateRange"
+        },
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "median_day_of_year": {
+          "type": "integer"
+        },
+        "platforms": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "scene_count": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "date_range",
+        "platforms",
+        "scene_count",
+        "median_day_of_year"
+      ],
+      "title": "ChangeEpoch",
+      "type": "object"
+    },
+    "ChangeReport": {
+      "additionalProperties": false,
+      "properties": {
+        "areas": {
+          "items": {
+            "$ref": "#/$defs/AreaChange"
+          },
+          "type": "array"
+        },
+        "areas_unavailable_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "built_classes": {
+          "items": {
+            "$ref": "#/$defs/ChangeClass"
+          },
+          "type": "array"
+        },
+        "caveats": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "city": {
+          "$ref": "#/$defs/AreaChange"
+        },
+        "city_id": {
+          "type": "string"
+        },
+        "classes": {
+          "items": {
+            "$ref": "#/$defs/ChangeClass"
+          },
+          "type": "array"
+        },
+        "compared_classes": {
+          "description": "Landsat classes whose change is reported for this pair",
+          "items": {
+            "enum": [
+              "water",
+              "green",
+              "other",
+              "open",
+              "partly_built",
+              "mostly_built"
+            ],
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "comparison_note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Why vegetation is not compared for this pair"
+        },
+        "confidence": {
+          "$ref": "#/$defs/Confidence"
+        },
+        "epochs": {
+          "description": "All epochs that can be paired",
+          "items": {
+            "$ref": "#/$defs/ChangeEpoch"
+          },
+          "type": "array"
+        },
+        "from_epoch": {
+          "$ref": "#/$defs/ChangeEpoch"
+        },
+        "green_ndvi_threshold": {
+          "type": "number"
+        },
+        "method": {
+          "enum": [
+            "observed",
+            "derived",
+            "simulated"
+          ],
+          "type": "string"
+        },
+        "overlay_coordinates": {
+          "items": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "overlay_legend": {
+          "items": {
+            "$ref": "#/$defs/LegendItem"
+          },
+          "type": "array"
+        },
+        "overlay_url": {
+          "type": "string"
+        },
+        "pixel_size_m": {
+          "type": "number"
+        },
+        "provenance": {
+          "items": {
+            "$ref": "#/$defs/Provenance"
+          },
+          "type": "array"
+        },
+        "same_instrument": {
+          "type": "boolean"
+        },
+        "same_season": {
+          "type": "boolean"
+        },
+        "to_epoch": {
+          "$ref": "#/$defs/ChangeEpoch"
+        }
+      },
+      "required": [
+        "city_id",
+        "from_epoch",
+        "to_epoch",
+        "epochs",
+        "same_instrument",
+        "same_season",
+        "method",
+        "pixel_size_m",
+        "green_ndvi_threshold",
+        "classes",
+        "built_classes",
+        "compared_classes",
+        "city",
+        "areas",
+        "overlay_url",
+        "overlay_coordinates",
+        "overlay_legend",
+        "caveats",
+        "confidence",
+        "provenance"
+      ],
+      "title": "ChangeReport",
       "type": "object"
     },
     "City": {
@@ -152,6 +560,45 @@
         "page"
       ],
       "title": "CityList",
+      "type": "object"
+    },
+    "ClassChange": {
+      "additionalProperties": false,
+      "properties": {
+        "after_m2": {
+          "type": "number"
+        },
+        "before_m2": {
+          "type": "number"
+        },
+        "class_id": {
+          "enum": [
+            "water",
+            "green",
+            "other",
+            "open",
+            "partly_built",
+            "mostly_built"
+          ],
+          "type": "string"
+        },
+        "gained_m2": {
+          "description": "Became this class",
+          "type": "number"
+        },
+        "lost_m2": {
+          "description": "Stopped being this class",
+          "type": "number"
+        }
+      },
+      "required": [
+        "class_id",
+        "before_m2",
+        "after_m2",
+        "gained_m2",
+        "lost_m2"
+      ],
+      "title": "ClassChange",
       "type": "object"
     },
     "Confidence": {
@@ -2208,17 +2655,35 @@
   "additionalProperties": false,
   "description": "Generated from backend/app/schemas. Do not edit by hand.",
   "properties": {
+    "AreaChange": {
+      "$ref": "#/$defs/AreaChange"
+    },
     "BBox": {
       "$ref": "#/$defs/BBox"
     },
+    "BuiltUpChange": {
+      "$ref": "#/$defs/BuiltUpChange"
+    },
     "Camera": {
       "$ref": "#/$defs/Camera"
+    },
+    "ChangeClass": {
+      "$ref": "#/$defs/ChangeClass"
+    },
+    "ChangeEpoch": {
+      "$ref": "#/$defs/ChangeEpoch"
+    },
+    "ChangeReport": {
+      "$ref": "#/$defs/ChangeReport"
     },
     "City": {
       "$ref": "#/$defs/City"
     },
     "CityList": {
       "$ref": "#/$defs/CityList"
+    },
+    "ClassChange": {
+      "$ref": "#/$defs/ClassChange"
     },
     "Confidence": {
       "$ref": "#/$defs/Confidence"

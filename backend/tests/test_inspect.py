@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from rasterio.transform import from_origin
 
 from app.geospatial.projection import HYDERABAD_UTM, WGS84, transform_point
-from app.services.features import AreaHit, FeatureLookup, WaterHit
+from app.services.features import AreaHit, AreaShape, FeatureLookup, WaterHit
 from app.services.inspect import raster_paths
 
 LON, LAT = 78.40, 17.40
@@ -137,6 +137,9 @@ class FakeFeatures:
         self, city_id: str, lon: float, lat: float, radius_m: float, limit: int
     ) -> list[WaterHit]:
         return [WaterHit("w1", "Test Cheruvu", 0.0, 3_600_000.0), WaterHit("w2", None, 420.5, 5e4)]
+
+    def areas(self, city_id: str, kind: str) -> list[AreaShape]:
+        return []
 
 
 def inspect(client: TestClient, lon: float = LON, lat: float = LAT) -> dict:

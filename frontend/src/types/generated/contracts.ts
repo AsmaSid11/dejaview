@@ -4,10 +4,16 @@
  * Generated from backend/app/schemas. Do not edit by hand.
  */
 export interface DejaViewContracts {
+  AreaChange?: AreaChange;
   BBox?: BBox;
+  BuiltUpChange?: BuiltUpChange;
   Camera?: Camera;
+  ChangeClass?: ChangeClass;
+  ChangeEpoch?: ChangeEpoch;
+  ChangeReport?: ChangeReport;
   City?: City;
   CityList?: CityList;
+  ClassChange?: ClassChange;
   Confidence?: Confidence;
   ConfidenceFactors?: ConfidenceFactors;
   DatasetEntry?: DatasetEntry;
@@ -50,6 +56,69 @@ export interface DejaViewContracts {
 }
 /**
  * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "AreaChange".
+ */
+export interface AreaChange {
+  /**
+   * Pixel-centre area of the zone on the 30 m grid
+   */
+  area_m2: number;
+  /**
+   * [west, south, east, north] in degrees, for the map camera
+   */
+  bbox?: number[] | null;
+  built_up?: BuiltUpChange | null;
+  classes?: ClassChange[];
+  id: string;
+  kind: "city" | "ward";
+  mean_ndvi_after?: number | null;
+  mean_ndvi_before?: number | null;
+  name: string;
+  note?: string | null;
+  observed_fraction: number;
+  reportable: boolean;
+  /**
+   * 3x3 Landsat classes, rows earlier, columns later; like-for-like pairs only
+   */
+  transitions_m2?: number[][] | null;
+}
+/**
+ * GHSL modelled built-up surface on the 100 m EPSG:32644 grid (sum-preserving).
+ *
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "BuiltUpChange".
+ */
+export interface BuiltUpChange {
+  from_m2: number;
+  from_note: string | null;
+  from_year: number;
+  to_m2: number;
+  to_note: string | null;
+  to_year: number;
+  /**
+   * 3x3 cell areas by built-up share: rows earlier, columns later
+   */
+  transitions_m2: number[][];
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "ClassChange".
+ */
+export interface ClassChange {
+  after_m2: number;
+  before_m2: number;
+  class_id: "water" | "green" | "other" | "open" | "partly_built" | "mostly_built";
+  /**
+   * Became this class
+   */
+  gained_m2: number;
+  /**
+   * Stopped being this class
+   */
+  lost_m2: number;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
  * via the `definition` "BBox".
  */
 export interface BBox {
@@ -68,6 +137,137 @@ export interface Camera {
   lon: number;
   pitch?: number;
   zoom: number;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "ChangeClass".
+ */
+export interface ChangeClass {
+  color: string;
+  definition: string;
+  id: "water" | "green" | "other" | "open" | "partly_built" | "mostly_built";
+  label: string;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "ChangeEpoch".
+ */
+export interface ChangeEpoch {
+  date_range: DateRange;
+  id: string;
+  label: string;
+  median_day_of_year: number;
+  platforms: string[];
+  scene_count: number;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "DateRange".
+ */
+export interface DateRange {
+  end: string;
+  start: string;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "ChangeReport".
+ */
+export interface ChangeReport {
+  areas: AreaChange[];
+  areas_unavailable_reason?: string | null;
+  built_classes: ChangeClass[];
+  caveats: string[];
+  city: AreaChange;
+  city_id: string;
+  classes: ChangeClass[];
+  /**
+   * Landsat classes whose change is reported for this pair
+   */
+  compared_classes: ("water" | "green" | "other" | "open" | "partly_built" | "mostly_built")[];
+  /**
+   * Why vegetation is not compared for this pair
+   */
+  comparison_note?: string | null;
+  confidence: Confidence;
+  /**
+   * All epochs that can be paired
+   */
+  epochs: ChangeEpoch[];
+  from_epoch: ChangeEpoch;
+  green_ndvi_threshold: number;
+  method: "observed" | "derived" | "simulated";
+  overlay_coordinates: number[][];
+  overlay_legend: LegendItem[];
+  overlay_url: string;
+  pixel_size_m: number;
+  provenance: Provenance[];
+  same_instrument: boolean;
+  same_season: boolean;
+  to_epoch: ChangeEpoch;
+}
+/**
+ * Confidence in one finding. Never a score for a whole location.
+ *
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "Confidence".
+ */
+export interface Confidence {
+  /**
+   * Null when the finding is unavailable and was not scored
+   */
+  factors?: ConfidenceFactors | null;
+  level: "high" | "medium" | "low" | "unavailable";
+  reason: string;
+}
+/**
+ * Each factor is scored 0, 1 or 2. See docs/METHODOLOGY.md for the rubric.
+ *
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "ConfidenceFactors".
+ */
+export interface ConfidenceFactors {
+  observation_count: number;
+  observation_quality: number;
+  source_agreement: number;
+  source_quality: number;
+  spatial_resolution: number;
+  temporal_coverage: number;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "LegendItem".
+ */
+export interface LegendItem {
+  color: string;
+  label: string;
+  shape: "fill" | "line" | "dashed-line" | "dotted-line" | "point" | "label";
+}
+/**
+ * Where a value came from. Attached to every response that carries data.
+ *
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "Provenance".
+ */
+export interface Provenance {
+  /**
+   * Exact credit line required by the licence
+   */
+  attribution: string;
+  dataset_name: string;
+  date_range?: DateRange | null;
+  licence: string;
+  limitations?: string[];
+  method: "observed" | "derived" | "simulated";
+  observation_date?: string | null;
+  processing: string;
+  prototype?: boolean;
+  provider: string;
+  resolution_m?: number | null;
+  /**
+   * Dataset id from data/manifest.yaml
+   */
+  source_id: string;
+  url: string;
 }
 /**
  * This interface was referenced by `DejaViewContracts`'s JSON-Schema
@@ -111,34 +311,6 @@ export interface PageMeta {
   limit: number;
   offset: number;
   total: number;
-}
-/**
- * Confidence in one finding. Never a score for a whole location.
- *
- * This interface was referenced by `DejaViewContracts`'s JSON-Schema
- * via the `definition` "Confidence".
- */
-export interface Confidence {
-  /**
-   * Null when the finding is unavailable and was not scored
-   */
-  factors?: ConfidenceFactors | null;
-  level: "high" | "medium" | "low" | "unavailable";
-  reason: string;
-}
-/**
- * Each factor is scored 0, 1 or 2. See docs/METHODOLOGY.md for the rubric.
- *
- * This interface was referenced by `DejaViewContracts`'s JSON-Schema
- * via the `definition` "ConfidenceFactors".
- */
-export interface ConfidenceFactors {
-  observation_count: number;
-  observation_quality: number;
-  source_agreement: number;
-  source_quality: number;
-  spatial_resolution: number;
-  temporal_coverage: number;
 }
 /**
  * This interface was referenced by `DejaViewContracts`'s JSON-Schema
@@ -204,14 +376,6 @@ export interface DatasetManifest {
 }
 /**
  * This interface was referenced by `DejaViewContracts`'s JSON-Schema
- * via the `definition` "DateRange".
- */
-export interface DateRange {
-  end: string;
-  start: string;
-}
-/**
- * This interface was referenced by `DejaViewContracts`'s JSON-Schema
  * via the `definition` "ErrorBody".
  */
 export interface ErrorBody {
@@ -252,33 +416,6 @@ export interface GazetteerEntry {
   lon: number;
   name: string;
   osm_id: string;
-}
-/**
- * Where a value came from. Attached to every response that carries data.
- *
- * This interface was referenced by `DejaViewContracts`'s JSON-Schema
- * via the `definition` "Provenance".
- */
-export interface Provenance {
-  /**
-   * Exact credit line required by the licence
-   */
-  attribution: string;
-  dataset_name: string;
-  date_range?: DateRange | null;
-  licence: string;
-  limitations?: string[];
-  method: "observed" | "derived" | "simulated";
-  observation_date?: string | null;
-  processing: string;
-  prototype?: boolean;
-  provider: string;
-  resolution_m?: number | null;
-  /**
-   * Dataset id from data/manifest.yaml
-   */
-  source_id: string;
-  url: string;
 }
 /**
  * This interface was referenced by `DejaViewContracts`'s JSON-Schema
@@ -526,15 +663,6 @@ export interface Layer {
   source: LayerSource | null;
   style_layers: string[];
   unavailable_reason: string | null;
-}
-/**
- * This interface was referenced by `DejaViewContracts`'s JSON-Schema
- * via the `definition` "LegendItem".
- */
-export interface LegendItem {
-  color: string;
-  label: string;
-  shape: "fill" | "line" | "dashed-line" | "dotted-line" | "point" | "label";
 }
 /**
  * This interface was referenced by `DejaViewContracts`'s JSON-Schema
