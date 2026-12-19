@@ -22,9 +22,8 @@ from scipy.sparse import csr_array
 from scipy.sparse.csgraph import dijkstra
 from scipy.spatial import KDTree
 from shapely.geometry import LineString, mapping
-from shapely.ops import substring
 
-from app.geospatial.network import CLASS_ORDER, SPEED_KPH, reach_polygons
+from app.geospatial.network import CLASS_ORDER, SPEED_KPH, line_samples, reach_polygons
 from app.geospatial.projection import WGS84, get_transformer, transform_geometry
 from app.schemas.city import City
 from app.schemas.mobility import (
@@ -112,6 +111,11 @@ class RoadNetwork:
     names: NDArray[np.str_]
     geom_offsets: NDArray[np.int64]
     geom_xy: NDArray[np.float32]
+    sample_offsets: NDArray[np.int64]
+    """Points every half reach cell along each edge, computed once: edge i owns
+    ``sample_xy[sample_offsets[i]:sample_offsets[i + 1]]``."""
+    sample_xy: NDArray[np.float32]
+    sample_fraction: NDArray[np.float32]
 
     def line(self, edge: int) -> NDArray[np.float64]:
         a, b = self.geom_offsets[edge], self.geom_offsets[edge + 1]
@@ -140,6 +144,13 @@ def load_network(path: Path) -> RoadNetwork:
     graph = csr_array((weights, v[keep].astype(np.int32), indptr), shape=(n, n))
     xy = np.column_stack([arrays["node_x"], arrays["node_y"]])
     main_nodes = np.flatnonzero(main)
+    offsets = arrays["geom_offsets"]
+    samples, sample_edge, fraction = line_samples(
+        arrays["geom_xy"],
+        np.repeat(np.arange(len(offsets) - 1), np.diff(offsets)),
+        REACH_CELL_M / 2,
+    )
+    per_edge = np.bincount(sample_edge, minlength=len(offsets) - 1)
     return RoadNetwork(
         graph=graph,
         graph_edge=keep,
@@ -150,8 +161,11 @@ def load_network(path: Path) -> RoadNetwork:
         edge_time_s=times,
         edge_name=arrays["edge_name"],
         names=arrays["names"],
-        geom_offsets=arrays["geom_offsets"],
+        geom_offsets=offsets,
         geom_xy=arrays["geom_xy"],
+        sample_offsets=np.concatenate([[0], np.cumsum(per_edge)]),
+        sample_xy=samples.astype(np.float32),
+        sample_fraction=fraction.astype(np.float32),
     )
 
 
@@ -282,46 +296,21 @@ def _ranges(
     return shift + np.arange(int(counts.sum())), counts
 
 
-def _reach_segments(
+def _reach_samples(
     net: RoadNetwork, dist: NDArray[np.float64], limits: Sequence[float]
-) -> tuple[NDArray[np.float64], NDArray[np.int64], NDArray[np.int64]]:
-    """Reached road pieces as flat vertices, line index per vertex and band per line.
-
-    An edge that stays inside one band is taken whole; an edge that crosses a limit is cut
-    at it, each piece in the band it falls in.
-    """
+) -> tuple[NDArray[np.float32], NDArray[np.int64]]:
+    """Points every half cell along roads leaving reached junctions, with the first band
+    each is reached in. Time along an edge is interpolated by distance, so an edge that
+    crosses a limit is split at it; points past the last limit are dropped."""
     reached = np.flatnonzero(np.isfinite(dist))
     entry, counts = _ranges(net.graph.indptr, reached)
+    sample, per_entry = _ranges(net.sample_offsets, net.graph_edge[entry])
     start_s = np.repeat(dist[reached], counts)
-    edge_s = net.graph.data[entry]
-    edge = net.graph_edge[entry]
-    lim = np.asarray(limits, dtype=np.float64)
-    first = np.searchsorted(lim, start_s, side="left")
-    whole = first == np.searchsorted(lim, start_s + edge_s, side="left")
-
-    vertex, n_vertices = _ranges(net.geom_offsets, edge[whole])
-    xy = [net.geom_xy[vertex].astype(np.float64)]
-    path = [np.repeat(np.arange(len(n_vertices)), n_vertices)]
-    band = [first[whole]]
-    next_path = len(n_vertices)
-    for e, tu, w in zip(edge[~whole], start_s[~whole], edge_s[~whole], strict=True):
-        line = LineString(net.line(int(e)))
-        start = 0.0
-        for b, limit in enumerate(lim):
-            end = min(1.0, (limit - tu) / w)
-            if end <= start:
-                continue
-            piece = substring(line, start, end, normalized=True)
-            if isinstance(piece, LineString) and piece.length > 0:
-                coords = np.asarray(piece.coords, dtype=np.float64)
-                xy.append(coords)
-                path.append(np.full(len(coords), next_path))
-                band.append(np.array([b]))
-                next_path += 1
-            start = end
-            if start >= 1.0:
-                break
-    return np.concatenate(xy), np.concatenate(path), np.concatenate(band)
+    owner = np.repeat(np.arange(len(entry)), per_entry)
+    seconds = start_s[owner] + net.graph.data[entry][owner] * net.sample_fraction[sample]
+    keep = seconds <= limits[-1]
+    band = np.searchsorted(np.asarray(limits, dtype=np.float64), seconds[keep], side="left")
+    return net.sample_xy[sample[keep]], band.astype(np.int64)
 
 
 def reach(
@@ -339,7 +328,7 @@ def reach(
     limits = [m * 60.0 for m in bands]
     dist = np.asarray(dijkstra(net.graph, indices=node, limit=limits[-1]), dtype=np.float64)
     polygons = reach_polygons(
-        *_reach_segments(net, dist, limits),
+        *_reach_samples(net, dist, limits),
         len(bands),
         cell_m=REACH_CELL_M,
         buffer_cells=REACH_BUFFER_CELLS,

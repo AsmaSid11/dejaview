@@ -115,45 +115,54 @@ def road_length_m(edges: Iterable[tuple[Hashable, Hashable, float]]) -> float:
 
 def line_samples(
     xy: NDArray[np.floating], path: NDArray[np.integer], spacing: float
-) -> tuple[NDArray[np.float64], NDArray[np.int64]]:
+) -> tuple[NDArray[np.float64], NDArray[np.int64], NDArray[np.float64]]:
     """Points along polylines no further apart than ``spacing``, vertices included.
 
     ``xy`` holds the vertices of every line in order and ``path`` the line each vertex
-    belongs to. Returns the points and the line of each point.
+    belongs to. Returns the points, the line of each point and how far along its line
+    the point lies, as a fraction of the line's length (0 for a zero-length line).
     """
     xy = np.asarray(xy, dtype=np.float64)
     path = np.asarray(path, dtype=np.int64)
     if len(xy) < 2:
-        return np.empty((0, 2)), np.empty(0, dtype=np.int64)
+        return np.empty((0, 2)), np.empty(0, dtype=np.int64), np.empty(0)
     same = path[:-1] == path[1:]
     a, b, line = xy[:-1][same], xy[1:][same], path[:-1][same]
-    steps = np.maximum(1, np.ceil(np.hypot(*(b - a).T) / spacing).astype(np.int64))
+    length = np.hypot(*(b - a).T)
+    ends = np.cumsum(length)
+    starts = ends - length
+    lines, first_seg = np.unique(line, return_index=True)
+    along_start = starts - starts[first_seg][np.searchsorted(lines, line)]
+    line_length = np.bincount(line, weights=length)
+
+    steps = np.maximum(1, np.ceil(length / spacing).astype(np.int64))
     seg = np.repeat(np.arange(len(a)), steps + 1)
     first = np.repeat(np.cumsum(steps + 1) - (steps + 1), steps + 1)
     t = (np.arange(len(seg)) - first) / steps[seg]
-    return a[seg] + (b - a)[seg] * t[:, None], line[seg]
+    total = line_length[line[seg]]
+    along = along_start[seg] + t * length[seg]
+    fraction = np.divide(along, total, out=np.zeros_like(along), where=total > 0)
+    return a[seg] + (b - a)[seg] * t[:, None], line[seg], fraction
 
 
 def reach_polygons(
-    xy: NDArray[np.floating],
-    path: NDArray[np.integer],
-    path_band: NDArray[np.integer],
+    points: NDArray[np.floating],
+    band: NDArray[np.integer],
     n_bands: int,
     cell_m: float = 50.0,
     buffer_cells: int = 2,
 ) -> list[Polygon | MultiPolygon | None]:
-    """Area within ``buffer_cells * cell_m`` of reached roads, cumulative per time band.
+    """Area within ``buffer_cells * cell_m`` of reached road points, cumulative per band.
 
-    The roads are polylines given as flat vertices ``xy`` with the line index ``path`` of
-    each vertex; ``path_band[i]`` is the time band of line ``i``, and band k includes every
-    line of bands 0..k. Lines are sampled at half a cell, binned to a ``cell_m`` grid,
-    dilated, then traced back to polygons, so lakes and fields far from any reached road
-    stay outside.
+    ``points`` are projected samples along reached roads, no more than half a cell apart,
+    and ``band`` the time band of each; band k includes every point of bands 0..k. Points
+    are binned to a ``cell_m`` grid, dilated, then traced back to polygons, so lakes and
+    fields far from any reached road stay outside.
     """
-    points, line = line_samples(xy, path, cell_m / 2)
+    points = np.asarray(points, dtype=np.float64)
+    band = np.asarray(band, dtype=np.int64)
     if len(points) == 0:
         return [None] * n_bands
-    band = np.asarray(path_band, dtype=np.int64)[line]
     pad = (buffer_cells + 2) * cell_m
     west, south = points.min(axis=0) - pad
     east, north = points.max(axis=0) + pad
