@@ -19,7 +19,7 @@ def data_dir(tmp_path: Path) -> Path:
     """A copy of the tracked registries with no tiles, like a fresh clone."""
     target = tmp_path / "data"
     target.mkdir()
-    for name in ("cities.yaml", "manifest.yaml", "layers.yaml"):
+    for name in ("cities.yaml", "manifest.yaml", "layers.yaml", "timeline.yaml"):
         shutil.copy(REPO_ROOT / "data" / name, target / name)
     (target / "runs").mkdir()
     return target

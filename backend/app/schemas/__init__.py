@@ -31,6 +31,14 @@ from app.schemas.lakes import (
 from app.schemas.layer import Layer, LayerConfig, LayerSource, LegendItem
 from app.schemas.manifest import DatasetEntry, DatasetManifest, Epoch
 from app.schemas.provenance import Provenance
+from app.schemas.timeline import (
+    Timeline,
+    TimelineDifference,
+    TimelineEpoch,
+    TimelineEpochConfig,
+    TimelineSeries,
+    TimelineSeriesConfig,
+)
 from app.schemas.water import WaterBoundary
 
 EXPORTED_MODELS = (
@@ -71,6 +79,12 @@ EXPORTED_MODELS = (
     UnavailableBoundary,
     LakeAutopsy,
     LakeList,
+    TimelineEpochConfig,
+    TimelineSeriesConfig,
+    TimelineEpoch,
+    TimelineSeries,
+    Timeline,
+    TimelineDifference,
 )
 
 __all__ = [
@@ -110,6 +124,12 @@ __all__ = [
     "ObservedChange",
     "PageMeta",
     "Provenance",
+    "Timeline",
+    "TimelineDifference",
+    "TimelineEpoch",
+    "TimelineEpochConfig",
+    "TimelineSeries",
+    "TimelineSeriesConfig",
     "UnavailableBoundary",
     "WaterBoundary",
 ]

@@ -1683,6 +1683,437 @@
       "title": "Provenance",
       "type": "object"
     },
+    "Timeline": {
+      "additionalProperties": false,
+      "properties": {
+        "city_id": {
+          "type": "string"
+        },
+        "series": {
+          "items": {
+            "$ref": "#/$defs/TimelineSeries"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "city_id",
+        "series"
+      ],
+      "title": "Timeline",
+      "type": "object"
+    },
+    "TimelineDifference": {
+      "additionalProperties": false,
+      "description": "A display overlay between two epochs of one series. Counts are of source pixels.",
+      "properties": {
+        "caveats": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "coordinates": {
+          "description": "Image corners as [lon, lat]: top-left, top-right, bottom-right, bottom-left",
+          "items": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "from_epoch": {
+          "type": "string"
+        },
+        "gained_m2": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Only where pixels are equal-area in EPSG:32644"
+        },
+        "gained_pixels": {
+          "type": "integer"
+        },
+        "image_url": {
+          "type": "string"
+        },
+        "legend": {
+          "items": {
+            "$ref": "#/$defs/LegendItem"
+          },
+          "type": "array"
+        },
+        "lost_m2": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "lost_pixels": {
+          "type": "integer"
+        },
+        "method": {
+          "enum": [
+            "observed",
+            "derived",
+            "simulated"
+          ],
+          "type": "string"
+        },
+        "pixel_size_m": {
+          "type": "number"
+        },
+        "provenance": {
+          "items": {
+            "$ref": "#/$defs/Provenance"
+          },
+          "type": "array"
+        },
+        "series_id": {
+          "type": "string"
+        },
+        "to_epoch": {
+          "type": "string"
+        },
+        "unchanged_pixels": {
+          "type": "integer"
+        },
+        "unobserved_pixels": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "series_id",
+        "from_epoch",
+        "to_epoch",
+        "method",
+        "image_url",
+        "coordinates",
+        "legend",
+        "pixel_size_m",
+        "gained_pixels",
+        "lost_pixels",
+        "unchanged_pixels",
+        "unobserved_pixels",
+        "gained_m2",
+        "lost_m2",
+        "caveats",
+        "provenance"
+      ],
+      "title": "TimelineDifference",
+      "type": "object"
+    },
+    "TimelineEpoch": {
+      "additionalProperties": false,
+      "properties": {
+        "available": {
+          "type": "boolean"
+        },
+        "date_range": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DateRange"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "method": {
+          "enum": [
+            "observed",
+            "derived",
+            "simulated"
+          ],
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "tile_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Raster PMTiles path, served at /tiles"
+        },
+        "year": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "year",
+        "method",
+        "available",
+        "tile_url"
+      ],
+      "title": "TimelineEpoch",
+      "type": "object"
+    },
+    "TimelineEpochConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "band": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Band of the source COG, when stacked"
+        },
+        "id": {
+          "pattern": "^[a-z0-9-]+$",
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "path": {
+          "description": "Raster PMTiles under data/, served at /tiles",
+          "type": "string"
+        },
+        "year": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "year",
+        "path"
+      ],
+      "title": "TimelineEpochConfig",
+      "type": "object"
+    },
+    "TimelineSeries": {
+      "additionalProperties": false,
+      "properties": {
+        "available": {
+          "type": "boolean"
+        },
+        "comparison": {
+          "enum": [
+            "difference",
+            "side_by_side",
+            "none"
+          ],
+          "type": "string"
+        },
+        "comparison_note": {
+          "description": "Why two epochs may or may not be compared",
+          "type": "string"
+        },
+        "dataset_id": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "difference": {
+          "anyOf": [
+            {
+              "enum": [
+                "water",
+                "built_up"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "epochs": {
+          "items": {
+            "$ref": "#/$defs/TimelineEpoch"
+          },
+          "type": "array"
+        },
+        "id": {
+          "type": "string"
+        },
+        "identity": {
+          "enum": [
+            "current",
+            "historical",
+            "environmental",
+            "simulated",
+            "neutral"
+          ],
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "legend": {
+          "items": {
+            "$ref": "#/$defs/LegendItem"
+          },
+          "type": "array"
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance"
+        },
+        "resolution_m": {
+          "type": "number"
+        },
+        "unavailable_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "dataset_id",
+        "label",
+        "description",
+        "identity",
+        "resolution_m",
+        "comparison",
+        "comparison_note",
+        "difference",
+        "legend",
+        "available",
+        "unavailable_reason",
+        "epochs",
+        "provenance"
+      ],
+      "title": "TimelineSeries",
+      "type": "object"
+    },
+    "TimelineSeriesConfig": {
+      "additionalProperties": false,
+      "description": "One entry of data/timeline.yaml, as authored.",
+      "properties": {
+        "build_recipe": {
+          "default": "timeline",
+          "type": "string"
+        },
+        "city_id": {
+          "type": "string"
+        },
+        "comparison": {
+          "enum": [
+            "difference",
+            "side_by_side",
+            "none"
+          ],
+          "type": "string"
+        },
+        "comparison_note": {
+          "type": "string"
+        },
+        "dataset_id": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "difference": {
+          "anyOf": [
+            {
+              "enum": [
+                "water",
+                "built_up"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "epochs": {
+          "items": {
+            "$ref": "#/$defs/TimelineEpochConfig"
+          },
+          "type": "array"
+        },
+        "id": {
+          "pattern": "^[a-z0-9-]+$",
+          "type": "string"
+        },
+        "identity": {
+          "enum": [
+            "current",
+            "historical",
+            "environmental",
+            "simulated",
+            "neutral"
+          ],
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "legend": {
+          "items": {
+            "$ref": "#/$defs/LegendItem"
+          },
+          "type": "array"
+        },
+        "resolution_m": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "city_id",
+        "label",
+        "description",
+        "dataset_id",
+        "identity",
+        "resolution_m",
+        "comparison",
+        "comparison_note",
+        "legend",
+        "epochs"
+      ],
+      "title": "TimelineSeriesConfig",
+      "type": "object"
+    },
     "UnavailableBoundary": {
       "additionalProperties": false,
       "properties": {
@@ -1881,6 +2312,24 @@
     },
     "Provenance": {
       "$ref": "#/$defs/Provenance"
+    },
+    "Timeline": {
+      "$ref": "#/$defs/Timeline"
+    },
+    "TimelineDifference": {
+      "$ref": "#/$defs/TimelineDifference"
+    },
+    "TimelineEpoch": {
+      "$ref": "#/$defs/TimelineEpoch"
+    },
+    "TimelineEpochConfig": {
+      "$ref": "#/$defs/TimelineEpochConfig"
+    },
+    "TimelineSeries": {
+      "$ref": "#/$defs/TimelineSeries"
+    },
+    "TimelineSeriesConfig": {
+      "$ref": "#/$defs/TimelineSeriesConfig"
     },
     "UnavailableBoundary": {
       "$ref": "#/$defs/UnavailableBoundary"

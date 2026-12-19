@@ -39,6 +39,12 @@ export interface DejaViewContracts {
   ObservedChange?: ObservedChange;
   PageMeta?: PageMeta;
   Provenance?: Provenance;
+  Timeline?: Timeline;
+  TimelineDifference?: TimelineDifference;
+  TimelineEpoch?: TimelineEpoch;
+  TimelineEpochConfig?: TimelineEpochConfig;
+  TimelineSeries?: TimelineSeries;
+  TimelineSeriesConfig?: TimelineSeriesConfig;
   UnavailableBoundary?: UnavailableBoundary;
   WaterBoundary?: WaterBoundary;
 }
@@ -584,6 +590,122 @@ export interface LayerConfig {
 export interface LayerList {
   city_id: string;
   items: Layer[];
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "Timeline".
+ */
+export interface Timeline {
+  city_id: string;
+  series: TimelineSeries[];
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "TimelineSeries".
+ */
+export interface TimelineSeries {
+  available: boolean;
+  comparison: "difference" | "side_by_side" | "none";
+  /**
+   * Why two epochs may or may not be compared
+   */
+  comparison_note: string;
+  dataset_id: string;
+  description: string;
+  difference: ("water" | "built_up") | null;
+  epochs: TimelineEpoch[];
+  id: string;
+  identity: "current" | "historical" | "environmental" | "simulated" | "neutral";
+  label: string;
+  legend: LegendItem[];
+  provenance: Provenance;
+  resolution_m: number;
+  unavailable_reason: string | null;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "TimelineEpoch".
+ */
+export interface TimelineEpoch {
+  available: boolean;
+  date_range?: DateRange | null;
+  id: string;
+  label: string;
+  method: "observed" | "derived" | "simulated";
+  note?: string | null;
+  /**
+   * Raster PMTiles path, served at /tiles
+   */
+  tile_url: string | null;
+  year: number;
+}
+/**
+ * A display overlay between two epochs of one series. Counts are of source pixels.
+ *
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "TimelineDifference".
+ */
+export interface TimelineDifference {
+  caveats: string[];
+  /**
+   * Image corners as [lon, lat]: top-left, top-right, bottom-right, bottom-left
+   */
+  coordinates: number[][];
+  from_epoch: string;
+  /**
+   * Only where pixels are equal-area in EPSG:32644
+   */
+  gained_m2: number | null;
+  gained_pixels: number;
+  image_url: string;
+  legend: LegendItem[];
+  lost_m2: number | null;
+  lost_pixels: number;
+  method: "observed" | "derived" | "simulated";
+  pixel_size_m: number;
+  provenance: Provenance[];
+  series_id: string;
+  to_epoch: string;
+  unchanged_pixels: number;
+  unobserved_pixels: number;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "TimelineEpochConfig".
+ */
+export interface TimelineEpochConfig {
+  /**
+   * Band of the source COG, when stacked
+   */
+  band?: number | null;
+  id: string;
+  label: string;
+  /**
+   * Raster PMTiles under data/, served at /tiles
+   */
+  path: string;
+  year: number;
+}
+/**
+ * One entry of data/timeline.yaml, as authored.
+ *
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "TimelineSeriesConfig".
+ */
+export interface TimelineSeriesConfig {
+  build_recipe?: string;
+  city_id: string;
+  comparison: "difference" | "side_by_side" | "none";
+  comparison_note: string;
+  dataset_id: string;
+  description: string;
+  difference?: ("water" | "built_up") | null;
+  epochs: TimelineEpochConfig[];
+  id: string;
+  identity: "current" | "historical" | "environmental" | "simulated" | "neutral";
+  label: string;
+  legend: LegendItem[];
+  resolution_m: number;
 }
 /**
  * This interface was referenced by `DejaViewContracts`'s JSON-Schema
