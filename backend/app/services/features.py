@@ -13,7 +13,7 @@ from typing import Any, Protocol
 from sqlalchemy import Connection, text
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.database import get_engine
+from app.database import connect
 
 DB_HINT = "Run `just db-up`, `just db-migrate` and `just db-seed`."
 
@@ -101,7 +101,7 @@ class PostgisFeatures:
 
     def containing(self, city_id: str, lon: float, lat: float) -> list[AreaHit]:
         try:
-            with get_engine().connect() as conn:
+            with connect() as conn:
                 self._ready(conn, city_id)
                 rows = conn.execute(_CONTAINING, {"city_id": city_id, "lon": lon, "lat": lat})
                 return [
@@ -115,7 +115,7 @@ class PostgisFeatures:
     ) -> list[WaterHit]:
         params = {"city_id": city_id, "lon": lon, "lat": lat, "radius": radius_m, "limit": limit}
         try:
-            with get_engine().connect() as conn:
+            with connect() as conn:
                 self._ready(conn, city_id)
                 rows = conn.execute(_NEARBY_WATER, params)
                 return [WaterHit(r.id, r.name, float(r.distance_m), float(r.area_m2)) for r in rows]
@@ -124,7 +124,7 @@ class PostgisFeatures:
 
     def areas(self, city_id: str, kind: str) -> list[AreaShape]:
         try:
-            with get_engine().connect() as conn:
+            with connect() as conn:
                 self._ready(conn, city_id)
                 rows = conn.execute(_AREAS, {"city_id": city_id, "kind": kind})
                 return [
