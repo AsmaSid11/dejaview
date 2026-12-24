@@ -10,7 +10,20 @@ from pydantic import ValidationError
 
 from app.core.config import REPO_ROOT
 from app.services.registry import Registry
-from app.services.stories import STORIES_DIR, StoryFile, check_story, format_area, load_stories
+from app.services.stories import (
+    STORIES_DIR,
+    FigureUnavailableError,
+    LakeChangeFigure,
+    LakeNoChangeFigure,
+    StoryFile,
+    _Context,
+    check_story,
+    format_area,
+    load_stories,
+    resolve_figure,
+)
+from tests.conftest import NoFeatures
+from tests.test_lakes_service import write_lake_stats
 
 SHIPPED = REPO_ROOT / "data" / STORIES_DIR / "hyderabad"
 
@@ -126,6 +139,32 @@ def test_check_story_rejects_unknown_datasets_and_non_story_layers(data_dir: Pat
 )
 def test_format_area(m2: float, unit: str, signed: bool, expected: str) -> None:
     assert format_area(m2, unit, signed) == expected  # type: ignore[arg-type]
+
+
+def test_lake_change_is_published_only_beyond_the_uncertainty(data_dir: Path) -> None:
+    write_lake_stats(data_dir)
+    ctx = _Context(Registry.load(data_dir), NoFeatures(), "hyderabad")
+
+    def figures(to: str):
+        pair = {"lake": "w1", "from": "c1990", "to": to}
+        return (
+            LakeChangeFigure.model_validate({"kind": "lake_change", **pair}),
+            LakeNoChangeFigure.model_validate({"kind": "lake_no_change", **pair}),
+        )
+
+    # 4000 -> 3000 px with 150 + 150 px of shoreline: a real change.
+    change, no_change = figures("c2023")
+    assert resolve_figure(ctx, change) == "\u221290 ha"
+    with pytest.raises(FigureUnavailableError, match="beyond the shoreline uncertainty"):
+        resolve_figure(ctx, no_change)
+
+    # 4000 -> 3800 px: inside the 300 px uncertainty.
+    write_lake_stats(data_dir, c2005_water=3800)
+    ctx = _Context(Registry.load(data_dir), NoFeatures(), "hyderabad")
+    change, no_change = figures("c2005")
+    with pytest.raises(FigureUnavailableError, match="no change is claimed"):
+        resolve_figure(ctx, change)
+    assert resolve_figure(ctx, no_change) == "27 ha"
 
 
 def test_shipped_stories_are_valid() -> None:

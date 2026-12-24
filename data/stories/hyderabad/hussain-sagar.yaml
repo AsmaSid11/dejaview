@@ -40,18 +40,17 @@ chapters:
     sentences:
       - text: >-
           In October to December composites, Landsat saw {area_1990} of open water in Hussain
-          Sagar c. 1990 and {area_2023} c. 2023, a change of {change}.
+          Sagar c. 1990 and {area_2023} c. 2023.
         cite: [lake-epochs]
         figures:
           area_1990: { kind: lake_area, lake: r2833155, epoch: c1990 }
           area_2023: { kind: lake_area, lake: r2833155, epoch: c2023 }
-          change: { kind: lake_change, lake: r2833155, from: c1990, to: c2023 }
       - text: >-
-          At 30 m resolution, a one-pixel shift of the shoreline alone could move the c. 2023
-          figure by about {margin}.
+          At 30 m resolution, a one-pixel shift of the shoreline at both dates could account for
+          up to {margin}. The difference is within that, so no change is claimed.
         cite: [lake-epochs]
         figures:
-          margin: { kind: lake_uncertainty, lake: r2833155, epoch: c2023 }
+          margin: { kind: lake_no_change, lake: r2833155, from: c1990, to: c2023 }
       - text: >-
           The amber outline is water observed c. 1990, not the lake's notified Full Tank Level
           boundary.

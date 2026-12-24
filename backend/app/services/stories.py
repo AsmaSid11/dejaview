@@ -73,7 +73,8 @@ class LakeAreaFigure(_In):
 
 
 class LakeChangeFigure(_In):
-    """Signed change in observed water of one lake between two epochs."""
+    """Signed change in observed water of one lake between two epochs. Unavailable when the
+    change is within the shoreline uncertainty: the lake panel claims no change there."""
 
     kind: Literal["lake_change"]
     lake: str
@@ -88,6 +89,17 @@ class LakeUncertaintyFigure(_In):
     kind: Literal["lake_uncertainty"]
     lake: str
     epoch: str
+    unit: Unit = "ha"
+
+
+class LakeNoChangeFigure(_In):
+    """Combined shoreline uncertainty of two epochs, for a sentence saying no change is
+    claimed. Unavailable when the change is beyond it, so that sentence cannot go stale."""
+
+    kind: Literal["lake_no_change"]
+    lake: str
+    from_: str = Field(alias="from")
+    to: str
     unit: Unit = "ha"
 
 
@@ -126,6 +138,7 @@ Figure = Annotated[
     LakeAreaFigure
     | LakeChangeFigure
     | LakeUncertaintyFigure
+    | LakeNoChangeFigure
     | WaterAreaFigure
     | BuiltAreaFigure
     | BuiltYearFigure,
@@ -136,6 +149,7 @@ FIGURE_DATASET: dict[str, str] = {
     "lake_area": LAKES_ID,
     "lake_change": LAKES_ID,
     "lake_uncertainty": LAKES_ID,
+    "lake_no_change": LAKES_ID,
     "water_area": LAKES_ID,
     "built_area": GHSL_ID,
     "built_year": GHSL_ID,
@@ -408,6 +422,24 @@ def _lake_area(ctx: _Context, lake_id: str, epoch_id: str):
     return data, lake, area
 
 
+def _lake_change(
+    ctx: _Context, fig: LakeChangeFigure | LakeNoChangeFigure
+) -> tuple[str, float, bool]:
+    """Lake name, change in m² and whether it is within the shoreline uncertainty."""
+    data, lake, _ = _lake_area(ctx, fig.lake, fig.from_)
+    comparison = next(
+        (
+            c
+            for c in comparisons_for(lake, data.epochs, data.pixel_area_m2)
+            if c.from_epoch == fig.from_ and c.to_epoch == fig.to
+        ),
+        None,
+    )
+    if comparison is None or comparison.change_m2 is None:
+        raise FigureUnavailableError(f"{lake.name} cannot be compared between these epochs.")
+    return lake.name, comparison.change_m2, comparison.within_uncertainty
+
+
 def resolve_figure(ctx: _Context, fig: Figure) -> str:
     match fig:
         case LakeAreaFigure():
@@ -422,20 +454,24 @@ def resolve_figure(ctx: _Context, fig: Figure) -> str:
             _, _, area = _lake_area(ctx, fig.lake, fig.epoch)
             return format_area(area.shoreline_uncertainty_m2, fig.unit)
         case LakeChangeFigure():
-            data, lake, _ = _lake_area(ctx, fig.lake, fig.from_)
-            comparison = next(
-                (
-                    c
-                    for c in comparisons_for(lake, data.epochs, data.pixel_area_m2)
-                    if c.from_epoch == fig.from_ and c.to_epoch == fig.to
-                ),
-                None,
-            )
-            if comparison is None or comparison.change_m2 is None:
+            name, change, within = _lake_change(ctx, fig)
+            if within:
                 raise FigureUnavailableError(
-                    f"{lake.name} cannot be compared between these epochs."
+                    f"The difference for {name} is within the shoreline uncertainty, "
+                    "so no change is claimed."
                 )
-            return format_area(comparison.change_m2, fig.unit, signed=True)
+            return format_area(change, fig.unit, signed=True)
+        case LakeNoChangeFigure():
+            name, _, within = _lake_change(ctx, fig)
+            if not within:
+                raise FigureUnavailableError(
+                    f"The difference for {name} is beyond the shoreline uncertainty."
+                )
+            uncertainty = sum(
+                _lake_area(ctx, fig.lake, epoch)[2].shoreline_uncertainty_m2
+                for epoch in (fig.from_, fig.to)
+            )
+            return format_area(uncertainty, fig.unit)
         case WaterAreaFigure():
             area = ctx.area(fig.from_, fig.to, fig.area)
             water = next((c for c in area.classes if c.class_id == "water"), None)

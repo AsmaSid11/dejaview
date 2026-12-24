@@ -106,9 +106,9 @@ def test_different_sensors_are_refused():
     assert "Different sensors" in result.statement
 
 
-def _write_stats(data_dir: Path) -> None:
+def write_lake_stats(data_dir: Path, c2005_water: int = 3600) -> None:
     lakes_dir = data_dir / "processed" / "lakes"
-    lakes_dir.mkdir(parents=True)
+    lakes_dir.mkdir(parents=True, exist_ok=True)
     payload = {
         "city_id": "hyderabad",
         "run_id": "test",
@@ -125,7 +125,7 @@ def _write_stats(data_dir: Path) -> None:
                 "osm_area_m2": 3_000_000.0,
                 "epochs": {
                     "c1990": pixels(4000, boundary=150),
-                    "c2005": pixels(3600, boundary=150),
+                    "c2005": pixels(c2005_water, boundary=150),
                     "c2023": pixels(3000, boundary=150),
                 },
             }
@@ -144,7 +144,7 @@ def test_lakes_endpoint_unavailable_without_build(client: TestClient):
 
 
 def test_lake_autopsy(client: TestClient, data_dir: Path):
-    _write_stats(data_dir)
+    write_lake_stats(data_dir)
     listing = client.get("/api/cities/hyderabad/lakes").json()
     assert listing["available"] and listing["page"]["total"] == 1
     assert [e["id"] for e in listing["epochs"]] == ["c1990", "c2005", "c2023"]
