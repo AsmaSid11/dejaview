@@ -307,6 +307,12 @@ def lake_data(registry: Registry, city_id: str) -> LakeData | None:
     return LakeData(raw=raw, epochs=epochs, lakes=lakes, provenance=provenance)
 
 
+def compare_epochs(data: LakeData, lake: LakeSummary, from_id: str, to_id: str) -> LakeComparison:
+    """Compare any two epochs of one lake, not only the pairs an autopsy lists."""
+    sides = {e.id: _Side(e, a) for e, a in zip(data.epochs, lake.areas, strict=True)}
+    return compare(sides[from_id], sides[to_id], data.pixel_area_m2)
+
+
 def autopsy(data: LakeData, city_id: str, lake_id: str) -> LakeAutopsy | None:
     lake = next((item for item in data.lakes if item.id == lake_id), None)
     if lake is None:

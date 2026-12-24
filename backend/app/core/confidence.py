@@ -197,6 +197,17 @@ def unavailable(reason: str) -> Confidence:
     return Confidence(level="unavailable", factors=None, reason=reason)
 
 
+def scenario_confidence(dataset_ids: Sequence[str]) -> Confidence:
+    """Always low. The six factors describe observations, so a scenario gets no scores."""
+    return Confidence(
+        level="low",
+        factors=None,
+        reason="Simplified scenario. Low by rule: the six factors score observations, and this "
+        "is a what-if computed from stated assumptions. "
+        f"Datasets: {', '.join(dataset_ids)}.",
+    )
+
+
 def assess(
     factors: ConfidenceFactors | None,
     *,

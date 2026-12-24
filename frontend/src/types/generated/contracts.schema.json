@@ -1,5 +1,41 @@
 {
   "$defs": {
+    "AddedGreenRequest": {
+      "additionalProperties": false,
+      "description": "Put tree cover on a share of the open ground inside a circle.",
+      "properties": {
+        "case": {
+          "const": "added_green",
+          "type": "string"
+        },
+        "center": {
+          "$ref": "#/$defs/LonLat"
+        },
+        "city_id": {
+          "maxLength": 40,
+          "type": "string"
+        },
+        "radius_m": {
+          "maximum": 1000,
+          "minimum": 100,
+          "type": "integer"
+        },
+        "share_percent": {
+          "maximum": 100,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "case",
+        "city_id",
+        "center",
+        "radius_m",
+        "share_percent"
+      ],
+      "title": "AddedGreenRequest",
+      "type": "object"
+    },
     "AreaChange": {
       "additionalProperties": false,
       "properties": {
@@ -627,7 +663,7 @@
             }
           ],
           "default": null,
-          "description": "Null when the finding is unavailable and was not scored"
+          "description": "Null when the finding is unavailable, or is a scenario: neither is scored"
         },
         "level": {
           "enum": [
@@ -693,6 +729,48 @@
         "source_agreement"
       ],
       "title": "ConfidenceFactors",
+      "type": "object"
+    },
+    "CorridorRequest": {
+      "additionalProperties": false,
+      "description": "Add one straight road between two junctions, then drive from origin to destination.",
+      "properties": {
+        "case": {
+          "const": "corridor",
+          "type": "string"
+        },
+        "city_id": {
+          "maxLength": 40,
+          "type": "string"
+        },
+        "destination": {
+          "$ref": "#/$defs/LonLat"
+        },
+        "end": {
+          "$ref": "#/$defs/LonLat"
+        },
+        "origin": {
+          "$ref": "#/$defs/LonLat"
+        },
+        "speed_kph": {
+          "maximum": 100,
+          "minimum": 20,
+          "type": "integer"
+        },
+        "start": {
+          "$ref": "#/$defs/LonLat"
+        }
+      },
+      "required": [
+        "case",
+        "city_id",
+        "start",
+        "end",
+        "origin",
+        "destination",
+        "speed_kph"
+      ],
+      "title": "CorridorRequest",
       "type": "object"
     },
     "DatasetEntry": {
@@ -1648,6 +1726,36 @@
       "title": "LakeList",
       "type": "object"
     },
+    "LakeRestorationRequest": {
+      "additionalProperties": false,
+      "description": "Refill the pixels of one lake that held open water in a past epoch.",
+      "properties": {
+        "case": {
+          "const": "lake_restoration",
+          "type": "string"
+        },
+        "city_id": {
+          "maxLength": 40,
+          "type": "string"
+        },
+        "epoch_id": {
+          "maxLength": 40,
+          "type": "string"
+        },
+        "lake_id": {
+          "maxLength": 40,
+          "type": "string"
+        }
+      },
+      "required": [
+        "case",
+        "city_id",
+        "lake_id",
+        "epoch_id"
+      ],
+      "title": "LakeRestorationRequest",
+      "type": "object"
+    },
     "LakeSummary": {
       "additionalProperties": false,
       "properties": {
@@ -2047,6 +2155,27 @@
         "shape"
       ],
       "title": "LegendItem",
+      "type": "object"
+    },
+    "LonLat": {
+      "additionalProperties": false,
+      "properties": {
+        "lat": {
+          "maximum": 90,
+          "minimum": -90,
+          "type": "number"
+        },
+        "lon": {
+          "maximum": 180,
+          "minimum": -180,
+          "type": "number"
+        }
+      },
+      "required": [
+        "lon",
+        "lat"
+      ],
+      "title": "LonLat",
       "type": "object"
     },
     "NearbyFeature": {
@@ -2529,6 +2658,92 @@
       "title": "ReachResult",
       "type": "object"
     },
+    "RestorableEpoch": {
+      "additionalProperties": false,
+      "properties": {
+        "epoch_id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "loss_m2": {
+          "description": "Observed decrease to the latest epoch, beyond uncertainty",
+          "type": "number"
+        }
+      },
+      "required": [
+        "epoch_id",
+        "label",
+        "loss_m2"
+      ],
+      "title": "RestorableEpoch",
+      "type": "object"
+    },
+    "RestorableLake": {
+      "additionalProperties": false,
+      "properties": {
+        "epochs": {
+          "items": {
+            "$ref": "#/$defs/RestorableEpoch"
+          },
+          "type": "array"
+        },
+        "lake_id": {
+          "type": "string"
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lon": {
+          "type": "number"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "lake_id",
+        "name",
+        "lon",
+        "lat",
+        "epochs"
+      ],
+      "title": "RestorableLake",
+      "type": "object"
+    },
+    "RoadClosureRequest": {
+      "additionalProperties": false,
+      "description": "Close every mapped road at one place, then drive from origin to destination.",
+      "properties": {
+        "case": {
+          "const": "road_closure",
+          "type": "string"
+        },
+        "city_id": {
+          "maxLength": 40,
+          "type": "string"
+        },
+        "closed_at": {
+          "$ref": "#/$defs/LonLat"
+        },
+        "destination": {
+          "$ref": "#/$defs/LonLat"
+        },
+        "origin": {
+          "$ref": "#/$defs/LonLat"
+        }
+      },
+      "required": [
+        "case",
+        "city_id",
+        "closed_at",
+        "origin",
+        "destination"
+      ],
+      "title": "RoadClosureRequest",
+      "type": "object"
+    },
     "RouteResult": {
       "additionalProperties": false,
       "properties": {
@@ -2594,6 +2809,265 @@
         "provenance"
       ],
       "title": "RouteResult",
+      "type": "object"
+    },
+    "ScenarioCatalog": {
+      "additionalProperties": false,
+      "properties": {
+        "cases": {
+          "items": {
+            "$ref": "#/$defs/ScenarioDefinition"
+          },
+          "type": "array"
+        },
+        "city_id": {
+          "type": "string"
+        },
+        "lakes": {
+          "description": "Lakes whose observed extent fell by more than the shoreline uncertainty",
+          "items": {
+            "$ref": "#/$defs/RestorableLake"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "city_id",
+        "cases",
+        "lakes"
+      ],
+      "title": "ScenarioCatalog",
+      "type": "object"
+    },
+    "ScenarioDefinition": {
+      "additionalProperties": false,
+      "properties": {
+        "assumptions": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "available": {
+          "type": "boolean"
+        },
+        "case": {
+          "enum": [
+            "road_closure",
+            "corridor",
+            "lake_restoration",
+            "added_green"
+          ],
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "limitations": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "question": {
+          "type": "string"
+        },
+        "unavailable_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "case",
+        "label",
+        "question",
+        "available",
+        "assumptions",
+        "limitations"
+      ],
+      "title": "ScenarioDefinition",
+      "type": "object"
+    },
+    "ScenarioFigure": {
+      "additionalProperties": false,
+      "description": "One quantity today and under the scenario. Null means it does not exist there.",
+      "properties": {
+        "difference": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "label": {
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "now": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "scenario": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "unit": {
+          "enum": [
+            "s",
+            "m",
+            "m2",
+            "share"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "unit"
+      ],
+      "title": "ScenarioFigure",
+      "type": "object"
+    },
+    "ScenarioInput": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "value"
+      ],
+      "title": "ScenarioInput",
+      "type": "object"
+    },
+    "ScenarioResult": {
+      "additionalProperties": false,
+      "properties": {
+        "assumptions": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "case": {
+          "enum": [
+            "road_closure",
+            "corridor",
+            "lake_restoration",
+            "added_green"
+          ],
+          "type": "string"
+        },
+        "city_id": {
+          "type": "string"
+        },
+        "confidence": {
+          "$ref": "#/$defs/Confidence"
+        },
+        "features": {
+          "additionalProperties": true,
+          "description": "GeoJSON FeatureCollection in WGS84; properties.kind names each part",
+          "type": "object"
+        },
+        "figures": {
+          "items": {
+            "$ref": "#/$defs/ScenarioFigure"
+          },
+          "type": "array"
+        },
+        "id": {
+          "description": "Encodes the inputs; GET /api/scenarios/{id} computes them again",
+          "type": "string"
+        },
+        "inputs": {
+          "items": {
+            "$ref": "#/$defs/ScenarioInput"
+          },
+          "type": "array"
+        },
+        "limitations": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "method": {
+          "default": "simulated",
+          "enum": [
+            "observed",
+            "derived",
+            "simulated"
+          ],
+          "type": "string"
+        },
+        "provenance": {
+          "items": {
+            "$ref": "#/$defs/Provenance"
+          },
+          "type": "array"
+        },
+        "statement": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "city_id",
+        "case",
+        "title",
+        "statement",
+        "assumptions",
+        "inputs",
+        "limitations",
+        "figures",
+        "features",
+        "confidence",
+        "provenance"
+      ],
+      "title": "ScenarioResult",
       "type": "object"
     },
     "SnappedPoint": {
@@ -3947,6 +4421,9 @@
   "additionalProperties": false,
   "description": "Generated from backend/app/schemas. Do not edit by hand.",
   "properties": {
+    "AddedGreenRequest": {
+      "$ref": "#/$defs/AddedGreenRequest"
+    },
     "AreaChange": {
       "$ref": "#/$defs/AreaChange"
     },
@@ -3982,6 +4459,9 @@
     },
     "ConfidenceFactors": {
       "$ref": "#/$defs/ConfidenceFactors"
+    },
+    "CorridorRequest": {
+      "$ref": "#/$defs/CorridorRequest"
     },
     "DatasetEntry": {
       "$ref": "#/$defs/DatasetEntry"
@@ -4043,6 +4523,9 @@
     "LakeList": {
       "$ref": "#/$defs/LakeList"
     },
+    "LakeRestorationRequest": {
+      "$ref": "#/$defs/LakeRestorationRequest"
+    },
     "LakeSummary": {
       "$ref": "#/$defs/LakeSummary"
     },
@@ -4063,6 +4546,9 @@
     },
     "LegendItem": {
       "$ref": "#/$defs/LegendItem"
+    },
+    "LonLat": {
+      "$ref": "#/$defs/LonLat"
     },
     "NearbyFeature": {
       "$ref": "#/$defs/NearbyFeature"
@@ -4085,8 +4571,32 @@
     "ReachResult": {
       "$ref": "#/$defs/ReachResult"
     },
+    "RestorableEpoch": {
+      "$ref": "#/$defs/RestorableEpoch"
+    },
+    "RestorableLake": {
+      "$ref": "#/$defs/RestorableLake"
+    },
+    "RoadClosureRequest": {
+      "$ref": "#/$defs/RoadClosureRequest"
+    },
     "RouteResult": {
       "$ref": "#/$defs/RouteResult"
+    },
+    "ScenarioCatalog": {
+      "$ref": "#/$defs/ScenarioCatalog"
+    },
+    "ScenarioDefinition": {
+      "$ref": "#/$defs/ScenarioDefinition"
+    },
+    "ScenarioFigure": {
+      "$ref": "#/$defs/ScenarioFigure"
+    },
+    "ScenarioInput": {
+      "$ref": "#/$defs/ScenarioInput"
+    },
+    "ScenarioResult": {
+      "$ref": "#/$defs/ScenarioResult"
     },
     "SnappedPoint": {
       "$ref": "#/$defs/SnappedPoint"

@@ -13,6 +13,7 @@ from app.api.routes import (
     inspect,
     lakes,
     mobility,
+    scenarios,
     stories,
     systems,
     timeline,
@@ -44,6 +45,7 @@ def create_app() -> FastAPI:
     app.include_router(mobility.router)
     app.include_router(systems.router)
     app.include_router(stories.router)
+    app.include_router(scenarios.router)
     # Starlette's FileResponse answers HTTP Range requests, which PMTiles needs.
     app.mount("/tiles", StaticFiles(directory=settings.tiles_dir, check_dir=False), name="tiles")
     return app

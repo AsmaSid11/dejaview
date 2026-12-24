@@ -4,6 +4,7 @@
  * Generated from backend/app/schemas. Do not edit by hand.
  */
 export interface DejaViewContracts {
+  AddedGreenRequest?: AddedGreenRequest;
   AreaChange?: AreaChange;
   BBox?: BBox;
   BuiltUpChange?: BuiltUpChange;
@@ -16,6 +17,7 @@ export interface DejaViewContracts {
   ClassChange?: ClassChange;
   Confidence?: Confidence;
   ConfidenceFactors?: ConfidenceFactors;
+  CorridorRequest?: CorridorRequest;
   DatasetEntry?: DatasetEntry;
   DatasetList?: DatasetList;
   DatasetManifest?: DatasetManifest;
@@ -36,6 +38,7 @@ export interface DejaViewContracts {
   LakeEpoch?: LakeEpoch;
   LakeEpochArea?: LakeEpochArea;
   LakeList?: LakeList;
+  LakeRestorationRequest?: LakeRestorationRequest;
   LakeSummary?: LakeSummary;
   LandCoverSample?: LandCoverSample;
   Layer?: Layer;
@@ -43,6 +46,7 @@ export interface DejaViewContracts {
   LayerList?: LayerList;
   LayerSource?: LayerSource;
   LegendItem?: LegendItem;
+  LonLat?: LonLat;
   NearbyFeature?: NearbyFeature;
   NetworkSummary?: NetworkSummary;
   ObservedChange?: ObservedChange;
@@ -50,7 +54,15 @@ export interface DejaViewContracts {
   Provenance?: Provenance;
   ReachBand?: ReachBand;
   ReachResult?: ReachResult;
+  RestorableEpoch?: RestorableEpoch;
+  RestorableLake?: RestorableLake;
+  RoadClosureRequest?: RoadClosureRequest;
   RouteResult?: RouteResult;
+  ScenarioCatalog?: ScenarioCatalog;
+  ScenarioDefinition?: ScenarioDefinition;
+  ScenarioFigure?: ScenarioFigure;
+  ScenarioInput?: ScenarioInput;
+  ScenarioResult?: ScenarioResult;
   SnappedPoint?: SnappedPoint;
   SpeedClass?: SpeedClass;
   Story?: Story;
@@ -73,6 +85,27 @@ export interface DejaViewContracts {
   WardFigure?: WardFigure;
   WardHeat?: WardHeat;
   WaterBoundary?: WaterBoundary;
+}
+/**
+ * Put tree cover on a share of the open ground inside a circle.
+ *
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "AddedGreenRequest".
+ */
+export interface AddedGreenRequest {
+  case: "added_green";
+  center: LonLat;
+  city_id: string;
+  radius_m: number;
+  share_percent: number;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "LonLat".
+ */
+export interface LonLat {
+  lat: number;
+  lon: number;
 }
 /**
  * This interface was referenced by `DejaViewContracts`'s JSON-Schema
@@ -149,7 +182,7 @@ export interface ClassChange {
  */
 export interface Confidence {
   /**
-   * Null when the finding is unavailable and was not scored
+   * Null when the finding is unavailable, or is a scenario: neither is scored
    */
   factors?: ConfidenceFactors | null;
   level: "high" | "medium" | "low" | "unavailable";
@@ -335,6 +368,21 @@ export interface PageMeta {
   limit: number;
   offset: number;
   total: number;
+}
+/**
+ * Add one straight road between two junctions, then drive from origin to destination.
+ *
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "CorridorRequest".
+ */
+export interface CorridorRequest {
+  case: "corridor";
+  city_id: string;
+  destination: LonLat;
+  end: LonLat;
+  origin: LonLat;
+  speed_kph: number;
+  start: LonLat;
 }
 /**
  * This interface was referenced by `DejaViewContracts`'s JSON-Schema
@@ -738,6 +786,18 @@ export interface LakeList {
   unavailable_reason: string | null;
 }
 /**
+ * Refill the pixels of one lake that held open water in a past epoch.
+ *
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "LakeRestorationRequest".
+ */
+export interface LakeRestorationRequest {
+  case: "lake_restoration";
+  city_id: string;
+  epoch_id: string;
+  lake_id: string;
+}
+/**
  * A layer as returned by the API, with availability resolved against files on disk.
  *
  * This interface was referenced by `DejaViewContracts`'s JSON-Schema
@@ -913,6 +973,42 @@ export interface SnappedPoint {
 }
 /**
  * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "RestorableEpoch".
+ */
+export interface RestorableEpoch {
+  epoch_id: string;
+  label: string;
+  /**
+   * Observed decrease to the latest epoch, beyond uncertainty
+   */
+  loss_m2: number;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "RestorableLake".
+ */
+export interface RestorableLake {
+  epochs: RestorableEpoch[];
+  lake_id: string;
+  lat: number;
+  lon: number;
+  name: string;
+}
+/**
+ * Close every mapped road at one place, then drive from origin to destination.
+ *
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "RoadClosureRequest".
+ */
+export interface RoadClosureRequest {
+  case: "road_closure";
+  city_id: string;
+  closed_at: LonLat;
+  destination: LonLat;
+  origin: LonLat;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
  * via the `definition` "RouteResult".
  */
 export interface RouteResult {
@@ -937,6 +1033,80 @@ export interface RouteResult {
    * Longest named roads on the path, longest first
    */
   via: string[];
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "ScenarioCatalog".
+ */
+export interface ScenarioCatalog {
+  cases: ScenarioDefinition[];
+  city_id: string;
+  /**
+   * Lakes whose observed extent fell by more than the shoreline uncertainty
+   */
+  lakes: RestorableLake[];
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "ScenarioDefinition".
+ */
+export interface ScenarioDefinition {
+  assumptions: string[];
+  available: boolean;
+  case: "road_closure" | "corridor" | "lake_restoration" | "added_green";
+  label: string;
+  limitations: string[];
+  question: string;
+  unavailable_reason?: string | null;
+}
+/**
+ * One quantity today and under the scenario. Null means it does not exist there.
+ *
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "ScenarioFigure".
+ */
+export interface ScenarioFigure {
+  difference?: number | null;
+  label: string;
+  note?: string | null;
+  now?: number | null;
+  scenario?: number | null;
+  unit: "s" | "m" | "m2" | "share";
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "ScenarioInput".
+ */
+export interface ScenarioInput {
+  label: string;
+  value: string;
+}
+/**
+ * This interface was referenced by `DejaViewContracts`'s JSON-Schema
+ * via the `definition` "ScenarioResult".
+ */
+export interface ScenarioResult {
+  assumptions: string[];
+  case: "road_closure" | "corridor" | "lake_restoration" | "added_green";
+  city_id: string;
+  confidence: Confidence;
+  /**
+   * GeoJSON FeatureCollection in WGS84; properties.kind names each part
+   */
+  features: {
+    [k: string]: unknown | undefined;
+  };
+  figures: ScenarioFigure[];
+  /**
+   * Encodes the inputs; GET /api/scenarios/{id} computes them again
+   */
+  id: string;
+  inputs: ScenarioInput[];
+  limitations: string[];
+  method?: "observed" | "derived" | "simulated";
+  provenance: Provenance[];
+  statement: string;
+  title: string;
 }
 /**
  * This interface was referenced by `DejaViewContracts`'s JSON-Schema

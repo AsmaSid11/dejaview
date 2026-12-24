@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 from collections import defaultdict
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
 from itertools import pairwise
 from pathlib import Path
@@ -116,6 +116,18 @@ class RoadNetwork:
     ``sample_xy[sample_offsets[i]:sample_offsets[i + 1]]``."""
     sample_xy: NDArray[np.float32]
     sample_fraction: NDArray[np.float32]
+    edge_u: NDArray[np.int64]
+    edge_v: NDArray[np.int64]
+    ordered: NDArray[np.int64]
+    """Every usable edge, slower parallels included, sorted by from node, to node and time."""
+
+    def without(self, edges: NDArray[np.int64]) -> RoadNetwork:
+        """The same network with these edges closed; an open parallel edge takes over."""
+        ordered = self.ordered[~np.isin(self.ordered, edges)]
+        graph, graph_edge = _time_matrix(
+            self.edge_u, self.edge_v, self.edge_time_s, ordered, len(self.node_xy)
+        )
+        return replace(self, graph=graph, graph_edge=graph_edge, ordered=ordered)
 
     def line(self, edge: int) -> NDArray[np.float64]:
         a, b = self.geom_offsets[edge], self.geom_offsets[edge + 1]
@@ -127,6 +139,22 @@ class RoadNetwork:
         return int(self.graph_edge[k])
 
 
+def _time_matrix(
+    u: NDArray[np.int64],
+    v: NDArray[np.int64],
+    times: NDArray[np.floating],
+    ordered: NDArray[np.int64],
+    n: int,
+) -> tuple[csr_array, NDArray[np.int64]]:
+    """Time matrix keeping the first, so fastest, of each run of parallel edges."""
+    fastest = np.ones(len(ordered), dtype=bool)
+    fastest[1:] = (u[ordered][1:] != u[ordered][:-1]) | (v[ordered][1:] != v[ordered][:-1])
+    keep = ordered[fastest]
+    indptr = np.concatenate([[0], np.cumsum(np.bincount(u[keep], minlength=n))])
+    weights = times[keep].astype(np.float64)
+    return csr_array((weights, v[keep].astype(np.int32), indptr), shape=(n, n)), keep
+
+
 def load_network(path: Path) -> RoadNetwork:
     with np.load(path, allow_pickle=False) as z:
         arrays = {k: z[k] for k in z.files}
@@ -134,14 +162,8 @@ def load_network(path: Path) -> RoadNetwork:
     u, v = arrays["edge_u"].astype(np.int64), arrays["edge_v"].astype(np.int64)
     times = arrays["edge_time_s"]
     keep = np.flatnonzero(main[u] & main[v] & (u != v))
-    keep = keep[np.lexsort((times[keep], v[keep], u[keep]))]
-    fastest = np.ones(len(keep), dtype=bool)
-    fastest[1:] = (u[keep][1:] != u[keep][:-1]) | (v[keep][1:] != v[keep][:-1])
-    keep = keep[fastest]
-    n = len(main)
-    indptr = np.concatenate([[0], np.cumsum(np.bincount(u[keep], minlength=n))])
-    weights = times[keep].astype(np.float64)
-    graph = csr_array((weights, v[keep].astype(np.int32), indptr), shape=(n, n))
+    ordered = keep[np.lexsort((times[keep], v[keep], u[keep]))]
+    graph, graph_edge = _time_matrix(u, v, times, ordered, len(main))
     xy = np.column_stack([arrays["node_x"], arrays["node_y"]])
     main_nodes = np.flatnonzero(main)
     offsets = arrays["geom_offsets"]
@@ -153,7 +175,7 @@ def load_network(path: Path) -> RoadNetwork:
     per_edge = np.bincount(sample_edge, minlength=len(offsets) - 1)
     return RoadNetwork(
         graph=graph,
-        graph_edge=keep,
+        graph_edge=graph_edge,
         node_xy=xy,
         main_nodes=main_nodes,
         tree=KDTree(xy[main_nodes]),
@@ -166,6 +188,9 @@ def load_network(path: Path) -> RoadNetwork:
         sample_offsets=np.concatenate([[0], np.cumsum(per_edge)]),
         sample_xy=samples.astype(np.float32),
         sample_fraction=fraction.astype(np.float32),
+        edge_u=u,
+        edge_v=v,
+        ordered=ordered,
     )
 
 
@@ -183,7 +208,7 @@ def network_for(registry: Registry, city_id: str) -> RoadNetwork:
     return _cached_network(path, path.stat().st_mtime)
 
 
-def _provenance(registry: Registry) -> list[Any]:
+def network_provenance(registry: Registry) -> list[Any]:
     return [
         registry.provenance_for(ds)
         for ds in (NETWORK_DATASET_ID, OSM_DATASET_ID)
@@ -219,11 +244,11 @@ def network_summary(registry: Registry, city_id: str) -> NetworkSummary:
         centrality_stability=raw["centrality"]["top5_overlap_between_halves"],
         speeds=speeds,
         caveats=CAVEATS,
-        provenance=_provenance(registry),
+        provenance=network_provenance(registry),
     )
 
 
-def _snap(net: RoadNetwork, city: City, lon: float, lat: float) -> tuple[int, SnappedPoint]:
+def snap(net: RoadNetwork, city: City, lon: float, lat: float) -> tuple[int, SnappedPoint]:
     x, y = get_transformer(WGS84, city.projected_crs).transform(lon, lat)
     distance, k = net.tree.query([x, y])
     node = int(net.main_nodes[int(k)])
@@ -250,24 +275,39 @@ def _geojson(geom: Any, crs: str, simplify_m: float = 0.0) -> dict[str, Any]:
     return mapping(transform_geometry(geom, crs, WGS84))
 
 
+def path_edges(
+    net: RoadNetwork, pred: NDArray[np.integer], start: int, end: int
+) -> list[int] | None:
+    """Edges of the shortest path from a Dijkstra predecessor row; None when unreachable."""
+    if start == end:
+        return []
+    if pred[end] < 0:
+        return None
+    path = [end]
+    while path[-1] != start:
+        path.append(int(pred[path[-1]]))
+    path.reverse()
+    return [net.edge_between(p, q) for p, q in pairwise(path)]
+
+
+def path_coords(net: RoadNetwork, edges: Sequence[int]) -> NDArray[np.float64]:
+    parts = [net.line(e) for e in edges]
+    return np.concatenate([parts[0], *(p[1:] for p in parts[1:])])
+
+
 def route(
     registry: Registry, city: City, origin: tuple[float, float], destination: tuple[float, float]
 ) -> RouteResult:
     net = network_for(registry, city.id)
-    a, snapped_a = _snap(net, city, *origin)
-    b, snapped_b = _snap(net, city, *destination)
+    a, snapped_a = snap(net, city, *origin)
+    b, snapped_b = snap(net, city, *destination)
     if a == b:
         raise MobilityError(422, "same_point", "Both points snap to the same road junction.")
     _, pred = dijkstra(net.graph, indices=a, return_predecessors=True)
-    if pred[b] < 0:
+    edges = path_edges(net, pred, a, b)
+    if edges is None:
         raise MobilityError(422, "no_route", "No drivable route joins these two points.")
-    path = [b]
-    while path[-1] != a:
-        path.append(int(pred[path[-1]]))
-    path.reverse()
-    edges = [net.edge_between(p, q) for p, q in pairwise(path)]
-    parts = [net.line(e) for e in edges]
-    coords = np.concatenate([parts[0], *(p[1:] for p in parts[1:])])
+    coords = path_coords(net, edges)
     by_name: dict[str, float] = defaultdict(float)
     for e in edges:
         if net.edge_name[e] >= 0:
@@ -282,7 +322,7 @@ def route(
         via=via,
         geometry=_geojson(LineString(coords), city.projected_crs),
         caveats=CAVEATS,
-        provenance=_provenance(registry),
+        provenance=network_provenance(registry),
     )
 
 
@@ -324,7 +364,7 @@ def reach(
             f"Give one to four time limits between 1 and {MAX_REACH_MINUTES} minutes.",
         )
     net = network_for(registry, city.id)
-    node, snapped = _snap(net, city, *origin)
+    node, snapped = snap(net, city, *origin)
     limits = [m * 60.0 for m in bands]
     dist = np.asarray(dijkstra(net.graph, indices=node, limit=limits[-1]), dtype=np.float64)
     polygons = reach_polygons(
@@ -349,5 +389,5 @@ def reach(
             for m, p in zip(bands, polygons, strict=True)
         ],
         caveats=[*CAVEATS, REACH_CAVEAT.format(buffer=round(buffer_m))],
-        provenance=_provenance(registry),
+        provenance=network_provenance(registry),
     )

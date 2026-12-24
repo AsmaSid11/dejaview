@@ -27,6 +27,7 @@ class Confidence(Contract):
 
     level: ConfidenceLevel
     factors: ConfidenceFactors | None = Field(
-        default=None, description="Null when the finding is unavailable and was not scored"
+        default=None,
+        description="Null when the finding is unavailable, or is a scenario: neither is scored",
     )
     reason: str
