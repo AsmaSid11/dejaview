@@ -10,7 +10,7 @@ layers:
     description: Lakes, tanks and reservoirs as currently mapped in OpenStreetMap.
     group: basemap
     identity: current
-    modules: [time-machine, what-was-here, disappeared, invisible-city, stories]
+    modules: [time-machine, what-was-here, disappeared, invisible-city, stories, scenarios]
     source: { kind: pmtiles-vector, path: tiles/hyderabad.pmtiles }
     style_layers: [water-fill, water-outline]
     legend:
@@ -24,7 +24,7 @@ layers:
     description: Rivers, streams, canals and drains mapped as lines in OpenStreetMap.
     group: basemap
     identity: current
-    modules: [time-machine, what-was-here, disappeared, invisible-city, stories]
+    modules: [time-machine, what-was-here, disappeared, invisible-city, stories, scenarios]
     source: { kind: pmtiles-vector, path: tiles/hyderabad.pmtiles }
     style_layers: [waterway-line]
     legend:
@@ -37,7 +37,7 @@ layers:
     description: Parks, gardens, forests and recreation grounds tagged in OpenStreetMap.
     group: basemap
     identity: environmental
-    modules: [time-machine, what-was-here, disappeared, invisible-city, stories]
+    modules: [time-machine, what-was-here, disappeared, invisible-city, stories, scenarios]
     source: { kind: pmtiles-vector, path: tiles/hyderabad.pmtiles }
     style_layers: [park-fill, park-outline]
     legend:
@@ -50,7 +50,7 @@ layers:
     description: Road network by hierarchy. Major roads appear from zoom 8, minor from zoom 12.
     group: basemap
     identity: neutral
-    modules: [time-machine, what-was-here, disappeared, invisible-city, stories]
+    modules: [time-machine, what-was-here, disappeared, invisible-city, stories, scenarios]
     source: { kind: pmtiles-vector, path: tiles/hyderabad.pmtiles }
     style_layers: [road-minor, road-major]
     legend:
@@ -64,7 +64,7 @@ layers:
     description: Building footprints from zoom 14. OSM coverage in Hyderabad is incomplete.
     group: basemap
     identity: neutral
-    modules: [time-machine, what-was-here, disappeared, invisible-city, stories]
+    modules: [time-machine, what-was-here, disappeared, invisible-city, stories, scenarios]
     source: { kind: pmtiles-vector, path: tiles/hyderabad.pmtiles }
     style_layers: [building-fill, building-outline]
     legend:
@@ -77,7 +77,7 @@ layers:
     description: Names of localities and water bodies, English name where mapped.
     group: basemap
     identity: neutral
-    modules: [time-machine, what-was-here, disappeared, invisible-city, stories]
+    modules: [time-machine, what-was-here, disappeared, invisible-city, stories, scenarios]
     source: { kind: pmtiles-vector, path: tiles/hyderabad.pmtiles }
     style_layers: [place-label, water-label]
     legend:
@@ -90,7 +90,7 @@ layers:
     description: Greater Hyderabad Municipal Corporation as mapped in OpenStreetMap; not a certified survey boundary.
     group: basemap
     identity: neutral
-    modules: [time-machine, what-was-here, disappeared, invisible-city, stories]
+    modules: [time-machine, what-was-here, disappeared, invisible-city, stories, scenarios]
     source: { kind: geojson, path: tiles/hyderabad-boundary.geojson }
     style_layers: [city-boundary-line]
     legend:

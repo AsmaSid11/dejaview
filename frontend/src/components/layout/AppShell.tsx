@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
-import type { Geometry } from "geojson";
+import type { FeatureCollection, Geometry } from "geojson";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Navigate, useLocation } from "react-router";
@@ -27,6 +27,9 @@ import { ApiUnreachable, MapStatusOverlay } from "../map/MapStatusOverlay";
 import { MapView } from "../map/MapView";
 import type { MobilitySpec } from "../map/mobilityLayers";
 import type { DifferenceSpec, RasterSpec } from "../map/rasterLayers";
+import type { ScenarioSpec } from "../map/scenarioLayers";
+import { ScenarioMapNote } from "../scenarios/ScenarioMapNote";
+import { useScenario } from "../scenarios/useScenario";
 import { ToolMapNote } from "../systems/ToolMapNote";
 import { useMobility } from "../systems/useMobility";
 import { TimelineCompare } from "../timeline/TimelineCompare";
@@ -157,6 +160,24 @@ export function AppShell() {
     if (!invisibleCity && useMapStore.getState().systems.tool !== "none")
       setSystems({ tool: "none", points: [] });
   }, [invisibleCity, setSystems]);
+  const scenarios = module?.id === "scenarios";
+  const scenarioRun = useScenario(scenarios);
+  const scenarioResult = scenarioRun.query.data;
+  const scenario = useMemo<ScenarioSpec | null>(
+    () =>
+      scenarios
+        ? {
+            points: scenarioRun.points,
+            features: (scenarioResult?.features as FeatureCollection | undefined) ?? null,
+          }
+        : null,
+    [scenarios, scenarioRun.points, scenarioResult],
+  );
+  const setScenario = useMapStore((s) => s.setScenario);
+  useEffect(() => {
+    if (!scenarios && useMapStore.getState().scenario.points.length > 0)
+      setScenario({ points: [] });
+  }, [scenarios, setScenario]);
   const setStory = useMapStore((s) => s.setStory);
   useEffect(() => {
     if (!storiesModule) setStory({ id: null, chapterId: null });
@@ -218,6 +239,7 @@ export function AppShell() {
       if (e.key !== "Escape") return;
       const state = useMapStore.getState();
       if (state.systems.tool !== "none") state.setSystems({ tool: "none", points: [] });
+      else if (state.scenario.points.length > 0) state.setScenario({ points: [] });
       else if (state.sheet !== "none" && state.sheet !== "inspect") state.setSheet("none");
       else if (state.selection) state.select(null);
     };
@@ -263,6 +285,7 @@ export function AppShell() {
             outlines={outlines}
             moduleId={module.id}
             mobility={mobility}
+            scenario={scenario}
             onMap={setMap}
           />
         )}
@@ -270,6 +293,16 @@ export function AppShell() {
           <ToolMapNote
             tool={mobilityQuery.tool}
             points={mobilityQuery.points.length}
+            style={{
+              top: TOPBAR + INSET * 2,
+              left: padding.left,
+              right: padding.right,
+            }}
+          />
+        )}
+        {ready && scenarios && (
+          <ScenarioMapNote
+            simulated={!!scenarioResult}
             style={{
               top: TOPBAR + INSET * 2,
               left: padding.left,

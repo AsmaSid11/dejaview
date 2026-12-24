@@ -12,6 +12,9 @@ import type {
   NetworkSummary,
   ReachResult,
   RouteResult,
+  ScenarioCatalog,
+  ScenarioRequest,
+  ScenarioResult,
   Story,
   StoryList,
   Timeline,
@@ -34,10 +37,17 @@ export class ApiError extends Error {
   }
 }
 
-async function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
+async function getJson<T>(path: string, signal?: AbortSignal, body?: unknown): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(path, { signal, headers: { Accept: "application/json" } });
+    response = await fetch(path, {
+      signal,
+      headers: {
+        Accept: "application/json",
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      },
+      ...(body === undefined ? {} : { method: "POST", body: JSON.stringify(body) }),
+    });
   } catch (err) {
     if ((err as Error).name === "AbortError") throw err;
     throw new ApiError(0, "network_error", "The DejaView API is not reachable.");
@@ -104,4 +114,8 @@ export const api = {
     getJson<StoryList>(`/api/cities/${id}/stories?limit=100`, s),
   story: (id: string, storyId: string, s?: AbortSignal) =>
     getJson<Story>(`/api/cities/${id}/stories/${encodeURIComponent(storyId)}`, s),
+  scenarios: (id: string, s?: AbortSignal) =>
+    getJson<ScenarioCatalog>(`/api/cities/${id}/scenarios`, s),
+  runScenario: (request: ScenarioRequest, s?: AbortSignal) =>
+    getJson<ScenarioResult>("/api/scenarios/run", s, request),
 };

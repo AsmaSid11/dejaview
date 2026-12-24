@@ -20,13 +20,14 @@ import {
   PIN_SOURCE,
   restingOpacity,
 } from "../../layers/basemapStyle";
-import { type Selection, useMapStore } from "../../store/mapStore";
+import { type Selection, scenarioTakesClicks, useMapStore } from "../../store/mapStore";
 import type { City, Layer, ModuleId } from "../../types";
 import { formatCameraHash, parseCameraHash, parseInspectHash } from "../../utils/hash";
 import { inspectedPoint } from "../inspect/inspectUtils";
 import { type OutlineSpec, showOutlines } from "./areaOutlines";
 import { type MobilitySpec, showMobility } from "./mobilityLayers";
 import { type DifferenceSpec, type RasterSpec, showDifference, showRaster } from "./rasterLayers";
+import { type ScenarioSpec, showScenario } from "./scenarioLayers";
 import {
   LAKE_LAYER_ID,
   type StyleInputs,
@@ -82,6 +83,8 @@ export interface MapViewProps {
   outlines: OutlineSpec | null;
   /** Invisible City route or reach result. */
   mobility: MobilitySpec | null;
+  /** Scenario points and result. */
+  scenario: ScenarioSpec | null;
   onMap: (map: MapLibreMap | null) => void;
 }
 
@@ -96,6 +99,7 @@ export function MapView({
   difference,
   outlines,
   mobility,
+  scenario,
   onMap,
 }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -240,8 +244,11 @@ export function MapView({
     window.addEventListener("hashchange", onHashChange);
 
     const interactive = () => INTERACTIVE_LAYERS.filter((id) => map.getLayer(id));
+    const scenarioActive = () =>
+      inputs.current.moduleId === "scenarios" && scenarioTakesClicks(store().scenario);
     const toolActive = () =>
-      inputs.current.moduleId === "invisible-city" && store().systems.tool !== "none";
+      scenarioActive() ||
+      (inputs.current.moduleId === "invisible-city" && store().systems.tool !== "none");
     let hovered: FeatureRef | null = null;
     const setHover = (next: FeatureRef | null) => {
       if (hovered) map.setFeatureState(hovered, { hover: false });
@@ -266,6 +273,10 @@ export function MapView({
     });
 
     const selectAt = (point: maplibregl.PointLike, lngLat: maplibregl.LngLat) => {
+      if (scenarioActive()) {
+        store().addScenarioPoint([lngLat.lng, lngLat.lat]);
+        return;
+      }
       if (toolActive()) {
         store().addToolPoint([lngLat.lng, lngLat.lat]);
         return;
@@ -415,6 +426,11 @@ export function MapView({
     if (!map) return;
     return whenLayer(map, PIN_LAYER, () => showMobility(map, mobility));
   }, [mobility, styleKey]);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    return whenLayer(map, PIN_LAYER, () => showScenario(map, scenario));
+  }, [scenario, styleKey]);
 
   // Compare mode: this map shows the left epoch as a fill.
   useEffect(() => {

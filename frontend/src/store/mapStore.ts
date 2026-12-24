@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { CoordFormat, Layer, Provenance } from "../types";
+import type { CoordFormat, Layer, Provenance, ScenarioCase } from "../types";
 
 export interface FeatureSelection {
   kind: "feature";
@@ -84,6 +84,42 @@ interface MapState {
   /** Stories: the open story and the chapter the map is showing. */
   story: StoryState;
   setStory: (patch: Partial<StoryState>) => void;
+
+  /** Scenarios: the case being asked and its inputs. */
+  scenario: ScenarioState;
+  setScenario: (patch: Partial<ScenarioState>) => void;
+  /** Add a clicked point; once every point is set only a single-point case takes more. */
+  addScenarioPoint: (lngLat: [number, number]) => void;
+}
+
+export interface ScenarioState {
+  case: ScenarioCase;
+  /** In the order SCENARIO_POINTS lists them. */
+  points: [number, number][];
+  speedKph: number;
+  lakeId: string | null;
+  epochId: string | null;
+  radiusM: number;
+  sharePercent: number;
+}
+
+/** What each map click means, in order. */
+export const SCENARIO_POINTS: Record<ScenarioCase, string[]> = {
+  road_closure: ["the road to close", "the start of the trip", "the destination"],
+  corridor: [
+    "one end of the new road",
+    "its other end",
+    "the start of the trip",
+    "the destination",
+  ],
+  lake_restoration: [],
+  added_green: ["the centre of the circle"],
+};
+
+/** Whether the next map click belongs to the scenario rather than to feature selection. */
+export function scenarioTakesClicks({ case: id, points }: ScenarioState): boolean {
+  const needed = SCENARIO_POINTS[id].length;
+  return points.length < needed || needed === 1;
 }
 
 export interface StoryState {
@@ -232,4 +268,22 @@ export const useMapStore = create<MapState>((set) => ({
 
   story: { id: null, chapterId: null },
   setStory: (patch) => set((state) => ({ story: { ...state.story, ...patch } })),
+
+  scenario: {
+    case: "road_closure",
+    points: [],
+    speedKph: 60,
+    lakeId: null,
+    epochId: null,
+    radiusM: 500,
+    sharePercent: 50,
+  },
+  setScenario: (patch) => set((state) => ({ scenario: { ...state.scenario, ...patch } })),
+  addScenarioPoint: (lngLat) =>
+    set((state) => {
+      if (!scenarioTakesClicks(state.scenario)) return state;
+      const single = SCENARIO_POINTS[state.scenario.case].length === 1;
+      const points = single ? [lngLat] : [...state.scenario.points, lngLat];
+      return { scenario: { ...state.scenario, points } };
+    }),
 }));

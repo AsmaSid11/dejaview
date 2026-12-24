@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { ApiError, api, type LngLat } from "../services/api";
+import type { ScenarioRequest } from "../types";
 
 export const CITY_ID = "hyderabad";
 
@@ -140,6 +141,23 @@ export const useStory = (storyId: string | null) =>
     queryFn: ({ signal }) => api.story(CITY_ID, storyId!, signal),
     enabled: storyId !== null,
     staleTime: 5 * 60_000,
+    retry: noRetryOnClientError,
+  });
+
+export const useScenarioCatalog = (enabled: boolean) =>
+  useQuery({
+    queryKey: ["scenarios", CITY_ID],
+    queryFn: ({ signal }) => api.scenarios(CITY_ID, signal),
+    enabled,
+  });
+
+/** A scenario is a pure function of its inputs, so the request is the cache key. */
+export const useScenarioRun = (request: ScenarioRequest | null) =>
+  useQuery({
+    queryKey: ["scenario", request],
+    queryFn: ({ signal }) => api.runScenario(request!, signal),
+    enabled: request !== null,
+    staleTime: Infinity,
     retry: noRetryOnClientError,
   });
 

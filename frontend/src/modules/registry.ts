@@ -60,6 +60,16 @@ export const MODULES: ModuleDef[] = [
     status:
       "Every sentence cites a published source or a dataset, and numbers are computed from DejaView's datasets when you open the story; a figure that cannot be computed here is marked missing, with the reason. Not published yet: transport corridors, for want of a verified source.",
   },
+  {
+    id: "scenarios",
+    path: "/scenarios",
+    label: "Scenarios",
+    title: "The city that could be",
+    intro:
+      "Change one thing and see what follows directly from it. Violet marks what is imagined; everything else is what DejaView measured or mapped.",
+    status:
+      "Four simplified scenarios computed from the same data as the other modules. They are not forecasts or proposals: traffic, flooding, temperature, cost and land ownership are left out, and confidence is always low.",
+  },
 ];
 
 export function moduleForPath(pathname: string): ModuleDef | undefined {
