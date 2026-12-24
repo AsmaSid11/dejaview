@@ -13,6 +13,8 @@ Built-up change always comes from GHSL, one model compared with itself.
 
 from __future__ import annotations
 
+import hashlib
+import json
 from dataclasses import dataclass
 from datetime import date
 from functools import lru_cache
@@ -215,11 +217,20 @@ def _epoch_key(registry: Registry, city_id: str, epoch_id: str) -> EpochKey:
 _ZONE_CACHE: dict[tuple[Any, ...], NDArray[np.int32]] = {}
 
 
+def areas_key(areas: list[AreaShape]) -> str:
+    """Changes when a polygon does, not only when ids do: `just db-seed` can reload a ward
+    with the same OSM id and a new boundary while the API runs."""
+    digest = hashlib.sha256()
+    for a in areas:
+        digest.update(json.dumps([a.id, a.geometry]).encode())
+    return digest.hexdigest()
+
+
 def ward_zones(
     city_id: str, areas: list[AreaShape], transform: rasterio.Affine, shape: tuple[int, int]
 ) -> NDArray[np.int32]:
-    """Ward labels 1..n by pixel centre; 0 outside every ward. Cached per grid and ward set."""
-    key = (city_id, tuple(a.id for a in areas), tuple(transform), shape)
+    """Ward labels 1..n by pixel centre; 0 outside every ward. Cached per grid and polygons."""
+    key = (city_id, areas_key(areas), tuple(transform), shape)
     if key not in _ZONE_CACHE:
         if len(_ZONE_CACHE) > 8:
             _ZONE_CACHE.clear()
@@ -568,7 +579,7 @@ def change_report(
         key_a,
         key_b,
         full,
-        tuple(s.id for s in areas),
+        areas_key(areas),
         (ghsl[0].year, ghsl[1].year) if ghsl else None,
         ghsl_path.stat().st_mtime if ghsl_path.is_file() else None,
     )

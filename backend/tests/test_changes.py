@@ -224,6 +224,22 @@ def test_same_instrument_and_season_compares_every_class(
     assert w1["confidence"]["level"] in {"high", "medium", "low"}
 
 
+def test_a_redrawn_ward_with_the_same_id_is_recomputed(
+    client: TestClient, data_dir: Path, features: list[FeatureLookup]
+):
+    build_fixture(data_dir)
+    x0, y0 = _origin()
+    wards = Wards()
+    features[0] = wards
+    before = _get(client, "c1990", "c2005").json()["areas"][0]
+    wards.areas = lambda city_id, kind: [  # type: ignore[method-assign]
+        AreaShape("r1", "Ward 1 West", 180_000.0, _square(x0, y0, 300, 300)),
+        AreaShape("r2", "Ward 2 East", 360_000.0, _square(x0 + 300, y0, 300, 600)),
+    ]
+    after = _get(client, "c1990", "c2005").json()["areas"][0]
+    assert (before["area_m2"], after["area_m2"]) == (200 * PX, 100 * PX)
+
+
 def test_cross_instrument_pairs_compare_open_water_only(
     client: TestClient, data_dir: Path, wards: None
 ):
