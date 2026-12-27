@@ -26,7 +26,13 @@
           "type": "integer"
         }
       },
-      "required": ["case", "city_id", "center", "radius_m", "share_percent"],
+      "required": [
+        "case",
+        "city_id",
+        "center",
+        "radius_m",
+        "share_percent"
+      ],
       "title": "AddedGreenRequest",
       "type": "object"
     },
@@ -85,7 +91,10 @@
           "type": "string"
         },
         "kind": {
-          "enum": ["city", "ward"],
+          "enum": [
+            "city",
+            "ward"
+          ],
           "type": "string"
         },
         "mean_ndvi_after": {
@@ -151,7 +160,14 @@
           "description": "3x3 Landsat classes, rows earlier, columns later; like-for-like pairs only"
         }
       },
-      "required": ["id", "name", "kind", "area_m2", "observed_fraction", "reportable"],
+      "required": [
+        "id",
+        "name",
+        "kind",
+        "area_m2",
+        "observed_fraction",
+        "reportable"
+      ],
       "title": "AreaChange",
       "type": "object"
     },
@@ -179,7 +195,12 @@
           "type": "number"
         }
       },
-      "required": ["west", "south", "east", "north"],
+      "required": [
+        "west",
+        "south",
+        "east",
+        "north"
+      ],
       "title": "BBox",
       "type": "object"
     },
@@ -271,7 +292,11 @@
           "type": "number"
         }
       },
-      "required": ["lon", "lat", "zoom"],
+      "required": [
+        "lon",
+        "lat",
+        "zoom"
+      ],
       "title": "Camera",
       "type": "object"
     },
@@ -285,14 +310,26 @@
           "type": "string"
         },
         "id": {
-          "enum": ["water", "green", "other", "open", "partly_built", "mostly_built"],
+          "enum": [
+            "water",
+            "green",
+            "other",
+            "open",
+            "partly_built",
+            "mostly_built"
+          ],
           "type": "string"
         },
         "label": {
           "type": "string"
         }
       },
-      "required": ["id", "label", "color", "definition"],
+      "required": [
+        "id",
+        "label",
+        "color",
+        "definition"
+      ],
       "title": "ChangeClass",
       "type": "object"
     },
@@ -321,7 +358,14 @@
           "type": "integer"
         }
       },
-      "required": ["id", "label", "date_range", "platforms", "scene_count", "median_day_of_year"],
+      "required": [
+        "id",
+        "label",
+        "date_range",
+        "platforms",
+        "scene_count",
+        "median_day_of_year"
+      ],
       "title": "ChangeEpoch",
       "type": "object"
     },
@@ -372,7 +416,14 @@
         "compared_classes": {
           "description": "Landsat classes whose change is reported for this pair",
           "items": {
-            "enum": ["water", "green", "other", "open", "partly_built", "mostly_built"],
+            "enum": [
+              "water",
+              "green",
+              "other",
+              "open",
+              "partly_built",
+              "mostly_built"
+            ],
             "type": "string"
           },
           "type": "array"
@@ -406,7 +457,11 @@
           "type": "number"
         },
         "method": {
-          "enum": ["observed", "derived", "simulated"],
+          "enum": [
+            "observed",
+            "derived",
+            "simulated"
+          ],
           "type": "string"
         },
         "overlay_coordinates": {
@@ -548,7 +603,10 @@
           "$ref": "#/$defs/PageMeta"
         }
       },
-      "required": ["items", "page"],
+      "required": [
+        "items",
+        "page"
+      ],
       "title": "CityList",
       "type": "object"
     },
@@ -562,7 +620,14 @@
           "type": "number"
         },
         "class_id": {
-          "enum": ["water", "green", "other", "open", "partly_built", "mostly_built"],
+          "enum": [
+            "water",
+            "green",
+            "other",
+            "open",
+            "partly_built",
+            "mostly_built"
+          ],
           "type": "string"
         },
         "gained_m2": {
@@ -574,7 +639,13 @@
           "type": "number"
         }
       },
-      "required": ["class_id", "before_m2", "after_m2", "gained_m2", "lost_m2"],
+      "required": [
+        "class_id",
+        "before_m2",
+        "after_m2",
+        "gained_m2",
+        "lost_m2"
+      ],
       "title": "ClassChange",
       "type": "object"
     },
@@ -595,14 +666,22 @@
           "description": "Null when the finding is unavailable, or is a scenario: neither is scored"
         },
         "level": {
-          "enum": ["high", "medium", "low", "unavailable"],
+          "enum": [
+            "high",
+            "medium",
+            "low",
+            "unavailable"
+          ],
           "type": "string"
         },
         "reason": {
           "type": "string"
         }
       },
-      "required": ["level", "reason"],
+      "required": [
+        "level",
+        "reason"
+      ],
       "title": "Confidence",
       "type": "object"
     },
@@ -682,7 +761,15 @@
           "$ref": "#/$defs/LonLat"
         }
       },
-      "required": ["case", "city_id", "start", "end", "origin", "destination", "speed_kph"],
+      "required": [
+        "case",
+        "city_id",
+        "start",
+        "end",
+        "origin",
+        "destination",
+        "speed_kph"
+      ],
       "title": "CorridorRequest",
       "type": "object"
     },
@@ -746,7 +833,11 @@
           "type": "array"
         },
         "method": {
-          "enum": ["observed", "derived", "simulated"],
+          "enum": [
+            "observed",
+            "derived",
+            "simulated"
+          ],
           "type": "string"
         },
         "name": {
@@ -784,7 +875,13 @@
           "default": null
         },
         "status": {
-          "enum": ["planned", "ingested", "blocked", "deferred", "not_used"],
+          "enum": [
+            "planned",
+            "ingested",
+            "blocked",
+            "deferred",
+            "not_used"
+          ],
           "type": "string"
         },
         "url": {
@@ -829,7 +926,10 @@
           "$ref": "#/$defs/PageMeta"
         }
       },
-      "required": ["items", "page"],
+      "required": [
+        "items",
+        "page"
+      ],
       "title": "DatasetList",
       "type": "object"
     },
@@ -846,7 +946,10 @@
           "type": "integer"
         }
       },
-      "required": ["version", "datasets"],
+      "required": [
+        "version",
+        "datasets"
+      ],
       "title": "DatasetManifest",
       "type": "object"
     },
@@ -862,7 +965,10 @@
           "type": "string"
         }
       },
-      "required": ["start", "end"],
+      "required": [
+        "start",
+        "end"
+      ],
       "title": "DateRange",
       "type": "object"
     },
@@ -912,7 +1018,11 @@
         },
         "method": {
           "default": "derived",
-          "enum": ["observed", "derived", "simulated"],
+          "enum": [
+            "observed",
+            "derived",
+            "simulated"
+          ],
           "type": "string"
         },
         "provenance": {
@@ -962,7 +1072,10 @@
           "default": null
         }
       },
-      "required": ["city_id", "available"],
+      "required": [
+        "city_id",
+        "available"
+      ],
       "title": "DensityReport",
       "type": "object"
     },
@@ -974,7 +1087,11 @@
           "type": "string"
         },
         "method": {
-          "enum": ["observed", "derived", "simulated"],
+          "enum": [
+            "observed",
+            "derived",
+            "simulated"
+          ],
           "type": "string"
         },
         "note": {
@@ -994,7 +1111,11 @@
           "type": "integer"
         }
       },
-      "required": ["label", "year", "method"],
+      "required": [
+        "label",
+        "year",
+        "method"
+      ],
       "title": "Epoch",
       "type": "object"
     },
@@ -1005,7 +1126,9 @@
           "$ref": "#/$defs/ErrorDetail"
         }
       },
-      "required": ["error"],
+      "required": [
+        "error"
+      ],
       "title": "ErrorBody",
       "type": "object"
     },
@@ -1023,7 +1146,10 @@
           "type": "string"
         }
       },
-      "required": ["code", "message"],
+      "required": [
+        "code",
+        "message"
+      ],
       "title": "ErrorDetail",
       "type": "object"
     },
@@ -1063,7 +1189,13 @@
           ]
         }
       },
-      "required": ["city_id", "available", "unavailable_reason", "items", "provenance"],
+      "required": [
+        "city_id",
+        "available",
+        "unavailable_reason",
+        "items",
+        "provenance"
+      ],
       "title": "Gazetteer",
       "type": "object"
     },
@@ -1087,7 +1219,13 @@
           "type": "string"
         }
       },
-      "required": ["name", "kind", "lon", "lat", "osm_id"],
+      "required": [
+        "name",
+        "kind",
+        "lon",
+        "lat",
+        "osm_id"
+      ],
       "title": "GazetteerEntry",
       "type": "object"
     },
@@ -1095,11 +1233,17 @@
       "additionalProperties": false,
       "properties": {
         "basemap_archive": {
-          "enum": ["present", "missing"],
+          "enum": [
+            "present",
+            "missing"
+          ],
           "type": "string"
         },
         "database": {
-          "enum": ["ok", "unavailable"],
+          "enum": [
+            "ok",
+            "unavailable"
+          ],
           "type": "string"
         },
         "database_detail": {
@@ -1121,7 +1265,12 @@
           "type": "string"
         }
       },
-      "required": ["status", "version", "database", "basemap_archive"],
+      "required": [
+        "status",
+        "version",
+        "database",
+        "basemap_archive"
+      ],
       "title": "HealthResponse",
       "type": "object"
     },
@@ -1180,7 +1329,12 @@
           "type": "string"
         }
       },
-      "required": ["date", "source", "tile_url_template", "provenance"],
+      "required": [
+        "date",
+        "source",
+        "tile_url_template",
+        "provenance"
+      ],
       "title": "HistoricalImagery",
       "type": "object"
     },
@@ -1233,7 +1387,10 @@
           "description": "Source of name and neighbourhood, when either is set"
         }
       },
-      "required": ["lat", "lon"],
+      "required": [
+        "lat",
+        "lon"
+      ],
       "title": "InspectLocation",
       "type": "object"
     },
@@ -1278,7 +1435,10 @@
           "type": "array"
         }
       },
-      "required": ["city_id", "location"],
+      "required": [
+        "city_id",
+        "location"
+      ],
       "title": "InspectResponse",
       "type": "object"
     },
@@ -1287,7 +1447,11 @@
       "properties": {
         "boundary_type": {
           "description": "The only boundary type measured here",
-          "enum": ["official", "ftl", "observed_extent"],
+          "enum": [
+            "official",
+            "ftl",
+            "observed_extent"
+          ],
           "type": "string"
         },
         "caveats": {
@@ -1411,7 +1575,11 @@
           "type": "string"
         },
         "method": {
-          "enum": ["observed", "derived", "simulated"],
+          "enum": [
+            "observed",
+            "derived",
+            "simulated"
+          ],
           "type": "string"
         },
         "months": {
@@ -1579,7 +1747,12 @@
           "type": "string"
         }
       },
-      "required": ["case", "city_id", "lake_id", "epoch_id"],
+      "required": [
+        "case",
+        "city_id",
+        "lake_id",
+        "epoch_id"
+      ],
       "title": "LakeRestorationRequest",
       "type": "object"
     },
@@ -1612,7 +1785,15 @@
           "type": "string"
         }
       },
-      "required": ["id", "name", "osm_id", "lon", "lat", "osm_area_m2", "areas"],
+      "required": [
+        "id",
+        "name",
+        "osm_id",
+        "lon",
+        "lat",
+        "osm_area_m2",
+        "areas"
+      ],
       "title": "LakeSummary",
       "type": "object"
     },
@@ -1668,7 +1849,12 @@
           "description": "Raw value when the product is continuous, e.g. built-up m\u00b2"
         }
       },
-      "required": ["classification", "epoch_label", "provenance", "confidence"],
+      "required": [
+        "classification",
+        "epoch_label",
+        "provenance",
+        "confidence"
+      ],
       "title": "LandCoverSample",
       "type": "object"
     },
@@ -1689,14 +1875,23 @@
           "type": "string"
         },
         "group": {
-          "enum": ["basemap", "overlay"],
+          "enum": [
+            "basemap",
+            "overlay"
+          ],
           "type": "string"
         },
         "id": {
           "type": "string"
         },
         "identity": {
-          "enum": ["current", "historical", "environmental", "simulated", "neutral"],
+          "enum": [
+            "current",
+            "historical",
+            "environmental",
+            "simulated",
+            "neutral"
+          ],
           "type": "string"
         },
         "label": {
@@ -1796,7 +1991,10 @@
           "type": "string"
         },
         "group": {
-          "enum": ["basemap", "overlay"],
+          "enum": [
+            "basemap",
+            "overlay"
+          ],
           "type": "string"
         },
         "id": {
@@ -1804,7 +2002,13 @@
           "type": "string"
         },
         "identity": {
-          "enum": ["current", "historical", "environmental", "simulated", "neutral"],
+          "enum": [
+            "current",
+            "historical",
+            "environmental",
+            "simulated",
+            "neutral"
+          ],
           "type": "string"
         },
         "label": {
@@ -1887,7 +2091,10 @@
           "type": "array"
         }
       },
-      "required": ["city_id", "items"],
+      "required": [
+        "city_id",
+        "items"
+      ],
       "title": "LayerList",
       "type": "object"
     },
@@ -1900,7 +2107,12 @@
           "type": "string"
         },
         "kind": {
-          "enum": ["pmtiles-vector", "pmtiles-raster", "geojson", "cog"],
+          "enum": [
+            "pmtiles-vector",
+            "pmtiles-raster",
+            "geojson",
+            "cog"
+          ],
           "type": "string"
         },
         "path": {
@@ -1908,7 +2120,10 @@
           "type": "string"
         }
       },
-      "required": ["kind", "path"],
+      "required": [
+        "kind",
+        "path"
+      ],
       "title": "LayerSource",
       "type": "object"
     },
@@ -1923,11 +2138,22 @@
           "type": "string"
         },
         "shape": {
-          "enum": ["fill", "line", "dashed-line", "dotted-line", "point", "label"],
+          "enum": [
+            "fill",
+            "line",
+            "dashed-line",
+            "dotted-line",
+            "point",
+            "label"
+          ],
           "type": "string"
         }
       },
-      "required": ["label", "color", "shape"],
+      "required": [
+        "label",
+        "color",
+        "shape"
+      ],
       "title": "LegendItem",
       "type": "object"
     },
@@ -1945,7 +2171,10 @@
           "type": "number"
         }
       },
-      "required": ["lon", "lat"],
+      "required": [
+        "lon",
+        "lat"
+      ],
       "title": "LonLat",
       "type": "object"
     },
@@ -1979,7 +2208,11 @@
         "boundary_type": {
           "anyOf": [
             {
-              "enum": ["official", "ftl", "observed_extent"],
+              "enum": [
+                "official",
+                "ftl",
+                "observed_extent"
+              ],
               "type": "string"
             },
             {
@@ -2014,7 +2247,12 @@
           "$ref": "#/$defs/Provenance"
         }
       },
-      "required": ["feature_id", "kind", "distance_m", "provenance"],
+      "required": [
+        "feature_id",
+        "kind",
+        "distance_m",
+        "provenance"
+      ],
       "title": "NearbyFeature",
       "type": "object"
     },
@@ -2106,7 +2344,11 @@
         },
         "method": {
           "default": "derived",
-          "enum": ["observed", "derived", "simulated"],
+          "enum": [
+            "observed",
+            "derived",
+            "simulated"
+          ],
           "type": "string"
         },
         "nodes": {
@@ -2166,7 +2408,10 @@
           "default": null
         }
       },
-      "required": ["city_id", "available"],
+      "required": [
+        "city_id",
+        "available"
+      ],
       "title": "NetworkSummary",
       "type": "object"
     },
@@ -2183,7 +2428,11 @@
           "type": "string"
         },
         "method": {
-          "enum": ["observed", "derived", "simulated"],
+          "enum": [
+            "observed",
+            "derived",
+            "simulated"
+          ],
           "type": "string"
         },
         "provenance": {
@@ -2196,7 +2445,14 @@
           "type": "string"
         }
       },
-      "required": ["description", "method", "from_label", "to_label", "provenance", "confidence"],
+      "required": [
+        "description",
+        "method",
+        "from_label",
+        "to_label",
+        "provenance",
+        "confidence"
+      ],
       "title": "ObservedChange",
       "type": "object"
     },
@@ -2217,7 +2473,11 @@
           "type": "integer"
         }
       },
-      "required": ["limit", "offset", "total"],
+      "required": [
+        "limit",
+        "offset",
+        "total"
+      ],
       "title": "PageMeta",
       "type": "object"
     },
@@ -2253,7 +2513,11 @@
           "type": "array"
         },
         "method": {
-          "enum": ["observed", "derived", "simulated"],
+          "enum": [
+            "observed",
+            "derived",
+            "simulated"
+          ],
           "type": "string"
         },
         "observation_date": {
@@ -2334,7 +2598,11 @@
           "type": "integer"
         }
       },
-      "required": ["minutes", "area_km2", "geometry"],
+      "required": [
+        "minutes",
+        "area_km2",
+        "geometry"
+      ],
       "title": "ReachBand",
       "type": "object"
     },
@@ -2362,7 +2630,11 @@
         },
         "method": {
           "default": "derived",
-          "enum": ["observed", "derived", "simulated"],
+          "enum": [
+            "observed",
+            "derived",
+            "simulated"
+          ],
           "type": "string"
         },
         "origin": {
@@ -2375,7 +2647,14 @@
           "type": "array"
         }
       },
-      "required": ["city_id", "origin", "buffer_m", "bands", "caveats", "provenance"],
+      "required": [
+        "city_id",
+        "origin",
+        "buffer_m",
+        "bands",
+        "caveats",
+        "provenance"
+      ],
       "title": "ReachResult",
       "type": "object"
     },
@@ -2393,7 +2672,11 @@
           "type": "number"
         }
       },
-      "required": ["epoch_id", "label", "loss_m2"],
+      "required": [
+        "epoch_id",
+        "label",
+        "loss_m2"
+      ],
       "title": "RestorableEpoch",
       "type": "object"
     },
@@ -2419,7 +2702,13 @@
           "type": "string"
         }
       },
-      "required": ["lake_id", "name", "lon", "lat", "epochs"],
+      "required": [
+        "lake_id",
+        "name",
+        "lon",
+        "lat",
+        "epochs"
+      ],
       "title": "RestorableLake",
       "type": "object"
     },
@@ -2445,7 +2734,13 @@
           "$ref": "#/$defs/LonLat"
         }
       },
-      "required": ["case", "city_id", "closed_at", "origin", "destination"],
+      "required": [
+        "case",
+        "city_id",
+        "closed_at",
+        "origin",
+        "destination"
+      ],
       "title": "RoadClosureRequest",
       "type": "object"
     },
@@ -2478,7 +2773,11 @@
         },
         "method": {
           "default": "derived",
-          "enum": ["observed", "derived", "simulated"],
+          "enum": [
+            "observed",
+            "derived",
+            "simulated"
+          ],
           "type": "string"
         },
         "origin": {
@@ -2532,7 +2831,11 @@
           "type": "array"
         }
       },
-      "required": ["city_id", "cases", "lakes"],
+      "required": [
+        "city_id",
+        "cases",
+        "lakes"
+      ],
       "title": "ScenarioCatalog",
       "type": "object"
     },
@@ -2549,7 +2852,12 @@
           "type": "boolean"
         },
         "case": {
-          "enum": ["road_closure", "corridor", "lake_restoration", "added_green"],
+          "enum": [
+            "road_closure",
+            "corridor",
+            "lake_restoration",
+            "added_green"
+          ],
           "type": "string"
         },
         "label": {
@@ -2576,7 +2884,14 @@
           "default": null
         }
       },
-      "required": ["case", "label", "question", "available", "assumptions", "limitations"],
+      "required": [
+        "case",
+        "label",
+        "question",
+        "available",
+        "assumptions",
+        "limitations"
+      ],
       "title": "ScenarioDefinition",
       "type": "object"
     },
@@ -2632,11 +2947,19 @@
           "default": null
         },
         "unit": {
-          "enum": ["s", "m", "m2", "share"],
+          "enum": [
+            "s",
+            "m",
+            "m2",
+            "share"
+          ],
           "type": "string"
         }
       },
-      "required": ["label", "unit"],
+      "required": [
+        "label",
+        "unit"
+      ],
       "title": "ScenarioFigure",
       "type": "object"
     },
@@ -2650,7 +2973,10 @@
           "type": "string"
         }
       },
-      "required": ["label", "value"],
+      "required": [
+        "label",
+        "value"
+      ],
       "title": "ScenarioInput",
       "type": "object"
     },
@@ -2664,7 +2990,12 @@
           "type": "array"
         },
         "case": {
-          "enum": ["road_closure", "corridor", "lake_restoration", "added_green"],
+          "enum": [
+            "road_closure",
+            "corridor",
+            "lake_restoration",
+            "added_green"
+          ],
           "type": "string"
         },
         "city_id": {
@@ -2702,7 +3033,11 @@
         },
         "method": {
           "default": "simulated",
-          "enum": ["observed", "derived", "simulated"],
+          "enum": [
+            "observed",
+            "derived",
+            "simulated"
+          ],
           "type": "string"
         },
         "provenance": {
@@ -2755,7 +3090,13 @@
           "type": "number"
         }
       },
-      "required": ["lon", "lat", "snapped_lon", "snapped_lat", "snap_distance_m"],
+      "required": [
+        "lon",
+        "lat",
+        "snapped_lon",
+        "snapped_lat",
+        "snap_distance_m"
+      ],
       "title": "SnappedPoint",
       "type": "object"
     },
@@ -2773,7 +3114,11 @@
           "type": "number"
         }
       },
-      "required": ["road_class", "label", "speed_kph"],
+      "required": [
+        "road_class",
+        "label",
+        "speed_kph"
+      ],
       "title": "SpeedClass",
       "type": "object"
     },
@@ -2948,7 +3293,13 @@
           "type": "string"
         }
       },
-      "required": ["id", "title", "camera", "layers", "sentences"],
+      "required": [
+        "id",
+        "title",
+        "camera",
+        "layers",
+        "sentences"
+      ],
       "title": "StoryChapter",
       "type": "object"
     },
@@ -2968,7 +3319,11 @@
           "$ref": "#/$defs/PageMeta"
         }
       },
-      "required": ["city_id", "items", "page"],
+      "required": [
+        "city_id",
+        "items",
+        "page"
+      ],
       "title": "StoryList",
       "type": "object"
     },
@@ -2985,7 +3340,11 @@
           "type": "string"
         },
         "method": {
-          "enum": ["observed", "derived", "simulated"],
+          "enum": [
+            "observed",
+            "derived",
+            "simulated"
+          ],
           "type": "string"
         },
         "series_id": {
@@ -2995,7 +3354,14 @@
           "type": "string"
         }
       },
-      "required": ["series_id", "epoch_id", "label", "tile_url", "method", "attribution"],
+      "required": [
+        "series_id",
+        "epoch_id",
+        "label",
+        "tile_url",
+        "method",
+        "attribution"
+      ],
       "title": "StoryRaster",
       "type": "object"
     },
@@ -3043,7 +3409,10 @@
           "type": "string"
         },
         "kind": {
-          "enum": ["dataset", "web"],
+          "enum": [
+            "dataset",
+            "web"
+          ],
           "type": "string"
         },
         "published": {
@@ -3084,7 +3453,11 @@
           "default": null
         }
       },
-      "required": ["id", "kind", "title"],
+      "required": [
+        "id",
+        "kind",
+        "title"
+      ],
       "title": "StoryReference",
       "type": "object"
     },
@@ -3105,7 +3478,11 @@
         "methods": {
           "description": "How its figures came to exist; empty for prose",
           "items": {
-            "enum": ["observed", "derived", "simulated"],
+            "enum": [
+              "observed",
+              "derived",
+              "simulated"
+            ],
             "type": "string"
           },
           "type": "array"
@@ -3133,7 +3510,11 @@
           "default": null
         }
       },
-      "required": ["text", "available", "citations"],
+      "required": [
+        "text",
+        "available",
+        "citations"
+      ],
       "title": "StorySentence",
       "type": "object"
     },
@@ -3157,7 +3538,13 @@
           "type": "string"
         }
       },
-      "required": ["id", "title", "dek", "published", "chapters"],
+      "required": [
+        "id",
+        "title",
+        "dek",
+        "published",
+        "chapters"
+      ],
       "title": "StorySummary",
       "type": "object"
     },
@@ -3174,7 +3561,10 @@
           "type": "array"
         }
       },
-      "required": ["city_id", "series"],
+      "required": [
+        "city_id",
+        "series"
+      ],
       "title": "Timeline",
       "type": "object"
     },
@@ -3238,7 +3628,11 @@
           "type": "integer"
         },
         "method": {
-          "enum": ["observed", "derived", "simulated"],
+          "enum": [
+            "observed",
+            "derived",
+            "simulated"
+          ],
           "type": "string"
         },
         "pixel_size_m": {
@@ -3320,7 +3714,11 @@
           "type": "string"
         },
         "method": {
-          "enum": ["observed", "derived", "simulated"],
+          "enum": [
+            "observed",
+            "derived",
+            "simulated"
+          ],
           "type": "string"
         },
         "note": {
@@ -3349,7 +3747,14 @@
           "type": "integer"
         }
       },
-      "required": ["id", "label", "year", "method", "available", "tile_url"],
+      "required": [
+        "id",
+        "label",
+        "year",
+        "method",
+        "available",
+        "tile_url"
+      ],
       "title": "TimelineEpoch",
       "type": "object"
     },
@@ -3383,7 +3788,12 @@
           "type": "integer"
         }
       },
-      "required": ["id", "label", "year", "path"],
+      "required": [
+        "id",
+        "label",
+        "year",
+        "path"
+      ],
       "title": "TimelineEpochConfig",
       "type": "object"
     },
@@ -3394,7 +3804,11 @@
           "type": "boolean"
         },
         "comparison": {
-          "enum": ["difference", "side_by_side", "none"],
+          "enum": [
+            "difference",
+            "side_by_side",
+            "none"
+          ],
           "type": "string"
         },
         "comparison_note": {
@@ -3410,7 +3824,10 @@
         "difference": {
           "anyOf": [
             {
-              "enum": ["water", "built_up"],
+              "enum": [
+                "water",
+                "built_up"
+              ],
               "type": "string"
             },
             {
@@ -3428,7 +3845,13 @@
           "type": "string"
         },
         "identity": {
-          "enum": ["current", "historical", "environmental", "simulated", "neutral"],
+          "enum": [
+            "current",
+            "historical",
+            "environmental",
+            "simulated",
+            "neutral"
+          ],
           "type": "string"
         },
         "label": {
@@ -3488,7 +3911,11 @@
           "type": "string"
         },
         "comparison": {
-          "enum": ["difference", "side_by_side", "none"],
+          "enum": [
+            "difference",
+            "side_by_side",
+            "none"
+          ],
           "type": "string"
         },
         "comparison_note": {
@@ -3503,7 +3930,10 @@
         "difference": {
           "anyOf": [
             {
-              "enum": ["water", "built_up"],
+              "enum": [
+                "water",
+                "built_up"
+              ],
               "type": "string"
             },
             {
@@ -3523,7 +3953,13 @@
           "type": "string"
         },
         "identity": {
-          "enum": ["current", "historical", "environmental", "simulated", "neutral"],
+          "enum": [
+            "current",
+            "historical",
+            "environmental",
+            "simulated",
+            "neutral"
+          ],
           "type": "string"
         },
         "label": {
@@ -3559,14 +3995,21 @@
       "additionalProperties": false,
       "properties": {
         "boundary_type": {
-          "enum": ["official", "ftl", "observed_extent"],
+          "enum": [
+            "official",
+            "ftl",
+            "observed_extent"
+          ],
           "type": "string"
         },
         "reason": {
           "type": "string"
         }
       },
-      "required": ["boundary_type", "reason"],
+      "required": [
+        "boundary_type",
+        "reason"
+      ],
       "title": "UnavailableBoundary",
       "type": "object"
     },
@@ -3605,7 +4048,11 @@
         },
         "method": {
           "default": "derived",
-          "enum": ["observed", "derived", "simulated"],
+          "enum": [
+            "observed",
+            "derived",
+            "simulated"
+          ],
           "type": "string"
         },
         "p2_c": {
@@ -3699,7 +4146,10 @@
           "default": null
         }
       },
-      "required": ["city_id", "available"],
+      "required": [
+        "city_id",
+        "available"
+      ],
       "title": "UrbanHeatReport",
       "type": "object"
     },
@@ -3770,7 +4220,12 @@
           "description": "Modelled, rounded to 100"
         }
       },
-      "required": ["id", "name", "area_km2", "reportable"],
+      "required": [
+        "id",
+        "name",
+        "area_km2",
+        "reportable"
+      ],
       "title": "WardDensity",
       "type": "object"
     },
@@ -3817,7 +4272,12 @@
           "type": "boolean"
         }
       },
-      "required": ["id", "name", "area_km2", "reportable"],
+      "required": [
+        "id",
+        "name",
+        "area_km2",
+        "reportable"
+      ],
       "title": "WardFigure",
       "type": "object"
     },
@@ -3891,7 +4351,13 @@
           "type": "boolean"
         }
       },
-      "required": ["id", "name", "area_km2", "reportable", "observed_fraction"],
+      "required": [
+        "id",
+        "name",
+        "area_km2",
+        "reportable",
+        "observed_fraction"
+      ],
       "title": "WardHeat",
       "type": "object"
     },
@@ -3899,7 +4365,11 @@
       "additionalProperties": false,
       "properties": {
         "boundary_type": {
-          "enum": ["official", "ftl", "observed_extent"],
+          "enum": [
+            "official",
+            "ftl",
+            "observed_extent"
+          ],
           "type": "string"
         },
         "city_id": {
@@ -3936,11 +4406,25 @@
           "$ref": "#/$defs/Provenance"
         },
         "season": {
-          "enum": ["pre_monsoon", "monsoon", "post_monsoon", "winter", "annual", "unknown"],
+          "enum": [
+            "pre_monsoon",
+            "monsoon",
+            "post_monsoon",
+            "winter",
+            "annual",
+            "unknown"
+          ],
           "type": "string"
         }
       },
-      "required": ["boundary_type", "lake_id", "city_id", "geometry", "season", "provenance"],
+      "required": [
+        "boundary_type",
+        "lake_id",
+        "city_id",
+        "geometry",
+        "season",
+        "provenance"
+      ],
       "title": "WaterBoundary",
       "type": "object"
     }
