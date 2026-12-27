@@ -1,0 +1,63 @@
+id: hitec-city
+city_id: hyderabad
+title: How HITEC City filled up
+dek: A landmark opened in 1998. See how the land around it was built on.
+published: 2026-12-19
+
+chapters:
+  - id: cyber-towers
+    title: Cyber Towers
+    camera: { center: [78.381, 17.450], zoom: 13.6, ward: r7853541 }
+    layers: [roads, buildings, labels]
+    raster: { series: ghsl-built-up, epoch: "1990" }
+    sentences:
+      - text: >-
+          Cyber Towers, a building synonymous with HITEC City, was inaugurated by Prime Minister
+          Atal Bihari Vajpayee in 1998.
+        cite: [dc-cyber-towers]
+      - text: >-
+          In Madhapur, buildings covered about {m_from} in {y_from} and {m_to} in {y_to}.
+        cite: [ghsl]
+        figures:
+          m_from: { kind: built_area, area: r7853541, from: c1990, to: c2023, side: from, unit: ha }
+          m_to: { kind: built_area, area: r7853541, from: c1990, to: c2023, side: to, unit: ha }
+          y_from: { kind: built_year, from: c1990, to: c2023, side: from }
+          y_to: { kind: built_year, from: c1990, to: c2023, side: to }
+
+  - id: neighbours
+    title: The neighbourhoods next door
+    camera: { center: [78.365, 17.452], zoom: 12.8, ward: r7848824 }
+    layers: [roads, buildings, labels]
+    raster: { series: ghsl-built-up, epoch: "2020" }
+    sentences:
+      - text: >-
+          Over the same years, buildings in Kondapur went from {k_from} to {k_to}, and in
+          Gachibowli from {g_from} to {g_to}.
+        cite: [ghsl]
+        figures:
+          k_from: { kind: built_area, area: r7853545, from: c1990, to: c2023, side: from, unit: ha }
+          k_to: { kind: built_area, area: r7853545, from: c1990, to: c2023, side: to, unit: ha }
+          g_from: { kind: built_area, area: r7848824, from: c1990, to: c2023, side: from, unit: ha }
+          g_to: { kind: built_area, area: r7848824, from: c1990, to: c2023, side: to, unit: ha }
+      - text: For comparison, Khairatabad went from {a_from} to {a_to}.
+        cite: [ghsl]
+        figures:
+          a_from: { kind: built_area, area: r7848799, from: c1990, to: c2023, side: from, unit: ha }
+          a_to: { kind: built_area, area: r7848799, from: c1990, to: c2023, side: to, unit: ha }
+      - text: >-
+          These figures are a computer model's estimate of land covered by buildings, not a
+          count of buildings.
+        cite: [ghsl]
+
+references:
+  - id: dc-cyber-towers
+    kind: web
+    title: "Hyderabad: City landmark Cyber Towers shows signs of wear and tear"
+    author: DC Correspondent
+    publisher: Deccan Chronicle
+    published: "2 August 2018"
+    url: https://www.deccanchronicle.com/nation/current-affairs/020818/city-landmark-cyber-towers-shows-signs-of-wear-and-tear.html
+    accessed: 2026-12-19
+  - id: ghsl
+    kind: dataset
+    dataset: ghsl_built_s_r2023a

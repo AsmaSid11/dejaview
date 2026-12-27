@@ -1,0 +1,84 @@
+name: CI
+
+# The same checks as `just lint` and `just test`, on a clean checkout with no map data.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      db:
+        image: postgis/postgis:17-3.5
+        env:
+          POSTGRES_USER: dejaview
+          POSTGRES_PASSWORD: dejaview
+          POSTGRES_DB: dejaview
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U dejaview -d dejaview"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      # Pyright also checks scripts/, which import the ingest and network groups.
+      - run: uv sync --locked --directory backend --group ingest --group network
+      - run: uv run --no-sync --directory backend ruff check . ../scripts
+      - run: uv run --no-sync --directory backend ruff format --check . ../scripts
+      - run: uv run --no-sync --directory backend pyright
+      - run: uv run --no-sync --project backend python scripts/export_schemas.py --check
+      - run: uv run --no-sync --project backend python scripts/manifest_validate.py
+      - run: uv run --no-sync --directory backend alembic upgrade head
+      - run: uv run --no-sync --directory backend pytest -q
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      # Takes the pnpm version from "packageManager" in package.json.
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter frontend lint
+      - run: pnpm --filter frontend gen:types:check
+      - run: pnpm --filter frontend test
+      - run: pnpm --filter frontend build
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: uv sync --locked --directory backend
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter frontend exec playwright install --with-deps chromium
+      - run: pnpm --filter frontend test:e2e

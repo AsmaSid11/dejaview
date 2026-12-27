@@ -1,0 +1,217 @@
+@import "tailwindcss";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+@import "maplibre-gl/dist/maplibre-gl.css";
+
+@theme {
+  --color-bg-0: #080e17;
+  --color-bg-1: #0d1622;
+  --color-bg-2: #111d2a;
+  --color-surface-1: #152331;
+  --color-surface-2: #1a2b3a;
+
+  --color-present: #52d6e8;
+  --color-historical: #e7ad65;
+  --color-environmental: #69c69a;
+  --color-simulated: #c4b5fd;
+  --color-alert: #e07a6a;
+
+  --color-ink-1: #eaf0f5;
+  --color-ink-2: #91a3b3;
+  --color-ink-3: #8093a3;
+
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, "SFMono-Regular", monospace;
+}
+
+:root {
+  color-scheme: dark;
+  --panel-fill: rgb(13 22 34 / 0.82);
+  --panel-border: rgb(255 255 255 / 0.08);
+  --topbar-h: 52px;
+  --bottombar-h: 0px;
+  --inset: 12px;
+  --dock-left-w: 328px;
+  --dock-right-w: 360px;
+  --fade-ms: 200ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --fade-ms: 0ms;
+  }
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background: var(--color-bg-0);
+  color: var(--color-ink-1);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
+}
+
+/* Component classes live in a layer so Tailwind utilities (e.g. `absolute`) override them. */
+@layer components {
+  /* Glass panel with a faint topographic texture, on panels only. */
+  .panel {
+    position: relative;
+    background: var(--panel-fill);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow:
+      0 12px 32px rgb(0 0 0 / 0.35),
+      inset 0 1px 0 rgb(255 255 255 / 0.03);
+  }
+  .panel::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0.05;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='none' stroke='%2391A3B3' stroke-width='1'%3E%3Cpath d='M-10 40 C30 20 60 60 100 40 S150 20 170 40'/%3E%3Cpath d='M-10 70 C30 50 60 90 100 70 S150 50 170 70'/%3E%3Cpath d='M-10 100 C30 80 60 120 100 100 S150 80 170 100'/%3E%3Cpath d='M-10 130 C30 110 60 150 100 130 S150 110 170 130'/%3E%3C/g%3E%3C/svg%3E");
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-present);
+    outline-offset: 2px;
+  }
+
+  /* Small controls keep their size and get a larger area to press: 24 px, 44 px on touch. */
+  .hit::after {
+    content: "";
+    position: absolute;
+    inset: -2px 0;
+  }
+  @media (pointer: coarse) {
+    .hit::after {
+      inset: -12px -4px;
+    }
+  }
+
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-surface-2) transparent;
+  }
+
+  /* Gap hatching for the availability strip. */
+  .hatch {
+    background-image: repeating-linear-gradient(
+      135deg,
+      rgb(145 163 179 / 0.28) 0 2px,
+      transparent 2px 6px
+    );
+  }
+
+  /* Loading bar shown before the style loads. */
+  @keyframes dv-progress {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(250%);
+    }
+  }
+  .progress-bar {
+    animation: dv-progress 1.4s ease-in-out infinite;
+  }
+  @keyframes dv-shimmer {
+    0%,
+    100% {
+      opacity: 0.45;
+    }
+    50% {
+      opacity: 0.8;
+    }
+  }
+  .skeleton {
+    background: var(--color-surface-2);
+    animation: dv-shimmer 1.6s ease-in-out infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .progress-bar,
+    .skeleton {
+      animation: none;
+    }
+  }
+}
+
+/* The Time Machine slider. */
+.time-slider {
+  height: 28px;
+  accent-color: var(--color-historical);
+  cursor: pointer;
+}
+
+/* MapLibre chrome, restyled to match the panels. */
+.maplibregl-map {
+  font-family: var(--font-sans);
+}
+.maplibregl-canvas:focus-visible {
+  outline: 2px solid var(--color-present);
+  outline-offset: -2px;
+}
+.maplibregl-ctrl-group {
+  background: var(--panel-fill) !important;
+  border: 1px solid var(--panel-border);
+  border-radius: 10px !important;
+  backdrop-filter: blur(16px);
+  box-shadow: none !important;
+}
+.maplibregl-ctrl-group button {
+  width: 36px;
+  height: 36px;
+}
+.maplibregl-ctrl-group button + button {
+  border-top: 1px solid var(--panel-border) !important;
+}
+.maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+  filter: invert(0.85);
+}
+.maplibregl-ctrl-attrib,
+.maplibregl-ctrl-attrib-inner {
+  color: var(--color-ink-2) !important;
+}
+.maplibregl-ctrl-attrib {
+  background: var(--panel-fill) !important;
+  border: 1px solid var(--panel-border);
+  font-size: 11px;
+}
+.maplibregl-ctrl-attrib.maplibregl-compact-show {
+  max-width: min(520px, calc(100vw - 32px));
+  padding: 4px 30px 4px 10px;
+  border-radius: 10px;
+}
+.maplibregl-ctrl-attrib a {
+  color: var(--color-ink-1);
+}
+.maplibregl-ctrl-attrib-button {
+  filter: invert(0.85);
+}
+.maplibregl-ctrl-bottom-right,
+.maplibregl-ctrl-bottom-left {
+  bottom: var(--ctrl-bottom, calc(var(--bottombar-h) + var(--inset) * 2));
+  transition: right var(--fade-ms) ease;
+}
+.maplibregl-ctrl-bottom-right {
+  right: var(--ctrl-right, 0px);
+}
+/* Above swipe-compare overlays (z-index 5), which cover the main map. */
+[data-testid="map"] .maplibregl-ctrl-bottom-right {
+  z-index: 6;
+}
+.maplibregl-ctrl-scale {
+  background: transparent;
+  border-color: var(--color-ink-2);
+  color: var(--color-ink-1);
+}

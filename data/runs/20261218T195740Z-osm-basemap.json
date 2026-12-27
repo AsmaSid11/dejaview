@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "run_id": "20261218T195740Z-osm-basemap",
+  "pipeline": "osm-basemap",
+  "status": "succeeded",
+  "started_at": "2026-12-18T19:57:40.320134+00:00",
+  "finished_at": "2026-12-18T20:08:38.235349+00:00",
+  "git_commit": "c253a937a8957ea33c7640aacb03f619d65a0f7e",
+  "command": [
+    "scripts/tiles/build_basemap.py"
+  ],
+  "parameters": {
+    "city_id": "hyderabad",
+    "bbox": [
+      78.18,
+      17.18,
+      78.72,
+      17.68
+    ],
+    "bbox_status": "Provisional rectangle enclosing the Outer Ring Road. The plan's ORR 2 km buffer clip is not implemented yet; tiles are clipped to this rectangle.",
+    "boundary_osm_relation": 7868535,
+    "maxzoom": 15,
+    "minzoom": 0,
+    "schema": "scripts/tiles/hyderabad-basemap.yml",
+    "glyph_fonts": [
+      "Noto Sans Regular",
+      "Noto Sans Medium"
+    ],
+    "glyph_ranges": "0-8447"
+  },
+  "software": {
+    "python": "3.12.1",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "tools": {
+      "osmium": "osmium version 1.15.0",
+      "planetiler": "ghcr.io/onthegomap/planetiler@sha256:e71c0e2cf57020412ba67b27b999513ee73b52ee42510bfe51d9c062798c65a2 Planetiler 0.12.0-SNAPSHOT, DejaView Hyderabad basemap profile"
+    }
+  },
+  "inputs": [
+    {
+      "path": "data/raw/osm/southern-zone-latest.osm.pbf",
+      "sha256": "6aa58a842cfe3821e3d34947030d5c976d0f33c897f931ec0c5dfefcdeb22c2b",
+      "bytes": 561866369,
+      "role": "input",
+      "source_id": "osm_geofabrik_southern_zone",
+      "url": "https://download.geofabrik.de/asia/india/southern-zone-latest.osm.pbf",
+      "snapshot_date": "2026-12-17"
+    },
+    {
+      "path": "scripts/tiles/hyderabad-basemap.yml",
+      "sha256": "07d6d72f819f45b6ffdcef99167c42c44c07d4e222fced75b63254676faf2920",
+      "bytes": 4954,
+      "role": "input",
+      "source_id": null,
+      "url": null,
+      "snapshot_date": null
+    }
+  ],
+  "outputs": [
+    {
+      "path": "data/processed/osm/hyderabad.osm.pbf",
+      "sha256": "b5fe955ad183112d1013e4d263010e65503b2fae74f91a0acc72c77b2b268fad",
+      "bytes": 35843626,
+      "role": "output",
+      "source_id": null,
+      "url": null,
+      "snapshot_date": null
+    },
+    {
+      "path": "data/tiles/hyderabad.pmtiles",
+      "sha256": "1a9c20e0afa689aeaedb83967cf4aa257836679597536020b584051065d3a479",
+      "bytes": 51274301,
+      "role": "output",
+      "source_id": null,
+      "url": null,
+      "snapshot_date": null
+    },
+    {
+      "path": "data/tiles/hyderabad-boundary.geojson",
+      "sha256": "c268386c32ad37c734de1fcfcc7967455ff3aa566cd7bbcf5674c12b8e2aa4a9",
+      "bytes": 27391,
+      "role": "output",
+      "source_id": null,
+      "url": null,
+      "snapshot_date": null
+    },
+    {
+      "path": "data/tiles/hyderabad-gazetteer.json",
+      "sha256": "23ef8469cabeb9f18406b1ba0873d5c345a35e3fb4e01578f2cec5fb034e9611",
+      "bytes": 235558,
+      "role": "output",
+      "source_id": null,
+      "url": null,
+      "snapshot_date": null
+    }
+  ],
+  "attribution": [
+    "\u00a9 OpenStreetMap contributors"
+  ],
+  "notes": [
+    "Geofabrik MD5 c2322549e9e15f91b2c657d78d65aa7f",
+    "Gazetteer entries: 1995",
+    "66 glyph range files from protomaps/basemaps-assets (Noto Sans, OFL-1.1)"
+  ]
+}

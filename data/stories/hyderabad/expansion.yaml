@@ -1,0 +1,62 @@
+id: expansion
+city_id: hyderabad
+title: How far the city spread
+dek: The land covered by buildings in and around Hyderabad, then and now.
+published: 2026-12-19
+
+chapters:
+  - id: before
+    title: The earlier city
+    camera: { center: [78.45, 17.40], zoom: 10.4 }
+    layers: [water, city-boundary, labels]
+    raster: { series: ghsl-built-up, epoch: "1990" }
+    sentences:
+      - text: >-
+          In {y_from}, buildings covered about {built_from} in and around Hyderabad.
+        cite: [ghsl]
+        figures:
+          built_from: { kind: built_area, from: c1990, to: c2023, side: from }
+          y_from: { kind: built_year, from: c1990, to: c2023, side: from }
+
+  - id: after
+    title: The city now
+    camera: { center: [78.45, 17.40], zoom: 10.4 }
+    layers: [water, city-boundary, labels]
+    raster: { series: ghsl-built-up, epoch: "2020" }
+    sentences:
+      - text: By {y_to} they covered about {built_to}.
+        cite: [ghsl]
+        figures:
+          built_to: { kind: built_area, from: c1990, to: c2023, side: to }
+          y_to: { kind: built_year, from: c1990, to: c2023, side: to }
+      - text: >-
+          These are a computer model's estimates from satellite images. Years between the images,
+          such as 2005, are filled in rather than seen.
+        cite: [ghsl]
+
+  - id: water
+    title: Water over the same years
+    camera: { center: [78.45, 17.40], zoom: 10.4 }
+    layers: [water, city-boundary, labels, lake-observed-extent]
+    ghost_epoch: c1990
+    raster: { series: landsat-true-colour, epoch: c2023 }
+    sentences:
+      - text: >-
+          After the rains, satellites saw {w_from} of open water across the same area around
+          1990 and {w_to} around 2023.
+        cite: [lake-epochs]
+        figures:
+          w_from: { kind: water_area, from: c1990, to: c2023, side: from }
+          w_to: { kind: water_area, from: c1990, to: c2023, side: to }
+      - text: >-
+          Water changes with each year's rain, how much is drawn off and how much silt is
+          cleared. So these totals describe two moments, not a trend.
+        cite: [lake-epochs]
+
+references:
+  - id: ghsl
+    kind: dataset
+    dataset: ghsl_built_s_r2023a
+  - id: lake-epochs
+    kind: dataset
+    dataset: dejaview_lake_epochs

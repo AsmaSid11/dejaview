@@ -1,0 +1,191 @@
+{
+  "schema_version": 1,
+  "run_id": "20261219T070203Z-timeline-tiles",
+  "pipeline": "timeline-tiles",
+  "status": "succeeded",
+  "started_at": "2026-12-19T07:02:03.183983+00:00",
+  "finished_at": "2026-12-19T07:08:21.348943+00:00",
+  "git_commit": "8e6eac76fdfbf35dd56258dd216f00b9beadc7e0",
+  "command": [
+    "scripts/imagery/build_timeline.py",
+    "--only",
+    "landsat"
+  ],
+  "parameters": {
+    "city_id": "hyderabad",
+    "bbox": [
+      78.18,
+      17.18,
+      78.72,
+      17.68
+    ],
+    "tiles": {
+      "hyderabad-landsat-c1990.pmtiles": {
+        "width": 3229,
+        "height": 3139,
+        "overviews": 3,
+        "format": "WEBP",
+        "resampling": "bilinear"
+      },
+      "hyderabad-landsat-c2005.pmtiles": {
+        "width": 3229,
+        "height": 3139,
+        "overviews": 3,
+        "format": "WEBP",
+        "resampling": "bilinear"
+      },
+      "hyderabad-landsat-c2023.pmtiles": {
+        "width": 3229,
+        "height": 3139,
+        "overviews": 3,
+        "format": "WEBP",
+        "resampling": "bilinear"
+      }
+    },
+    "true_colour": {
+      "epochs": [
+        {
+          "id": "c1990",
+          "scene_ids": [
+            "LT05_L2SP_144048_19901226_02_T1",
+            "LT05_L2SP_144048_19911213_02_T1",
+            "LT05_L2SP_144048_19911229_02_T1",
+            "LT05_L2SP_144048_19921113_02_T1",
+            "LT05_L2SP_144048_19921129_02_T1",
+            "LT05_L2SP_144048_19921215_02_T1",
+            "LT05_L2SP_144048_19921231_02_T1"
+          ]
+        },
+        {
+          "id": "c2005",
+          "scene_ids": [
+            "LT05_L2SP_144048_20041013_02_T1",
+            "LT05_L2SP_144048_20041114_02_T1",
+            "LT05_L2SP_144048_20041130_02_T1",
+            "LT05_L2SP_144048_20041216_02_T1",
+            "LT05_L2SP_144048_20051117_02_T1",
+            "LT05_L2SP_144048_20061019_02_T1",
+            "LT05_L2SP_144048_20061206_02_T1"
+          ]
+        },
+        {
+          "id": "c2023",
+          "scene_ids": [
+            "LC08_L2SP_144048_20221031_02_T1",
+            "LC09_L2SP_144048_20221108_02_T1",
+            "LC08_L2SP_144048_20221116_02_T1",
+            "LC09_L2SP_144048_20221124_02_T1",
+            "LC08_L2SP_144048_20221202_02_T1",
+            "LC08_L2SP_144048_20221218_02_T1",
+            "LC09_L2SP_144048_20231010_02_T1",
+            "LC08_L2SP_144048_20231018_02_T1",
+            "LC09_L2SP_144048_20231026_02_T1",
+            "LC09_L2SP_144048_20231111_02_T1",
+            "LC08_L2SP_144048_20231119_02_T1",
+            "LC09_L2SP_144048_20231127_02_T1",
+            "LC09_L2SP_144048_20231213_02_T1",
+            "LC08_L2SP_144048_20231221_02_T1",
+            "LC09_L2SP_144048_20231229_02_T1",
+            "LC08_L2SP_144048_20241004_02_T1",
+            "LC09_L2SP_144048_20241012_02_T1",
+            "LC09_L2SP_144048_20241028_02_T1",
+            "LC08_L2SP_144048_20241105_02_T1",
+            "LC09_L2SP_144048_20241113_02_T1",
+            "LC08_L2SP_144048_20241121_02_T1",
+            "LC09_L2SP_144048_20241129_02_T1",
+            "LC09_L2SP_144048_20241215_02_T1",
+            "LC09_L2SP_144048_20241231_02_T1"
+          ]
+        }
+      ],
+      "grid": {
+        "width": 1939,
+        "height": 1872
+      }
+    }
+  },
+  "software": {
+    "python": "3.12.1",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "tools": {
+      "rasterio": "1.5.2",
+      "gdal": "3.12.2",
+      "pystac_client": "0.9.1"
+    }
+  },
+  "inputs": [],
+  "outputs": [
+    {
+      "path": "data/processed/imagery/hyderabad-landsat-c1990.tif",
+      "sha256": "58b739bb6e39299b0307db07c14d635aa21ea9db4905a991cc18d63dd5a4c814",
+      "bytes": 10547872,
+      "role": "output",
+      "source_id": null,
+      "url": null,
+      "snapshot_date": null
+    },
+    {
+      "path": "data/processed/imagery/hyderabad-landsat-c2005.tif",
+      "sha256": "5a04221559edcd5971e448d7c3326d36c38ca6c17084894cf49f4e2cd89c1e76",
+      "bytes": 10923519,
+      "role": "output",
+      "source_id": null,
+      "url": null,
+      "snapshot_date": null
+    },
+    {
+      "path": "data/processed/imagery/hyderabad-landsat-c2023.tif",
+      "sha256": "206ac5521ff8d098b15ce988508342870c97bcdd6280a78fed3871ffb2aa3678",
+      "bytes": 11458261,
+      "role": "output",
+      "source_id": null,
+      "url": null,
+      "snapshot_date": null
+    },
+    {
+      "path": "data/tiles/hyderabad-landsat-c1990.pmtiles",
+      "sha256": "49ac48e5d42172ee8bd992702c4cea890809e3376076b0d5e4a66ec12ab79911",
+      "bytes": 921557,
+      "role": "output",
+      "source_id": null,
+      "url": null,
+      "snapshot_date": null
+    },
+    {
+      "path": "data/tiles/hyderabad-landsat-c2005.pmtiles",
+      "sha256": "31a3756521e0f095b1cd9160996dbbfa8121b0db42bf7f487e99843f1cf5b41f",
+      "bytes": 1047924,
+      "role": "output",
+      "source_id": null,
+      "url": null,
+      "snapshot_date": null
+    },
+    {
+      "path": "data/tiles/hyderabad-landsat-c2023.pmtiles",
+      "sha256": "f9e70fde139945d049b23706a653c3965a5d486aa60a8c0a69bfe59a41b72822",
+      "bytes": 1229282,
+      "role": "output",
+      "source_id": null,
+      "url": null,
+      "snapshot_date": null
+    }
+  ],
+  "produces": [
+    {
+      "dataset_id": "dejaview_landsat_true_colour",
+      "date_range": {
+        "start": "1990-12-26",
+        "end": "2024-12-31"
+      }
+    }
+  ],
+  "attribution": [
+    "Landsat imagery courtesy of the U.S. Geological Survey",
+    "GHS-BUILT-S R2023A \u00a9 European Union, 1995-2025 (Pesaresi & Politis 2023)",
+    "\u00a9 ESA WorldCover project / Contains modified Copernicus Sentinel data processed by ESA WorldCover consortium"
+  ],
+  "notes": [
+    "Built 2026-12-19",
+    "Display tiles only: Web Mercator resampling is never used for measurement."
+  ]
+}

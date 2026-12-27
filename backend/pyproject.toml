@@ -1,0 +1,76 @@
+[project]
+name = "dejaview-backend"
+version = "0.1.0"
+description = "DejaView API, data contracts and geospatial core"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.32",
+  "pydantic>=2.10,<3",
+  "pyyaml>=6.0",
+  "sqlalchemy>=2.0",
+  "alembic>=1.14",
+  "geoalchemy2>=0.16",
+  "psycopg[binary]>=3.2",
+  "numpy>=2.0",
+  "shapely>=2.0",
+  "pyproj>=3.7",
+  "rasterio>=1.4",
+  "geopandas>=1.0",
+  "jsonschema>=4.23",
+  "httpx>=0.28",
+  "scipy>=1.14",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=8.3",
+  "ruff>=0.8",
+  "pyright>=1.1.390",
+  "pre-commit>=4.0",
+  "types-pyyaml>=6.0",
+]
+ingest = [
+  "pystac-client>=0.8",
+  "planetary-computer>=1.0",
+  "odc-stac>=0.3.10",
+  "rioxarray>=0.18",
+  "xarray>=2024.11",
+  "pmtiles>=3.4",
+]
+network = [
+  "networkx>=3.4",
+  "osmnx>=2.0",
+]
+
+[tool.uv]
+default-groups = ["dev"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", ".."]
+markers = [
+  "db: requires a running PostGIS (skipped when unreachable)",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["alembic/versions"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "N", "SIM", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app", "scripts"]
+known-third-party = ["alembic"]
+
+[tool.pyright]
+include = ["app", "../scripts"]
+pythonVersion = "3.12"
+typeCheckingMode = "standard"
+reportMissingTypeStubs = false
+venvPath = "."
+venv = ".venv"
+extraPaths = [".."]

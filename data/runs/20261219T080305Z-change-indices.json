@@ -1,0 +1,202 @@
+{
+  "schema_version": 1,
+  "run_id": "20261219T080305Z-change-indices",
+  "pipeline": "change-indices",
+  "status": "succeeded",
+  "started_at": "2026-12-19T08:03:05.884609+00:00",
+  "finished_at": "2026-12-19T08:08:31.339787+00:00",
+  "git_commit": "bf1fed1bad1d4e1afdba6e26fae8a07e8ba7e72c",
+  "command": [
+    "scripts/change/build_indices.py"
+  ],
+  "parameters": {
+    "city_id": "hyderabad",
+    "bbox": [
+      78.18,
+      17.18,
+      78.72,
+      17.68
+    ],
+    "indices": {
+      "grid": {
+        "width": 1939,
+        "height": 1872
+      },
+      "epochs": [
+        {
+          "id": "c1990",
+          "scene_ids": [
+            "LT05_L2SP_144048_19901226_02_T1",
+            "LT05_L2SP_144048_19911213_02_T1",
+            "LT05_L2SP_144048_19911229_02_T1",
+            "LT05_L2SP_144048_19921113_02_T1",
+            "LT05_L2SP_144048_19921129_02_T1",
+            "LT05_L2SP_144048_19921215_02_T1",
+            "LT05_L2SP_144048_19921231_02_T1"
+          ],
+          "observed_fraction": 1.0,
+          "ndvi_mean": 0.3229
+        },
+        {
+          "id": "c2005",
+          "scene_ids": [
+            "LT05_L2SP_144048_20041013_02_T1",
+            "LT05_L2SP_144048_20041114_02_T1",
+            "LT05_L2SP_144048_20041130_02_T1",
+            "LT05_L2SP_144048_20041216_02_T1",
+            "LT05_L2SP_144048_20051117_02_T1",
+            "LT05_L2SP_144048_20061019_02_T1",
+            "LT05_L2SP_144048_20061206_02_T1"
+          ],
+          "observed_fraction": 1.0,
+          "ndvi_mean": 0.3755
+        },
+        {
+          "id": "c2023",
+          "scene_ids": [
+            "LC08_L2SP_144048_20221031_02_T1",
+            "LC09_L2SP_144048_20221108_02_T1",
+            "LC08_L2SP_144048_20221116_02_T1",
+            "LC09_L2SP_144048_20221124_02_T1",
+            "LC08_L2SP_144048_20221202_02_T1",
+            "LC08_L2SP_144048_20221218_02_T1",
+            "LC09_L2SP_144048_20231010_02_T1",
+            "LC08_L2SP_144048_20231018_02_T1",
+            "LC09_L2SP_144048_20231026_02_T1",
+            "LC09_L2SP_144048_20231111_02_T1",
+            "LC08_L2SP_144048_20231119_02_T1",
+            "LC09_L2SP_144048_20231127_02_T1",
+            "LC09_L2SP_144048_20231213_02_T1",
+            "LC08_L2SP_144048_20231221_02_T1",
+            "LC09_L2SP_144048_20231229_02_T1",
+            "LC08_L2SP_144048_20241004_02_T1",
+            "LC09_L2SP_144048_20241012_02_T1",
+            "LC09_L2SP_144048_20241028_02_T1",
+            "LC08_L2SP_144048_20241105_02_T1",
+            "LC09_L2SP_144048_20241113_02_T1",
+            "LC08_L2SP_144048_20241121_02_T1",
+            "LC09_L2SP_144048_20241129_02_T1",
+            "LC09_L2SP_144048_20241215_02_T1",
+            "LC09_L2SP_144048_20241231_02_T1"
+          ],
+          "observed_fraction": 0.9999,
+          "ndvi_mean": 0.4533
+        }
+      ]
+    },
+    "ghsl_utm": {
+      "cell_m": 100.0,
+      "shape": [
+        562,
+        582
+      ],
+      "resampling": "density per m2, area-weighted average, times target cell area",
+      "totals": [
+        {
+          "band": "1975 (derived)",
+          "built_up_km2": 79.813
+        },
+        {
+          "band": "1980 (derived)",
+          "built_up_km2": 88.788
+        },
+        {
+          "band": "1985 (derived)",
+          "built_up_km2": 100.693
+        },
+        {
+          "band": "1990 (derived)",
+          "built_up_km2": 115.314
+        },
+        {
+          "band": "1995 (derived)",
+          "built_up_km2": 143.189
+        },
+        {
+          "band": "2000 (derived)",
+          "built_up_km2": 179.258
+        },
+        {
+          "band": "2005 (derived)",
+          "built_up_km2": 201.753
+        },
+        {
+          "band": "2010 (derived)",
+          "built_up_km2": 230.984
+        },
+        {
+          "band": "2015 (derived)",
+          "built_up_km2": 262.918
+        },
+        {
+          "band": "2020 (derived)",
+          "built_up_km2": 286.566
+        },
+        {
+          "band": "2025 (simulated)",
+          "built_up_km2": 298.65
+        },
+        {
+          "band": "2030 (simulated)",
+          "built_up_km2": 305.618
+        }
+      ]
+    }
+  },
+  "software": {
+    "python": "3.12.1",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "tools": {
+      "rasterio": "1.5.2",
+      "gdal": "3.12.2",
+      "pystac_client": "0.9.1"
+    }
+  },
+  "inputs": [],
+  "outputs": [
+    {
+      "path": "data/processed/change/hyderabad-c1990-indices.tif",
+      "sha256": "7fa1f37af3a8b41d7130b4d5fdd23fa6f221a2a970a367034cf0a0060d7e50b9",
+      "bytes": 18243670,
+      "role": "output",
+      "source_id": null,
+      "url": null,
+      "snapshot_date": null
+    },
+    {
+      "path": "data/processed/change/hyderabad-c2005-indices.tif",
+      "sha256": "0494aa9c2800140a0383c01b6d29cac79ca70c1ee5e6513d5adcf39dd9da60e1",
+      "bytes": 19198653,
+      "role": "output",
+      "source_id": null,
+      "url": null,
+      "snapshot_date": null
+    },
+    {
+      "path": "data/processed/change/hyderabad-c2023-indices.tif",
+      "sha256": "e8ee98a5a33d4bd0751f6f9ae18b0c131833fabf87b9841b7db5c0aa0687ff6a",
+      "bytes": 19798210,
+      "role": "output",
+      "source_id": null,
+      "url": null,
+      "snapshot_date": null
+    },
+    {
+      "path": "data/processed/change/hyderabad-ghsl-built-s-utm100.tif",
+      "sha256": "cdb240bba57d24dd018245fdcf4dddf6b06d29ba3d2273b2631c23a529b32306",
+      "bytes": 10471660,
+      "role": "output",
+      "source_id": null,
+      "url": null,
+      "snapshot_date": null
+    }
+  ],
+  "produces": [],
+  "attribution": [
+    "Landsat imagery courtesy of the U.S. Geological Survey",
+    "GHS-BUILT-S R2023A \u00a9 European Union, 1995-2025 (Pesaresi & Politis 2023)"
+  ],
+  "notes": [
+    "Built 2026-12-19"
+  ]
+}

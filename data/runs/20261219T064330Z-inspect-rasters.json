@@ -1,0 +1,235 @@
+{
+  "schema_version": 1,
+  "run_id": "20261219T064330Z-inspect-rasters",
+  "pipeline": "inspect-rasters",
+  "status": "succeeded",
+  "started_at": "2026-12-19T06:43:30.658658+00:00",
+  "finished_at": "2026-12-19T07:20:57.851441+00:00",
+  "git_commit": "8e6eac76fdfbf35dd56258dd216f00b9beadc7e0",
+  "command": [
+    "scripts/rasters/build_inspect.py"
+  ],
+  "parameters": {
+    "city_id": "hyderabad",
+    "bbox": [
+      78.18,
+      17.18,
+      78.72,
+      17.68
+    ],
+    "ghsl_built_s": {
+      "tile": "R7_C26",
+      "crs": "ESRI:54009",
+      "resolution_m": 100,
+      "resampling": "none (native grid window)",
+      "bands": [
+        "1975 (derived)",
+        "1980 (derived)",
+        "1985 (derived)",
+        "1990 (derived)",
+        "1995 (derived)",
+        "2000 (derived)",
+        "2005 (derived)",
+        "2010 (derived)",
+        "2015 (derived)",
+        "2020 (derived)",
+        "2025 (simulated)",
+        "2030 (simulated)"
+      ]
+    },
+    "worldcover": {
+      "collection": "esa-worldcover",
+      "items": [
+        {
+          "year": 2020,
+          "id": "ESA_WorldCover_10m_2020_v100_N15E078",
+          "map": "https://ai4edataeuwest.blob.core.windows.net/esa-worldcover/v100/2020/map/ESA_WorldCover_10m_2020_v100_N15E078_Map.tif",
+          "input_quality": "https://ai4edataeuwest.blob.core.windows.net/esa-worldcover/v100/2020/input_quality/ESA_WorldCover_10m_2020_v100_N15E078_InputQuality.tif",
+          "version": "1.0.0"
+        },
+        {
+          "year": 2021,
+          "id": "ESA_WorldCover_10m_2021_v200_N15E078",
+          "map": "https://ai4edataeuwest.blob.core.windows.net/esa-worldcover/v200/2021/map/ESA_WorldCover_10m_2021_v200_N15E078_Map.tif",
+          "input_quality": "https://ai4edataeuwest.blob.core.windows.net/esa-worldcover/v200/2021/input_quality/ESA_WorldCover_10m_2021_v200_N15E078_InputQuality.tif",
+          "version": "2.0.0"
+        }
+      ]
+    }
+  },
+  "software": {
+    "python": "3.12.1",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "tools": {
+      "rasterio": "1.5.2",
+      "pystac_client": "0.9.1",
+      "planetary_computer": "1.0.0"
+    }
+  },
+  "inputs": [
+    {
+      "path": "data/raw/ghsl/GHS_BUILT_S_E1975_GLOBE_R2023A_54009_100_V1_0_R7_C26.zip",
+      "sha256": "4d06eba4fb89adc7d27f3ad976606e7d083d5ee04b20fd1ce97eda90fdc5f8f3",
+      "bytes": 12348659,
+      "role": "input",
+      "source_id": "ghsl_built_s_r2023a",
+      "url": "https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL/GHS_BUILT_S_GLOBE_R2023A/GHS_BUILT_S_E1975_GLOBE_R2023A_54009_100/V1-0/tiles/GHS_BUILT_S_E1975_GLOBE_R2023A_54009_100_V1_0_R7_C26.zip",
+      "snapshot_date": "2024-09-24"
+    },
+    {
+      "path": "data/raw/ghsl/GHS_BUILT_S_E1980_GLOBE_R2023A_54009_100_V1_0_R7_C26.zip",
+      "sha256": "13263a2dce4f254131b91f980fc234fb5bd2fe89372644afadea0d21c69e1b17",
+      "bytes": 13990368,
+      "role": "input",
+      "source_id": "ghsl_built_s_r2023a",
+      "url": "https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL/GHS_BUILT_S_GLOBE_R2023A/GHS_BUILT_S_E1980_GLOBE_R2023A_54009_100/V1-0/tiles/GHS_BUILT_S_E1980_GLOBE_R2023A_54009_100_V1_0_R7_C26.zip",
+      "snapshot_date": "2024-09-24"
+    },
+    {
+      "path": "data/raw/ghsl/GHS_BUILT_S_E1985_GLOBE_R2023A_54009_100_V1_0_R7_C26.zip",
+      "sha256": "d735c8c9ba3557813e6ba5296802f9fa84d7ab10bac2a7919916e902d30d1a23",
+      "bytes": 15572333,
+      "role": "input",
+      "source_id": "ghsl_built_s_r2023a",
+      "url": "https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL/GHS_BUILT_S_GLOBE_R2023A/GHS_BUILT_S_E1985_GLOBE_R2023A_54009_100/V1-0/tiles/GHS_BUILT_S_E1985_GLOBE_R2023A_54009_100_V1_0_R7_C26.zip",
+      "snapshot_date": "2024-09-24"
+    },
+    {
+      "path": "data/raw/ghsl/GHS_BUILT_S_E1990_GLOBE_R2023A_54009_100_V1_0_R7_C26.zip",
+      "sha256": "2d9792514208257c7be1c23ce63a4b98c0d85edc99e54cc69daffaeb268e3af2",
+      "bytes": 17108688,
+      "role": "input",
+      "source_id": "ghsl_built_s_r2023a",
+      "url": "https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL/GHS_BUILT_S_GLOBE_R2023A/GHS_BUILT_S_E1990_GLOBE_R2023A_54009_100/V1-0/tiles/GHS_BUILT_S_E1990_GLOBE_R2023A_54009_100_V1_0_R7_C26.zip",
+      "snapshot_date": "2024-09-24"
+    },
+    {
+      "path": "data/raw/ghsl/GHS_BUILT_S_E1995_GLOBE_R2023A_54009_100_V1_0_R7_C26.zip",
+      "sha256": "dd8394d6d22c67537bcd846545b6c29b54cde5ac0ae17cb6b379667800a09896",
+      "bytes": 18053668,
+      "role": "input",
+      "source_id": "ghsl_built_s_r2023a",
+      "url": "https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL/GHS_BUILT_S_GLOBE_R2023A/GHS_BUILT_S_E1995_GLOBE_R2023A_54009_100/V1-0/tiles/GHS_BUILT_S_E1995_GLOBE_R2023A_54009_100_V1_0_R7_C26.zip",
+      "snapshot_date": "2024-09-24"
+    },
+    {
+      "path": "data/raw/ghsl/GHS_BUILT_S_E2000_GLOBE_R2023A_54009_100_V1_0_R7_C26.zip",
+      "sha256": "75d6fa049f5925e3bb30f6e4a42a1a76b4570dce581013800edc2a300e88336e",
+      "bytes": 18910896,
+      "role": "input",
+      "source_id": "ghsl_built_s_r2023a",
+      "url": "https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL/GHS_BUILT_S_GLOBE_R2023A/GHS_BUILT_S_E2000_GLOBE_R2023A_54009_100/V1-0/tiles/GHS_BUILT_S_E2000_GLOBE_R2023A_54009_100_V1_0_R7_C26.zip",
+      "snapshot_date": "2024-09-24"
+    },
+    {
+      "path": "data/raw/ghsl/GHS_BUILT_S_E2005_GLOBE_R2023A_54009_100_V1_0_R7_C26.zip",
+      "sha256": "c1e2296e654bcc0970fd54de11b6e29313b9e3ddc1b8e309ac2ac833ec197cca",
+      "bytes": 21449614,
+      "role": "input",
+      "source_id": "ghsl_built_s_r2023a",
+      "url": "https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL/GHS_BUILT_S_GLOBE_R2023A/GHS_BUILT_S_E2005_GLOBE_R2023A_54009_100/V1-0/tiles/GHS_BUILT_S_E2005_GLOBE_R2023A_54009_100_V1_0_R7_C26.zip",
+      "snapshot_date": "2024-09-24"
+    },
+    {
+      "path": "data/raw/ghsl/GHS_BUILT_S_E2010_GLOBE_R2023A_54009_100_V1_0_R7_C26.zip",
+      "sha256": "e68478b33eb5b541a77e43ee796bd9aeaa187454480210b3781f9f1ef4b5f67d",
+      "bytes": 24068406,
+      "role": "input",
+      "source_id": "ghsl_built_s_r2023a",
+      "url": "https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL/GHS_BUILT_S_GLOBE_R2023A/GHS_BUILT_S_E2010_GLOBE_R2023A_54009_100/V1-0/tiles/GHS_BUILT_S_E2010_GLOBE_R2023A_54009_100_V1_0_R7_C26.zip",
+      "snapshot_date": "2024-09-24"
+    },
+    {
+      "path": "data/raw/ghsl/GHS_BUILT_S_E2015_GLOBE_R2023A_54009_100_V1_0_R7_C26.zip",
+      "sha256": "a4c585d4f2ddde84018567baed785f65412fd8ebbdef4b653f435013c03f4c12",
+      "bytes": 27940475,
+      "role": "input",
+      "source_id": "ghsl_built_s_r2023a",
+      "url": "https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL/GHS_BUILT_S_GLOBE_R2023A/GHS_BUILT_S_E2015_GLOBE_R2023A_54009_100/V1-0/tiles/GHS_BUILT_S_E2015_GLOBE_R2023A_54009_100_V1_0_R7_C26.zip",
+      "snapshot_date": "2024-09-24"
+    },
+    {
+      "path": "data/raw/ghsl/GHS_BUILT_S_E2020_GLOBE_R2023A_54009_100_V1_0_R7_C26.zip",
+      "sha256": "a0f48a9feb806f2662c73ff365ef4f790a4792cb77a2a0489ccf76fae1f1eac1",
+      "bytes": 31171839,
+      "role": "input",
+      "source_id": "ghsl_built_s_r2023a",
+      "url": "https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL/GHS_BUILT_S_GLOBE_R2023A/GHS_BUILT_S_E2020_GLOBE_R2023A_54009_100/V1-0/tiles/GHS_BUILT_S_E2020_GLOBE_R2023A_54009_100_V1_0_R7_C26.zip",
+      "snapshot_date": "2024-09-24"
+    },
+    {
+      "path": "data/raw/ghsl/GHS_BUILT_S_E2025_GLOBE_R2023A_54009_100_V1_0_R7_C26.zip",
+      "sha256": "96f6ceda2cebb1f4f2727e2bb3c6b3ce3fd5bef964020561c42ad46d684fd0ce",
+      "bytes": 33304976,
+      "role": "input",
+      "source_id": "ghsl_built_s_r2023a",
+      "url": "https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL/GHS_BUILT_S_GLOBE_R2023A/GHS_BUILT_S_E2025_GLOBE_R2023A_54009_100/V1-0/tiles/GHS_BUILT_S_E2025_GLOBE_R2023A_54009_100_V1_0_R7_C26.zip",
+      "snapshot_date": "2024-09-24"
+    },
+    {
+      "path": "data/raw/ghsl/GHS_BUILT_S_E2030_GLOBE_R2023A_54009_100_V1_0_R7_C26.zip",
+      "sha256": "343872309d4b21027fdc14484e2546094c1ec0cf3d2e6f807aed7ea4103c40b5",
+      "bytes": 35493400,
+      "role": "input",
+      "source_id": "ghsl_built_s_r2023a",
+      "url": "https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL/GHS_BUILT_S_GLOBE_R2023A/GHS_BUILT_S_E2030_GLOBE_R2023A_54009_100/V1-0/tiles/GHS_BUILT_S_E2030_GLOBE_R2023A_54009_100_V1_0_R7_C26.zip",
+      "snapshot_date": "2024-09-24"
+    }
+  ],
+  "outputs": [
+    {
+      "path": "data/processed/rasters/hyderabad-ghsl-built-s.tif",
+      "sha256": "299bba31726c9b1a1949e83ce6d71ea7a707c6ac56a455559f84637f5974daf3",
+      "bytes": 2637734,
+      "role": "output",
+      "source_id": null,
+      "url": null,
+      "snapshot_date": null
+    },
+    {
+      "path": "data/processed/rasters/hyderabad-worldcover-2020.tif",
+      "sha256": "65517a7faa5bcd5bf38c513c687417f2993b13f28f819d6f488c8a4e5fb78ffc",
+      "bytes": 10375592,
+      "role": "output",
+      "source_id": null,
+      "url": null,
+      "snapshot_date": null
+    },
+    {
+      "path": "data/processed/rasters/hyderabad-worldcover-2020-quality.tif",
+      "sha256": "4ce9144be6229cafc89e36e7d763dede3184ad45f2060d908251406cd41712aa",
+      "bytes": 806286,
+      "role": "output",
+      "source_id": null,
+      "url": null,
+      "snapshot_date": null
+    },
+    {
+      "path": "data/processed/rasters/hyderabad-worldcover-2021.tif",
+      "sha256": "aa280e8b341e4e1d916e5abdc38dae1c5cbe4173636a2540683a16d47b28d05a",
+      "bytes": 9686041,
+      "role": "output",
+      "source_id": null,
+      "url": null,
+      "snapshot_date": null
+    },
+    {
+      "path": "data/processed/rasters/hyderabad-worldcover-2021-quality.tif",
+      "sha256": "d2c19a681862ad404cc16f79b22e462acdac942d1bcddb8b1a3933a3b2634694",
+      "bytes": 885429,
+      "role": "output",
+      "source_id": null,
+      "url": null,
+      "snapshot_date": null
+    }
+  ],
+  "produces": [],
+  "attribution": [
+    "GHS-BUILT-S R2023A \u00a9 European Union, 1995-2025 (Pesaresi & Politis 2023)",
+    "\u00a9 ESA WorldCover project / Contains modified Copernicus Sentinel data processed by ESA WorldCover consortium"
+  ],
+  "notes": [
+    "Built 2026-12-19",
+    "No resampling: every raster is a window of the source grid."
+  ]
+}

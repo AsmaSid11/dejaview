@@ -1,0 +1,99 @@
+id: after-the-monsoon
+city_id: hyderabad
+title: Lakes that rise and fall
+dek: Two dams built after a great flood, two older lakes, and what satellites can and can't tell us.
+published: 2026-12-19
+
+chapters:
+  - id: twin-reservoirs
+    title: Built against the next flood
+    camera: { center: [78.330, 17.345], zoom: 11.4 }
+    layers: [water, waterways, labels]
+    sentences:
+      - text: >-
+          After the 1908 flood, M. Visvesvaraya suggested building two dams, Osman Sagar and
+          Himayat Sagar, on the Musi before it entered the city.
+        cite: [hindu-1908]
+      - text: The dams were completed in 1920 and 1927.
+        cite: [hindu-1908]
+
+  - id: reservoirs-breathe
+    title: Reservoirs rise and fall
+    camera: { center: [78.330, 17.345], zoom: 11.4 }
+    layers: [water, labels, lake-observed-extent]
+    ghost_epoch: c2005
+    raster: { series: landsat-true-colour, epoch: c2005 }
+    sentences:
+      - text: >-
+          After the rains, satellites saw {o1990} of open water in Osman Sagar around 1990,
+          {o2005} around 2005 and {o2023} around 2023.
+        cite: [lake-epochs]
+        figures:
+          o1990: { kind: lake_area, lake: w28130557, epoch: c1990 }
+          o2005: { kind: lake_area, lake: w28130557, epoch: c2005 }
+          o2023: { kind: lake_area, lake: w28130557, epoch: c2023 }
+      - text: Himayat Sagar went from {h1990} to {h2005}, and then to {h2023}.
+        cite: [lake-epochs]
+        figures:
+          h1990: { kind: lake_area, lake: r5411363, epoch: c1990 }
+          h2005: { kind: lake_area, lake: r5411363, epoch: c2005 }
+          h2023: { kind: lake_area, lake: r5411363, epoch: c2023 }
+      - text: >-
+          The size depends on each year's rain, how much water is drawn off and how much silt is
+          cleared. So three snapshots cannot show a trend.
+        cite: [lake-epochs]
+
+  - id: mir-alam
+    title: Mir Alam Tank
+    camera: { center: [78.4417, 17.3450], zoom: 14.0 }
+    layers: [water, labels, lake-observed-extent]
+    ghost_epoch: c1990
+    raster: { series: landsat-true-colour, epoch: c2023 }
+    sentences:
+      - text: >-
+          Satellites saw {m1990} of open water in Mir Alam Tank around 1990 and {m2023} around
+          2023, a change of {change}.
+        cite: [lake-epochs]
+        figures:
+          m1990: { kind: lake_area, lake: r39024, epoch: c1990 }
+          m2023: { kind: lake_area, lake: r39024, epoch: c2023 }
+          change: { kind: lake_change, lake: r39024, from: c1990, to: c2023 }
+      - text: The shoreline is a little blurry from space, so the 2023 figure could be off by about {margin}.
+        cite: [lake-epochs]
+        figures:
+          margin: { kind: lake_uncertainty, lake: r39024, epoch: c2023 }
+
+  - id: fox-sagar
+    title: Fox Sagar, the Cantonment's lake
+    camera: { center: [78.4691, 17.5259], zoom: 14.2 }
+    layers: [water, labels, lake-observed-extent]
+    ghost_epoch: c1990
+    raster: { series: landsat-true-colour, epoch: c2005 }
+    sentences:
+      - text: >-
+          The Jeedimetla tank, now Fox Sagar, was built by the British in 1896 as the
+          drinking-water source for the Cantonment.
+        cite: [hindu-1908]
+      - text: Satellites saw {f1990} of open water there around 1990, {f2005} around 2005 and {f2023} around 2023.
+        cite: [lake-epochs]
+        figures:
+          f1990: { kind: lake_area, lake: w52014012, epoch: c1990 }
+          f2005: { kind: lake_area, lake: w52014012, epoch: c2005 }
+          f2023: { kind: lake_area, lake: w52014012, epoch: c2023 }
+      - text: >-
+          These sizes are worked out from satellite images. They are not a survey on the ground
+          or a legal boundary.
+        cite: [lake-epochs]
+
+references:
+  - id: hindu-1908
+    kind: web
+    title: The 1908 Hyderabad flood in retrospect
+    author: Serish Nanisetti
+    publisher: The Hindu
+    published: "27 September 2018"
+    url: https://www.thehindu.com/news/cities/Hyderabad/the-1908-flood-in-retrospect/article25052087.ece
+    accessed: 2026-12-19
+  - id: lake-epochs
+    kind: dataset
+    dataset: dejaview_lake_epochs

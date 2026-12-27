@@ -1,0 +1,224 @@
+{
+  "schema_version": 1,
+  "run_id": "20261219T041926Z-lake-epochs",
+  "pipeline": "lake-epochs",
+  "status": "succeeded",
+  "started_at": "2026-12-19T04:19:26.066812+00:00",
+  "finished_at": "2026-12-19T04:24:23.667335+00:00",
+  "git_commit": "f983958233dd5534bdcb669ef98bf04fcfe8b293",
+  "command": [
+    "scripts/water/build_lakes.py"
+  ],
+  "parameters": {
+    "city_id": "hyderabad",
+    "bbox": [
+      78.18,
+      17.18,
+      78.72,
+      17.68
+    ],
+    "crs": "EPSG:32644",
+    "grid": {
+      "transform": [
+        30.0,
+        0.0,
+        199995.0,
+        0.0,
+        -30.0,
+        1957035.0
+      ],
+      "width": 1939,
+      "height": 1872
+    },
+    "collection": "landsat-c2-l2",
+    "bands": [
+      "green",
+      "swir16",
+      "qa_pixel"
+    ],
+    "season_months": [
+      10,
+      11,
+      12
+    ],
+    "max_scene_cloud_pct": 60,
+    "mndwi_threshold": 0.0,
+    "min_clear_obs": 2,
+    "footprint_max_distance_px": 33,
+    "min_lake_area_m2": 20000,
+    "epochs": [
+      {
+        "id": "c1990",
+        "label": "c. 1990",
+        "years": [
+          1988,
+          1992
+        ],
+        "months": [
+          10,
+          11,
+          12
+        ],
+        "sensor": "landsat-c2-l2-sr",
+        "resolution_m": 30,
+        "aoi_observed_fraction": 1.0,
+        "aoi_water_m2": 57681000.0,
+        "scene_ids": [
+          "LT05_L2SP_144048_19901226_02_T1",
+          "LT05_L2SP_144048_19911213_02_T1",
+          "LT05_L2SP_144048_19911229_02_T1",
+          "LT05_L2SP_144048_19921113_02_T1",
+          "LT05_L2SP_144048_19921129_02_T1",
+          "LT05_L2SP_144048_19921215_02_T1",
+          "LT05_L2SP_144048_19921231_02_T1"
+        ]
+      },
+      {
+        "id": "c2005",
+        "label": "c. 2005",
+        "years": [
+          2004,
+          2006
+        ],
+        "months": [
+          10,
+          11,
+          12
+        ],
+        "sensor": "landsat-c2-l2-sr",
+        "resolution_m": 30,
+        "aoi_observed_fraction": 0.9999,
+        "aoi_water_m2": 32704200.0,
+        "scene_ids": [
+          "LT05_L2SP_144048_20041013_02_T1",
+          "LT05_L2SP_144048_20041114_02_T1",
+          "LT05_L2SP_144048_20041130_02_T1",
+          "LT05_L2SP_144048_20041216_02_T1",
+          "LT05_L2SP_144048_20051117_02_T1",
+          "LT05_L2SP_144048_20061019_02_T1",
+          "LT05_L2SP_144048_20061206_02_T1"
+        ]
+      },
+      {
+        "id": "c2023",
+        "label": "c. 2023",
+        "years": [
+          2022,
+          2024
+        ],
+        "months": [
+          10,
+          11,
+          12
+        ],
+        "sensor": "landsat-c2-l2-sr",
+        "resolution_m": 30,
+        "aoi_observed_fraction": 0.9998,
+        "aoi_water_m2": 109962900.0,
+        "scene_ids": [
+          "LC08_L2SP_144048_20221031_02_T1",
+          "LC09_L2SP_144048_20221108_02_T1",
+          "LC08_L2SP_144048_20221116_02_T1",
+          "LC09_L2SP_144048_20221124_02_T1",
+          "LC08_L2SP_144048_20221202_02_T1",
+          "LC08_L2SP_144048_20221218_02_T1",
+          "LC09_L2SP_144048_20231010_02_T1",
+          "LC08_L2SP_144048_20231018_02_T1",
+          "LC09_L2SP_144048_20231026_02_T1",
+          "LC09_L2SP_144048_20231111_02_T1",
+          "LC08_L2SP_144048_20231119_02_T1",
+          "LC09_L2SP_144048_20231127_02_T1",
+          "LC09_L2SP_144048_20231213_02_T1",
+          "LC08_L2SP_144048_20231221_02_T1",
+          "LC09_L2SP_144048_20231229_02_T1",
+          "LC08_L2SP_144048_20241004_02_T1",
+          "LC09_L2SP_144048_20241012_02_T1",
+          "LC09_L2SP_144048_20241028_02_T1",
+          "LC08_L2SP_144048_20241105_02_T1",
+          "LC09_L2SP_144048_20241113_02_T1",
+          "LC08_L2SP_144048_20241121_02_T1",
+          "LC09_L2SP_144048_20241129_02_T1",
+          "LC09_L2SP_144048_20241215_02_T1",
+          "LC09_L2SP_144048_20241231_02_T1"
+        ]
+      }
+    ]
+  },
+  "software": {
+    "python": "3.12.1",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "tools": {
+      "tippecanoe": "dejaview/tippecanoe:2.79.0",
+      "rasterio": "1.5.2",
+      "pystac_client": "0.9.1"
+    }
+  },
+  "inputs": [
+    {
+      "path": "data/processed/osm/hyderabad-gazetteer.geojsonseq",
+      "sha256": "2eca8313915b97667582182185891cbe08a31cd83856c7e90094eab3ae7360d2",
+      "bytes": 4496094,
+      "role": "input",
+      "source_id": "osm_geofabrik_southern_zone",
+      "url": null,
+      "snapshot_date": null
+    },
+    {
+      "path": "data/raw/jrc/occurrence_70E_20N_v1_5_2024.tif",
+      "sha256": "6853d90184db35bf7c6b678476e53391c6f560088f134ae92a948f17b4f43105",
+      "bytes": 51606361,
+      "role": "input",
+      "source_id": "jrc_gsw",
+      "url": "https://s3.waw4-1.cloudferro.com/swift/v1/global-surface-water/download2024/Aggregated/VER1-5/occurrence/occurrence_70E_20N_v1_5_2024.tif",
+      "snapshot_date": "2026-11-10"
+    }
+  ],
+  "outputs": [
+    {
+      "path": "data/processed/lakes/hyderabad-lake-epochs.json",
+      "sha256": "fd9c4d9ea148da1e2eb6d88c3483a8140a5f90b51ae90b7c6102cb3aa2645b9b",
+      "bytes": 82724,
+      "role": "output",
+      "source_id": null,
+      "url": null,
+      "snapshot_date": null
+    },
+    {
+      "path": "data/tiles/hyderabad-lake-epochs.pmtiles",
+      "sha256": "38a6b35cefd830ce9591f5091ad264aa804ce78866417b6fbbbed543754ae0e8",
+      "bytes": 1379743,
+      "role": "output",
+      "source_id": null,
+      "url": null,
+      "snapshot_date": null
+    },
+    {
+      "path": "data/tiles/hyderabad-jrc-occurrence.pmtiles",
+      "sha256": "0f8fcf242c35941e987bdc228d77f03f9aa1c61c75659f5ae26ea5a606db6f0b",
+      "bytes": 1133203,
+      "role": "output",
+      "source_id": null,
+      "url": null,
+      "snapshot_date": null
+    }
+  ],
+  "produces": [
+    {
+      "dataset_id": "dejaview_lake_epochs",
+      "date_range": {
+        "start": "1990-12-26",
+        "end": "2024-12-31"
+      }
+    }
+  ],
+  "attribution": [
+    "Landsat imagery courtesy of the U.S. Geological Survey",
+    "Source: EC JRC/Google",
+    "\u00a9 OpenStreetMap contributors"
+  ],
+  "notes": [
+    "122 named OSM lakes of at least 20000 m2",
+    "Built 2026-12-19",
+    "Every Landsat band was read as a grid-aligned window (no resampling)."
+  ]
+}

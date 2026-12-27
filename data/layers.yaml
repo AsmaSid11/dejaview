@@ -1,0 +1,243 @@
+# Tracked layer registry. The frontend layer panel renders exactly this list (via the API).
+# A layer is available only when it has a source, no unavailable_reason, and its file exists.
+# identity sets the visual language: current=cyan, historical=amber,
+# environmental=emerald, simulated=violet, neutral=chrome.
+layers:
+  # --- basemap (OpenStreetMap, built by `just tiles-basemap`) -------------------------
+  - id: water
+    city_id: hyderabad
+    label: Water
+    description: Lakes, tanks and reservoirs as currently mapped in OpenStreetMap.
+    group: basemap
+    identity: current
+    modules: [time-machine, what-was-here, disappeared, invisible-city, stories, scenarios]
+    source: { kind: pmtiles-vector, path: tiles/hyderabad.pmtiles }
+    style_layers: [water-fill, water-outline]
+    legend:
+      - { label: "Water body (OSM, current)", color: "#143044", shape: fill }
+      - { label: "Shoreline", color: "#52D6E8", shape: line }
+    dataset_ids: [osm_geofabrik_southern_zone]
+
+  - id: waterways
+    city_id: hyderabad
+    label: Rivers and nalas
+    description: Rivers, streams, canals and drains mapped as lines in OpenStreetMap.
+    group: basemap
+    identity: current
+    modules: [time-machine, what-was-here, disappeared, invisible-city, stories, scenarios]
+    source: { kind: pmtiles-vector, path: tiles/hyderabad.pmtiles }
+    style_layers: [waterway-line]
+    legend:
+      - { label: "River, stream or drain", color: "#3A8FA3", shape: line }
+    dataset_ids: [osm_geofabrik_southern_zone]
+
+  - id: parks
+    city_id: hyderabad
+    label: Parks and green spaces
+    description: Parks, gardens, forests and recreation grounds tagged in OpenStreetMap.
+    group: basemap
+    identity: environmental
+    modules: [time-machine, what-was-here, disappeared, invisible-city, stories, scenarios]
+    source: { kind: pmtiles-vector, path: tiles/hyderabad.pmtiles }
+    style_layers: [park-fill, park-outline]
+    legend:
+      - { label: "Park, garden or wood", color: "#163028", shape: fill }
+    dataset_ids: [osm_geofabrik_southern_zone]
+
+  - id: roads
+    city_id: hyderabad
+    label: Roads
+    description: Road network by hierarchy. Major roads appear from zoom 8, minor from zoom 12.
+    group: basemap
+    identity: neutral
+    modules: [time-machine, what-was-here, disappeared, invisible-city, stories, scenarios]
+    source: { kind: pmtiles-vector, path: tiles/hyderabad.pmtiles }
+    style_layers: [road-minor, road-major]
+    legend:
+      - { label: "Motorway, trunk, primary, secondary", color: "#C5D0DA", shape: line }
+      - { label: "Other streets", color: "#2A3C4E", shape: line }
+    dataset_ids: [osm_geofabrik_southern_zone]
+
+  - id: buildings
+    city_id: hyderabad
+    label: Buildings
+    description: Building footprints from zoom 14. OSM coverage in Hyderabad is incomplete.
+    group: basemap
+    identity: neutral
+    modules: [time-machine, what-was-here, disappeared, invisible-city, stories, scenarios]
+    source: { kind: pmtiles-vector, path: tiles/hyderabad.pmtiles }
+    style_layers: [building-fill, building-outline]
+    legend:
+      - { label: "Building footprint (incomplete)", color: "#1A2B3A", shape: fill }
+    dataset_ids: [osm_geofabrik_southern_zone]
+
+  - id: labels
+    city_id: hyderabad
+    label: Place and water names
+    description: Names of localities and water bodies, English name where mapped.
+    group: basemap
+    identity: neutral
+    modules: [time-machine, what-was-here, disappeared, invisible-city, stories, scenarios]
+    source: { kind: pmtiles-vector, path: tiles/hyderabad.pmtiles }
+    style_layers: [place-label, water-label]
+    legend:
+      - { label: "Place name", color: "#91A3B3", shape: label }
+    dataset_ids: [osm_geofabrik_southern_zone]
+
+  - id: city-boundary
+    city_id: hyderabad
+    label: GHMC boundary (OSM)
+    description: Greater Hyderabad Municipal Corporation as mapped in OpenStreetMap; not a certified survey boundary.
+    group: basemap
+    identity: neutral
+    modules: [time-machine, what-was-here, disappeared, invisible-city, stories, scenarios]
+    source: { kind: geojson, path: tiles/hyderabad-boundary.geojson }
+    style_layers: [city-boundary-line]
+    legend:
+      - { label: "GHMC boundary, OSM relation 7868535", color: "#EAF0F5", shape: dashed-line }
+    dataset_ids: [osm_geofabrik_southern_zone]
+
+  # --- planned overlays (not built yet; listed so the gap is visible) -----------------
+  - id: lake-observed-extent
+    city_id: hyderabad
+    label: Past water extent (ghost outlines)
+    description: Water Landsat saw in October-December composites, drawn as amber outlines over today's mapped water. Observed extent, not Full Tank Level.
+    group: overlay
+    identity: historical
+    modules: [disappeared, stories]
+    source: { kind: pmtiles-vector, path: tiles/hyderabad-lake-epochs.pmtiles, build_recipe: lakes }
+    style_layers: [lake-ghost-line]
+    legend:
+      - { label: "Post-monsoon water in the selected past epoch", color: "#F2B45A", shape: dashed-line }
+    dataset_ids: [dejaview_lake_epochs]
+
+  - id: jrc-occurrence
+    city_id: hyderabad
+    label: Water occurrence 1984-2024
+    description: Share of valid Landsat observations in which JRC Global Surface Water saw water. A long-term summary, not a single date.
+    group: overlay
+    identity: historical
+    modules: [time-machine, disappeared, invisible-city, stories]
+    source: { kind: pmtiles-vector, path: tiles/hyderabad-jrc-occurrence.pmtiles, build_recipe: lakes }
+    style_layers: [jrc-occurrence-fill]
+    default_visible: false
+    legend:
+      - { label: "Water in 75-100% of observations", color: "#E9A23B", shape: fill }
+      - { label: "25-75%", color: "#B9782C", shape: fill }
+      - { label: "5-25%", color: "#7A5226", shape: fill }
+    dataset_ids: [jrc_gsw]
+
+  - id: lake-ftl
+    city_id: hyderabad
+    label: Lake Full Tank Level boundaries
+    description: FTL boundaries as notified. Not interchangeable with observed water extent.
+    group: overlay
+    identity: historical
+    modules: [disappeared, what-was-here]
+    dataset_ids: [hydraa_lakes_ftl, hmda_lakes_portal]
+    unavailable_reason: Blocked. No open licence for HYDRAA, NRSC or HMDA FTL geometry has been found.
+
+  - id: ghsl-built-up
+    city_id: hyderabad
+    label: Built-up surface, 1975-2020
+    description: Modelled built-up square metres per 100 m cell. 2025 and 2030 are projections.
+    group: overlay
+    identity: historical
+    modules: [time-machine, disappeared, what-was-here]
+    dataset_ids: [ghsl_built_s_r2023a]
+    unavailable_reason: Shown as a Time Machine series and sampled per point in Any Place; not a standalone overlay.
+
+  - id: land-cover
+    city_id: hyderabad
+    label: Land cover 2021
+    description: ESA WorldCover 10 m classes. 2020 vs 2021 is not a change product.
+    group: overlay
+    identity: environmental
+    modules: [what-was-here, invisible-city]
+    dataset_ids: [esa_worldcover]
+    unavailable_reason: Shown as a Time Machine series and sampled per point in Any Place; not a standalone overlay.
+
+  # --- Invisible City: current systems ----------------------------------------------
+  - id: road-hierarchy
+    city_id: hyderabad
+    label: Drivable road hierarchy
+    description: The routable OSM graph by road class. Major roads from zoom 9, every street from zoom 13.
+    group: overlay
+    identity: current
+    modules: [invisible-city]
+    source: { kind: pmtiles-vector, path: tiles/hyderabad-roads.pmtiles, build_recipe: graph }
+    style_layers: [net-class]
+    legend:
+      - { label: "Motorway or trunk", color: "#9BEAF5", shape: line }
+      - { label: "Primary", color: "#52D6E8", shape: line }
+      - { label: "Secondary", color: "#3FB3C4", shape: line }
+      - { label: "Tertiary", color: "#2E8A99", shape: line }
+      - { label: "Local street", color: "#2A5561", shape: line }
+    dataset_ids: [dejaview_road_graph]
+
+  - id: road-centrality
+    city_id: hyderabad
+    label: Through-route centrality (sampled)
+    description: Share of sampled shortest free-flow paths that use each road, in classes. A network property, not traffic.
+    group: overlay
+    identity: current
+    modules: [invisible-city]
+    source: { kind: pmtiles-vector, path: tiles/hyderabad-roads.pmtiles, build_recipe: graph }
+    style_layers: [net-centrality]
+    default_visible: false
+    legend:
+      - { label: "Top 5% of used roads", color: "#E8FBFF", shape: line }
+      - { label: "80th-95th percentile", color: "#52D6E8", shape: line }
+      - { label: "50th-80th percentile", color: "#2E8A99", shape: line }
+      - { label: "Used, below the median", color: "#1F4A57", shape: line }
+    dataset_ids: [dejaview_road_graph]
+
+  - id: network-fragments
+    city_id: hyderabad
+    label: Disconnected road fragments
+    description: Drivable OSM roads with no connection to the city's main network; usually gaps in the mapping, not real islands.
+    group: overlay
+    identity: current
+    modules: [invisible-city]
+    source: { kind: pmtiles-vector, path: tiles/hyderabad-roads.pmtiles, build_recipe: graph }
+    style_layers: [net-fragments]
+    default_visible: false
+    legend:
+      - { label: "Not connected to the main network", color: "#E07A6A", shape: line }
+    dataset_ids: [dejaview_road_graph]
+
+  - id: surface-temperature
+    city_id: hyderabad
+    label: Land-surface temperature
+    description: Skin temperature of roofs, roads, soil and canopy from one clear April-May Landsat scene at about 10:30 IST. Not air temperature.
+    group: overlay
+    identity: environmental
+    modules: [invisible-city]
+    source: { kind: pmtiles-raster, path: tiles/hyderabad-lst.pmtiles, build_recipe: systems }
+    style_layers: [lst-raster]
+    default_visible: false
+    legend:
+      - { label: "28 °C or cooler", color: "#2C1A5C", shape: fill }
+      - { label: "34 °C", color: "#7A2470", shape: fill }
+      - { label: "40 °C", color: "#CC4052", shape: fill }
+      - { label: "46 °C", color: "#F08030", shape: fill }
+      - { label: "52 °C or hotter", color: "#FAD66E", shape: fill }
+    dataset_ids: [dejaview_lst]
+
+  - id: population
+    city_id: hyderabad
+    label: Modelled residents, 2020
+    description: GHS-POP residents per hectare, spread from census totals over built-up surface. A model, not a census.
+    group: overlay
+    identity: neutral
+    modules: [invisible-city]
+    source: { kind: pmtiles-raster, path: tiles/hyderabad-population.pmtiles, build_recipe: systems }
+    style_layers: [population-raster]
+    default_visible: false
+    legend:
+      - { label: "1 per ha", color: "#3A485C", shape: fill }
+      - { label: "25 per ha", color: "#5C7088", shape: fill }
+      - { label: "100 per ha", color: "#96A8BC", shape: fill }
+      - { label: "250 per ha", color: "#CDD8E4", shape: fill }
+      - { label: "500 or more per ha", color: "#F4F8FC", shape: fill }
+    dataset_ids: [ghsl_pop]

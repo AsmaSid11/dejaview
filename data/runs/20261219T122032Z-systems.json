@@ -1,0 +1,150 @@
+{
+  "schema_version": 1,
+  "run_id": "20261219T122032Z-systems",
+  "pipeline": "systems",
+  "status": "succeeded",
+  "started_at": "2026-12-19T12:20:32.593013+00:00",
+  "finished_at": "2026-12-19T12:22:12.975823+00:00",
+  "git_commit": "d6be72f963fad546509393ff46377afdb6600a50",
+  "command": [
+    "scripts/systems/build_systems.py",
+    "--only",
+    "heat"
+  ],
+  "parameters": {
+    "city_id": "hyderabad",
+    "bbox": [
+      78.18,
+      17.18,
+      78.72,
+      17.68
+    ],
+    "tiles": {
+      "hyderabad-lst.pmtiles": {
+        "width": 3229,
+        "height": 3139,
+        "overviews": 3,
+        "format": "PNG",
+        "resampling": "bilinear"
+      }
+    },
+    "heat": {
+      "scene_id": "LC09_L2SP_144048_20260409_02_T1",
+      "platform": "landsat-9",
+      "acquired": "2026-04-09T05:09:28.307544+00:00",
+      "local_time": "10:39 IST",
+      "scene_cloud_cover": 0.91,
+      "observed_fraction": 0.9952,
+      "stats": {
+        "p2": 33.0,
+        "median": 44.4,
+        "p98": 50.3
+      },
+      "uncertainty_median_k": 2.35,
+      "season": {
+        "year": 2026,
+        "months": [
+          4,
+          5
+        ]
+      },
+      "candidates": [
+        {
+          "id": "LC08_L2SP_144048_20260401_02_T1",
+          "clear_fraction": 0.9969,
+          "cloud_cover": 0.07
+        },
+        {
+          "id": "LC09_L2SP_144048_20260409_02_T1",
+          "clear_fraction": 0.9992,
+          "cloud_cover": 0.91
+        },
+        {
+          "id": "LC08_L2SP_144048_20260417_02_T1",
+          "clear_fraction": 0.9934,
+          "cloud_cover": 2.41
+        },
+        {
+          "id": "LC08_L2SP_144048_20260503_02_T1",
+          "clear_fraction": 0.9658,
+          "cloud_cover": 0.6
+        },
+        {
+          "id": "LC09_L2SP_144048_20260511_02_T1",
+          "clear_fraction": 0.9962,
+          "cloud_cover": 0.18
+        }
+      ],
+      "formula": "ST_B10 * 0.00341802 + 149.0 - 273.15",
+      "max_uncertainty_k": 5.0,
+      "ramp_c": [
+        28.0,
+        34.0,
+        40.0,
+        46.0,
+        52.0
+      ],
+      "grid": {
+        "width": 1939,
+        "height": 1872,
+        "crs": "EPSG:32644"
+      }
+    }
+  },
+  "software": {
+    "python": "3.12.1",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "tools": {
+      "rasterio": "1.5.2",
+      "gdal": "3.12.2",
+      "pystac_client": "0.9.1"
+    }
+  },
+  "inputs": [],
+  "outputs": [
+    {
+      "path": "data/processed/systems/hyderabad-lst.tif",
+      "sha256": "aff6c1a843d15b88070f4be0874cb4b0a57e36b556ca3db8cc8e1c43e76d56b0",
+      "bytes": 11239167,
+      "role": "output",
+      "source_id": null,
+      "url": null,
+      "snapshot_date": null
+    },
+    {
+      "path": "data/processed/systems/hyderabad-lst.json",
+      "sha256": "ad073f43ebcdb92773bbdd40a77a15df335a2f2f420219b9c63ccc80644e0006",
+      "bytes": 1055,
+      "role": "output",
+      "source_id": null,
+      "url": null,
+      "snapshot_date": null
+    },
+    {
+      "path": "data/tiles/hyderabad-lst.pmtiles",
+      "sha256": "bac793fcda32f5b2d9c4db142efc46103e39287ed7a674db207bdc0846d80d00",
+      "bytes": 16980657,
+      "role": "output",
+      "source_id": null,
+      "url": null,
+      "snapshot_date": null
+    }
+  ],
+  "produces": [
+    {
+      "dataset_id": "dejaview_lst",
+      "date_range": {
+        "start": "2026-04-09",
+        "end": "2026-04-09"
+      }
+    }
+  ],
+  "attribution": [
+    "Landsat imagery courtesy of the U.S. Geological Survey",
+    "GHS-POP R2023A \u00a9 European Union (Schiavina, Freire, Carioli & MacManus)"
+  ],
+  "notes": [
+    "Built 2026-12-19",
+    "Display tiles only: Web Mercator resampling is never used for measurement."
+  ]
+}
