@@ -189,7 +189,7 @@ export interface Confidence {
   reason: string;
 }
 /**
- * Each factor is scored 0, 1 or 2. See docs/METHODOLOGY.md for the rubric.
+ * Each factor is scored 0, 1 or 2. The About page has the rubric.
  *
  * This interface was referenced by `DejaViewContracts`'s JSON-Schema
  * via the `definition` "ConfidenceFactors".
@@ -1278,6 +1278,10 @@ export interface TimelineSeries {
  */
 export interface TimelineEpoch {
   available: boolean;
+  /**
+   * Modelled built-up surface of the study area; null for other series
+   */
+  built_up_m2?: number | null;
   date_range?: DateRange | null;
   id: string;
   label: string;

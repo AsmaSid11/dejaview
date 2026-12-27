@@ -90,13 +90,25 @@ describe("ScenarioResultView", () => {
     provenance: [],
   };
 
-  it("leads with assumptions, inputs and limits, and is marked simulated and low", () => {
+  it("is marked imagined and limited before the answer, with the working behind a tap", () => {
     render(<ScenarioResultView result={result} />);
-    const order = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
-    expect(order).toEqual(["Assumptions", "Inputs", "Not modelled", "Result"]);
-    expect(screen.getByText("Simulated")).toBeInTheDocument();
-    expect(screen.getByText("Low confidence")).toBeInTheDocument();
-    expect(screen.getByRole("row", { name: /Free-flow time 15.5 min 18.5 min/ })).toBeVisible();
+    const region = screen.getByRole("region", { name: "What would happen" });
+    const text = region.textContent;
+    expect(text.startsWith("Imagined. Empty roads only.")).toBe(true);
+    expect(text.indexOf("Real traffic")).toBeLessThan(text.indexOf("Closing it adds 3.0 min."));
+    expect(screen.getByRole("group", { name: "Time on empty roads" })).toHaveTextContent(
+      "Now15.5 minImagined18.5 min",
+    );
+    const working = screen.getByText("What this assumes and leaves out").closest("details")!;
+    expect(working.open).toBe(false);
+    for (const t of ["Empty roads.", "No traffic.", "Simulated", "Low confidence"])
+      expect(working).toHaveTextContent(t);
     expect(screen.getByText("Closed")).toBeInTheDocument();
+  });
+
+  it("draws no bars when nothing changes", () => {
+    const same = { ...result.figures[0]!, scenario: 930, difference: 0 };
+    render(<ScenarioResultView result={{ ...result, figures: [same] }} />);
+    expect(screen.queryByRole("group", { name: "Time on empty roads" })).toBeNull();
   });
 });

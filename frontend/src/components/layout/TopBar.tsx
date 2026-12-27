@@ -8,7 +8,11 @@ import { SettingsMenu } from "./SettingsMenu";
 
 function Wordmark({ variant }: { variant: "full" | "name" | "mark" }) {
   return (
-    <Link to="/" className="flex shrink-0 items-center gap-2" aria-label="DejaView home">
+    <Link
+      to="/"
+      className="flex shrink-0 items-center gap-2"
+      aria-label={variant === "mark" ? "DejaView" : undefined}
+    >
       <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true">
         <circle cx="16" cy="16" r="11" fill="none" stroke="#52D6E8" strokeWidth="2" />
         <circle
@@ -43,7 +47,7 @@ export function ModuleNav({
   vertical?: boolean;
 }) {
   return (
-    <nav aria-label="Modules">
+    <nav aria-label="Main">
       <ul className={vertical ? "space-y-1" : "flex gap-0.5"}>
         {MODULES.map((m) => (
           <li key={m.id}>
@@ -79,24 +83,13 @@ export function TopBar({ breakpoint, module }: { breakpoint: Breakpoint; module:
       }`}
       style={{ height: "var(--topbar-h)" }}
     >
-      {!desktop && (
-        <button
-          type="button"
-          aria-label="Layers and legend"
-          aria-expanded={sheet === "layers"}
-          onClick={() => setSheet(sheet === "layers" ? "none" : "layers")}
-          className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-ink-2 hover:bg-white/5 hover:text-ink-1"
-        >
-          <Icon name="layers" />
-        </button>
-      )}
       <Wordmark variant={desktop ? "full" : phone ? "mark" : "name"} />
       {phone ? (
         <button
           type="button"
           onClick={() => setSheet(sheet === "modules" ? "none" : "modules")}
           aria-expanded={sheet === "modules"}
-          aria-label={`Module: ${module.label}. Change module`}
+          aria-label={`${module.label}. Open menu`}
           className="flex h-11 shrink-0 items-center gap-1 rounded-md px-2 text-[13px] text-ink-1 hover:bg-white/5"
         >
           {module.label}

@@ -44,12 +44,12 @@ export function Sheet({
       className="panel absolute inset-x-0 bottom-0 z-40 flex flex-col rounded-b-none"
       style={{ height, transition: dragH === null ? "height 200ms ease-out" : "none" }}
     >
-      <div className="flex items-center justify-between px-3 pt-1.5">
-        <span className="w-8" />
+      <div className="flex items-center justify-between px-1.5">
+        <span className="w-11" />
         <button
           type="button"
           aria-label={snap === 0 ? `Expand ${label}` : `Shrink ${label}`}
-          className="flex h-6 w-16 touch-none items-center justify-center"
+          className="flex h-11 w-24 touch-none items-center justify-center"
           onClick={() => {
             if (dragged.current) dragged.current = false;
             else setSnap(snap === 0 ? 1 : 0);
@@ -76,7 +76,7 @@ export function Sheet({
           type="button"
           onClick={onClose}
           aria-label={`Close ${label}`}
-          className="grid h-8 w-8 place-items-center rounded-md text-ink-2 hover:bg-white/5"
+          className="grid h-11 w-11 place-items-center rounded-md text-ink-2 hover:bg-white/5"
         >
           <Icon name="close" size={16} />
         </button>

@@ -1,7 +1,7 @@
 id: after-the-monsoon
 city_id: hyderabad
-title: Reservoirs and tanks after the monsoon
-dek: Two dams built against the next flood, an older tank for the Cantonment, and what three Landsat snapshots can and cannot say about them.
+title: Lakes that rise and fall
+dek: Two dams built after a great flood, two older lakes, and what satellites can and can't tell us.
 published: 2026-12-19
 
 chapters:
@@ -25,8 +25,8 @@ chapters:
     raster: { series: landsat-true-colour, epoch: c2005 }
     sentences:
       - text: >-
-          In post-monsoon Landsat composites, Osman Sagar held {o1990} of open water c. 1990,
-          {o2005} c. 2005 and {o2023} c. 2023.
+          After the rains, satellites saw {o1990} of open water in Osman Sagar around 1990,
+          {o2005} around 2005 and {o2023} around 2023.
         cite: [lake-epochs]
         figures:
           o1990: { kind: lake_area, lake: w28130557, epoch: c1990 }
@@ -39,8 +39,8 @@ chapters:
           h2005: { kind: lake_area, lake: r5411363, epoch: c2005 }
           h2023: { kind: lake_area, lake: r5411363, epoch: c2023 }
       - text: >-
-          Post-monsoon extent depends on each year's rainfall, drawdown and desilting, so three
-          snapshots of a reservoir cannot show a trend.
+          The size depends on each year's rain, how much water is drawn off and how much silt is
+          cleared. So three snapshots cannot show a trend.
         cite: [lake-epochs]
 
   - id: mir-alam
@@ -51,20 +51,20 @@ chapters:
     raster: { series: landsat-true-colour, epoch: c2023 }
     sentences:
       - text: >-
-          Landsat saw {m1990} of open water in Mir Alam Tank c. 1990 and {m2023} c. 2023, a
-          change of {change}.
+          Satellites saw {m1990} of open water in Mir Alam Tank around 1990 and {m2023} around
+          2023, a change of {change}.
         cite: [lake-epochs]
         figures:
           m1990: { kind: lake_area, lake: r39024, epoch: c1990 }
           m2023: { kind: lake_area, lake: r39024, epoch: c2023 }
           change: { kind: lake_change, lake: r39024, from: c1990, to: c2023 }
-      - text: A one-pixel shift of the shoreline could move the c. 2023 figure by about {margin}.
+      - text: The shoreline is a little blurry from space, so the 2023 figure could be off by about {margin}.
         cite: [lake-epochs]
         figures:
           margin: { kind: lake_uncertainty, lake: r39024, epoch: c2023 }
 
   - id: fox-sagar
-    title: Fox Sagar, the Cantonment's tank
+    title: Fox Sagar, the Cantonment's lake
     camera: { center: [78.4691, 17.5259], zoom: 14.2 }
     layers: [water, labels, lake-observed-extent]
     ghost_epoch: c1990
@@ -74,15 +74,15 @@ chapters:
           The Jeedimetla tank, now Fox Sagar, was built by the British in 1896 as the
           drinking-water source for the Cantonment.
         cite: [hindu-1908]
-      - text: Landsat saw {f1990} of open water there c. 1990, {f2005} c. 2005 and {f2023} c. 2023.
+      - text: Satellites saw {f1990} of open water there around 1990, {f2005} around 2005 and {f2023} around 2023.
         cite: [lake-epochs]
         figures:
           f1990: { kind: lake_area, lake: w52014012, epoch: c1990 }
           f2005: { kind: lake_area, lake: w52014012, epoch: c2005 }
           f2023: { kind: lake_area, lake: w52014012, epoch: c2023 }
       - text: >-
-          These figures come from a water-index threshold, not a field survey or a notified
-          boundary.
+          These sizes are worked out from satellite images. They are not a survey on the ground
+          or a legal boundary.
         cite: [lake-epochs]
 
 references:

@@ -1,265 +1,223 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useInspect, useLakes } from "../../hooks/queries";
 import { ApiError } from "../../services/api";
-import type { InspectResponse, LandCoverSample, NearbyFeature } from "../../types";
+import type { InspectResponse, LandCoverSample } from "../../types";
 import type { HashPoint } from "../../utils/hash";
-import { formatHa } from "../lakes/lakeUtils";
+import { LakeRow } from "../lakes/LakeRow";
+import { useOpenLake } from "../lakes/useOpenLake";
 import { ProvenanceBlock } from "../panels/ProvenanceBlock";
 import { ConfidenceChip } from "../ui/ConfidenceChip";
+import { Disclosure } from "../ui/Disclosure";
 import { EmptyState } from "../ui/EmptyState";
-import { MethodBadge } from "../ui/MethodBadge";
 import { Skeleton } from "../ui/Skeleton";
 import { formatDistance, groupSamples, mergeProvenance } from "./inspectUtils";
+import { builtShare, isEstimate, isProjection, placeWords } from "./placeWords";
 
-function Heading({ children }: { children: string }) {
-  return (
-    <h4 className="mb-2 text-[11px] font-medium tracking-wider text-ink-3 uppercase">{children}</h4>
-  );
+function SubHeading({ children }: { children: ReactNode }) {
+  return <h3 className="mb-1.5 text-[13px] font-medium text-ink-1">{children}</h3>;
 }
 
-function SampleRow({ sample, dot }: { sample: LandCoverSample; dot?: string }) {
-  return (
-    <li className="space-y-1">
-      <div className="flex items-baseline justify-between gap-3 text-[12px]">
-        <span className="text-ink-3">{sample.epoch_label}</span>
-        <span className="flex items-center gap-1.5 text-right text-ink-1">
-          {dot && <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: dot }} />}
-          {sample.classification}
-        </span>
-      </div>
-      <ConfidenceChip confidence={sample.confidence} />
-    </li>
-  );
-}
-
-/** Modelled built-up share of the 100 m cell per GHSL epoch; projections in violet. */
-function BuiltUp({ samples }: { samples: LandCoverSample[] }) {
+/** How built up the spot was in each year: gold seen, pale estimated, violet projected. */
+function BuiltTimeline({ samples }: { samples: LandCoverSample[] }) {
   const [active, setActive] = useState(() =>
     Math.max(
       0,
-      samples.findLastIndex((s) => s.provenance.method !== "simulated"),
+      samples.findLastIndex((s) => !isProjection(s)),
     ),
   );
   const current = samples[active];
   if (!current) return null;
+  const kind = isProjection(current)
+    ? "a projection, not something seen"
+    : isEstimate(current)
+      ? "an estimate between two satellite images"
+      : null;
   return (
     <div>
-      <div
-        className="flex h-20 items-end gap-1"
-        role="group"
-        aria-label="Built-up surface per epoch, share of the 100 m cell"
-      >
-        {samples.map((s, i) => {
-          const share = Math.min(1, (s.value ?? 0) / 10_000);
-          const simulated = s.provenance.method === "simulated";
-          const interpolated = s.confidence.factors?.temporal_coverage === 0;
-          return (
-            <button
-              key={s.epoch_label}
-              type="button"
-              aria-pressed={i === active}
-              aria-label={`${s.epoch_label}: ${s.classification}${simulated ? ", projection" : ""}`}
-              onClick={() => setActive(i)}
-              className={`group relative flex h-full flex-1 items-end rounded-sm ${i === active ? "bg-white/10" : "hover:bg-white/5"}`}
-            >
-              <span
-                className={`w-full rounded-sm ${simulated ? "bg-simulated" : "bg-historical"}`}
-                style={{
-                  height: `${Math.max(share * 100, 2)}%`,
-                  opacity: interpolated ? 0.45 : 0.9,
-                }}
-              />
-            </button>
-          );
-        })}
+      <p className="mb-2 text-[13.5px] text-ink-2" aria-live="polite">
+        <strong className={isProjection(current) ? "text-simulated" : "text-historical"}>
+          {current.epoch_label}
+        </strong>
+        : about {Math.round(builtShare(current) * 100)}% covered by buildings
+        {kind && <span className="block text-[12.5px] text-ink-3">{kind}</span>}
+      </p>
+      <div className="flex h-20 items-end gap-1" role="group" aria-label="Buildings here by year">
+        {samples.map((s, i) => (
+          <button
+            key={s.epoch_label}
+            type="button"
+            aria-pressed={i === active}
+            aria-label={`${s.epoch_label}: ${Math.round(builtShare(s) * 100)}%${isProjection(s) ? ", projection" : ""}`}
+            onClick={() => setActive(i)}
+            className={`flex h-full flex-1 items-end rounded-sm ${i === active ? "bg-white/12" : "bg-white/3 hover:bg-white/8"}`}
+          >
+            <span
+              className={`w-full rounded-sm ${isProjection(s) ? "bg-simulated" : "bg-historical"}`}
+              style={{
+                height: `${Math.max(builtShare(s) * 100, 2)}%`,
+                opacity: isEstimate(s) ? 0.45 : 0.95,
+              }}
+            />
+          </button>
+        ))}
       </div>
-      <div className="mt-1 flex justify-between font-mono text-[10px] text-ink-3" aria-hidden>
+      <div className="mt-1 flex justify-between text-[12px] text-ink-3" aria-hidden>
         <span>{samples[0]?.epoch_label}</span>
         <span>{samples[samples.length - 1]?.epoch_label}</span>
       </div>
-      <div className="mt-2 space-y-1.5">
-        <div className="flex items-center justify-between gap-2 text-[12px]">
-          <span className="text-ink-1">
-            {current.epoch_label}: {current.classification}
-          </span>
-          <MethodBadge method={current.provenance.method} />
-        </div>
-        <p className="font-mono text-[11px] text-ink-3">
-          {Math.round(current.value ?? 0).toLocaleString("en-IN")} {current.unit}
-        </p>
-        <ConfidenceChip confidence={current.confidence} />
-      </div>
-      <p className="mt-2 text-[11px] leading-relaxed text-ink-3">
-        Faded bars are interpolated between satellite epochs; violet bars are projections, not
-        observations. A 100 m model cannot see a single building.
+      <p className="mt-1 text-[12.5px] text-ink-3">
+        Pale bars are estimates. <span className="text-simulated">Violet</span> is a projection.
       </p>
     </div>
   );
 }
 
-function NearbyRow({ f, epochs }: { f: NearbyFeature; epochs: string[] }) {
+function LakesNearby({ data }: { data: InspectResponse }) {
+  const lakes = useLakes().data;
+  const openLake = useOpenLake();
+  const near = (data.nearby_features ?? []).flatMap((f) => {
+    const lake = lakes?.items.find((l) => l.id === f.feature_id);
+    return lake ? [{ lake, distance: formatDistance(f.distance_m) }] : [];
+  });
+  if (!lakes || near.length === 0) return null;
   return (
-    <li className="space-y-0.5 text-[12px]">
-      <div className="flex items-baseline justify-between gap-2">
-        <span className="text-ink-1">{f.name ?? "Unnamed water"}</span>
-        <span className="text-ink-3">{formatDistance(f.distance_m)}</span>
-      </div>
-      {f.boundary_type === "observed_extent" ? (
-        <p className="text-ink-3">
-          Observed extent {epochs[0] ?? "then"}:{" "}
-          <span className="font-mono text-ink-2">
-            {f.area_then_m2 != null ? formatHa(f.area_then_m2) : "not reported"}
-          </span>
-          {" · "}
-          {epochs[1] ?? "now"}:{" "}
-          <span className="font-mono text-ink-2">
-            {f.area_now_m2 != null ? formatHa(f.area_now_m2) : "not reported"}
-          </span>
-        </p>
-      ) : (
-        <p className="text-ink-3">OpenStreetMap outline; not measured.</p>
-      )}
-    </li>
+    <div>
+      <SubHeading>Lakes within a kilometre</SubHeading>
+      <ul className="-mx-2">
+        {near.map(({ lake, distance }) => (
+          <li key={lake.id}>
+            <LakeRow
+              lake={lake}
+              epochs={lakes.epochs}
+              note={distance}
+              onOpen={() => openLake(lake, lakes.provenance)}
+            />
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
-function Body({ data }: { data: InspectResponse }) {
+function Readings({ title, samples }: { title: string; samples: LandCoverSample[] }) {
+  if (samples.length === 0) return null;
+  return (
+    <details>
+      <summary className="min-h-8 cursor-pointer text-[13px] text-ink-2 hover:text-ink-1">
+        {title} ({samples.length})
+      </summary>
+      <ul className="mt-1 mb-2 space-y-2.5">
+        {samples.map((s) => (
+          <li key={s.epoch_label} className="space-y-1">
+            <div className="flex items-baseline justify-between gap-3 text-[12.5px]">
+              <span className="text-ink-3">{s.epoch_label}</span>
+              <span className="text-right text-ink-1">{s.classification}</span>
+            </div>
+            <ConfidenceChip confidence={s.confidence} />
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+/** Every reading, its confidence, what is missing and the sources. */
+function Evidence({ data }: { data: InspectResponse }) {
   const samples = data.samples ?? [];
   const groups = groupSamples(samples);
   const changes = data.observed_changes ?? [];
   const nearby = data.nearby_features ?? [];
   const unavailable = data.unavailable ?? [];
-  const epochs = useLakes().data?.epochs ?? [];
-  const span = epochs.length > 1 ? [epochs[0]!.label, epochs[epochs.length - 1]!.label] : [];
   const provenance = mergeProvenance([
     ...(data.location.provenance ? [data.location.provenance] : []),
     ...samples.map((s) => s.provenance),
     ...nearby.map((f) => f.provenance),
   ]);
-
   return (
-    <div className="space-y-5">
-      {(data.location.neighbourhood || data.location.name) && (
-        <p className="text-[12px] text-ink-2">
-          {[data.location.name, data.location.neighbourhood].filter(Boolean).join(" · ")}
-          <span className="text-ink-3"> (OpenStreetMap polygons)</span>
-        </p>
-      )}
-
-      <div>
-        <Heading>Changes at this point</Heading>
-        {changes.length === 0 ? (
-          <p className="text-[12px] leading-relaxed text-ink-3">
-            No change is reported here. Only open water across the lake epochs and modelled built-up
-            surface (1990 to 2020) are checked, each against itself.
-          </p>
-        ) : (
+    <>
+      <p className="text-[13px] leading-relaxed text-ink-2">
+        Each answer is one square on a map: 30 m wide for water, 10 m for land use and 100 m for
+        buildings. A single house or a small pond can be missed. Sentences use only years with a
+        satellite image.
+      </p>
+      {changes.length > 0 && (
+        <div>
+          <SubHeading>Changes found</SubHeading>
           <ul className="space-y-3">
             {changes.map((c) => (
               <li key={c.description} className="space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-[11px] font-medium text-ink-3">
-                    {c.from_label} → {c.to_label}
-                  </p>
-                  <MethodBadge method={c.method} />
-                </div>
-                <p className="text-[13px] leading-relaxed text-ink-1">{c.description}</p>
+                <p className="text-[13px] leading-relaxed text-ink-2">{c.description}</p>
                 <ConfidenceChip confidence={c.confidence} />
               </li>
             ))}
           </ul>
-        )}
-      </div>
-
-      {(groups.water.length > 0 || groups.jrc.length > 0) && (
-        <div>
-          <Heading>Water at this pixel</Heading>
-          <ul className="space-y-3">
-            {groups.water.map((s, i) => (
-              <SampleRow
-                key={s.epoch_label}
-                sample={s}
-                dot={
-                  s.classification === "Open water"
-                    ? i === groups.water.length - 1
-                      ? "var(--color-present)"
-                      : "var(--color-historical)"
-                    : "transparent"
-                }
-              />
-            ))}
-            {groups.jrc.map((s) => (
-              <SampleRow key={s.epoch_label} sample={s} />
-            ))}
-          </ul>
         </div>
       )}
-
-      {groups.cover.length > 0 && (
+      {samples.length > 0 && (
         <div>
-          <Heading>Land cover (10 m)</Heading>
-          <ul className="space-y-3">
-            {groups.cover.map((s) => (
-              <SampleRow key={s.epoch_label} sample={s} />
-            ))}
-          </ul>
+          <SubHeading>Every reading</SubHeading>
+          <Readings title="Water" samples={[...groups.water, ...groups.jrc]} />
+          <Readings title="Land use" samples={groups.cover} />
+          <Readings title="Buildings" samples={groups.built} />
         </div>
       )}
-
-      {groups.built.length > 0 && (
-        <div>
-          <Heading>Built-up surface (modelled, 100 m)</Heading>
-          <BuiltUp samples={groups.built} />
-        </div>
-      )}
-
-      {nearby.length > 0 && (
-        <div>
-          <Heading>Water within 1 km</Heading>
-          <ul className="space-y-2">
-            {nearby.map((f) => (
-              <NearbyRow key={f.feature_id} f={f} epochs={span} />
-            ))}
-          </ul>
-        </div>
-      )}
-
       {unavailable.length > 0 && (
         <div>
-          <Heading>Not available here</Heading>
-          <ul className="list-disc space-y-1 pl-4 text-[12px] leading-relaxed text-ink-3">
+          <SubHeading>What we don&rsquo;t have</SubHeading>
+          <ul className="list-disc space-y-1 pl-4 text-[12.5px] leading-relaxed text-ink-2">
             {unavailable.map((u) => (
               <li key={u}>{u}</li>
             ))}
           </ul>
         </div>
       )}
-
       {provenance.length > 0 && (
         <div>
-          <Heading>Sources</Heading>
+          <SubHeading>Sources</SubHeading>
           <ProvenanceBlock items={provenance} />
         </div>
       )}
-    </div>
+    </>
   );
 }
 
-export function InspectPanel({ point }: { point: HashPoint }) {
+/** What was at one spot: a sentence, a small timeline, nearby lakes, then the evidence. */
+export function InspectPanel({ point, facts }: { point: HashPoint; facts?: ReactNode }) {
   const { data, isLoading, isError, error } = useInspect(point);
-  return (
-    <section aria-label="What was here" className="space-y-3">
-      <h3 className="text-[13px] font-semibold text-ink-1">What the data say at this point</h3>
-      {isLoading && <Skeleton rows={5} />}
-      {isError &&
-        (error instanceof ApiError && error.code === "outside_city" ? (
-          <EmptyState title="Outside the study area">{error.message}</EmptyState>
+  const evidence = (
+    <Disclosure title="How do we know?">
+      {data && <Evidence data={data} />}
+      {facts}
+    </Disclosure>
+  );
+  if (isLoading) return <Skeleton rows={4} />;
+  if (isError || !data)
+    return (
+      <div className="space-y-4">
+        {error instanceof ApiError && error.code === "outside_city" ? (
+          <EmptyState title="Outside our map">{error.message}</EmptyState>
         ) : (
-          <EmptyState tone="alert" title="Point inspection could not be loaded">
+          <EmptyState tone="alert" title="This spot could not be looked up">
             {error?.message}
           </EmptyState>
+        )}
+        {evidence}
+      </div>
+    );
+  const words = placeWords(data);
+  return (
+    <section aria-label="What was here" className="space-y-4">
+      <div className="space-y-1.5">
+        <p className="text-[18px] leading-snug font-semibold text-ink-1">{words.headline}</p>
+        {words.lines.map((l) => (
+          <p key={l} className="text-[14px] leading-relaxed text-ink-2">
+            {l}
+          </p>
         ))}
-      {data && <Body data={data} />}
+      </div>
+      {words.showBuilt && <BuiltTimeline samples={groupSamples(data.samples ?? []).built} />}
+      <LakesNearby data={data} />
+      {evidence}
     </section>
   );
 }

@@ -15,6 +15,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.geospatial.projection import HYDERABAD_UTM, WGS84, transform_point
+from app.services import mobility
 from app.services.mobility import load_network, network_paths
 
 LON, LAT = 78.40, 17.40
@@ -230,3 +231,18 @@ def test_reach_rejects_bad_minutes(client: TestClient, network: None):
         params=[("lon", lon), ("lat", lat), ("minutes", 45)],
     )
     assert response.json()["error"]["code"] == "bad_minutes"
+
+
+def test_opening_the_panel_loads_the_roads_once(
+    client: TestClient, network: None, monkeypatch: pytest.MonkeyPatch
+):
+    loads: list[Path] = []
+    real = mobility.load_network
+    monkeypatch.setattr(mobility, "load_network", lambda p: loads.append(p) or real(p))
+    mobility._cached_network.cache_clear()
+    client.get("/api/cities/hyderabad/mobility")
+    assert len(loads) == 1
+    (a, b), (c, d) = _node(0, 0), _node(1, 0)
+    url = f"/api/cities/hyderabad/mobility/route?from_lon={a}&from_lat={b}&to_lon={c}&to_lat={d}"
+    assert client.get(url).status_code == 200
+    assert len(loads) == 1

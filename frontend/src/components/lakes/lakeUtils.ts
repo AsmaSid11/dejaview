@@ -22,7 +22,9 @@ export function epochSpan(e: LakeEpoch): string {
     new Date(Date.UTC(2000, m - 1, 1)).toLocaleString("en", { month: "short", timeZone: "UTC" }),
   );
   const season = months.length > 1 ? `${months[0]}–${months[months.length - 1]}` : months[0];
-  const years = e.year_start === e.year_end ? `${e.year_start}` : `${e.year_start}–${e.year_end}`;
+  // Years of the scenes used, not of the window that was searched for them.
+  const [first, last] = [e.date_range.start.slice(0, 4), e.date_range.end.slice(0, 4)];
+  const years = first === last ? first : `${first}–${last}`;
   return `${season} ${years}`;
 }
 
@@ -53,4 +55,13 @@ export function overallChange(lake: LakeSummary, epochs: LakeEpoch[]): number | 
   const last = areaFor(lake, epochs[epochs.length - 1]!.id)?.area_m2;
   if (first == null || last == null) return null;
   return last - first;
+}
+
+/** Zoom at which the largest measured or mapped extent of a lake fits in about ``px`` pixels. */
+export function zoomForLake(lake: LakeSummary, px: number): number {
+  const area = Math.max(lake.osm_area_m2, ...lake.areas.map((a) => a.area_m2 ?? 0), 1);
+  // Lakes are longer than they are wide: allow twice the side of a square of the same area.
+  const metresPerPixel = (2 * Math.sqrt(area)) / px;
+  const atZoom0 = 78_271.5 * Math.cos((lake.lat * Math.PI) / 180);
+  return Math.min(15, Math.max(10, Math.log2(atZoom0 / metresPerPixel)));
 }

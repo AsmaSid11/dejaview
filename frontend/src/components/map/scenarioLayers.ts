@@ -17,7 +17,7 @@ export interface ScenarioSpec {
 /** What each part of a result looks like; the panel prints the same key. */
 export const SCENARIO_KEY = [
   { kind: "route_now", label: "Route today", color: CYAN, dotted: false },
-  { kind: "route_scenario", label: "Route in the scenario", color: VIOLET, dotted: true },
+  { kind: "route_scenario", label: "Imagined route", color: VIOLET, dotted: true },
   { kind: "closed", label: "Closed", color: CORAL, dotted: false },
   { kind: "corridor", label: "New road", color: VIOLET, dotted: false },
   { kind: "area_now", label: "Water now", color: CYAN, dotted: false },

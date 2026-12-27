@@ -1,9 +1,9 @@
 """Point inspection: what each ingested dataset says about one location.
 
 Every sample is the value of one source pixel (no resampling). Confidence is scored per
-finding with the rubric in app.core.confidence; the per-product factor choices are listed in
-docs/METHODOLOGY.md ("Point samples"). Anything that cannot be answered is said plainly in
-``unavailable`` rather than estimated.
+finding with the rubric in app.core.confidence; the per-product factor choices are in
+this module. Anything that cannot be answered is said plainly in ``unavailable`` rather than
+estimated.
 """
 
 from __future__ import annotations
@@ -332,7 +332,7 @@ def water_samples(
             source_agreement=1,
         )
         is_water = s.value == 1
-        label = f"{epoch.label} (Oct–Dec {epoch.year_start}–{epoch.year_end})"
+        label = f"{epoch.label} (Oct–Dec {epoch.date_range.start.year}–{epoch.date_range.end.year})"
         pixels.append(_WaterPixel(epoch.label, is_water, factors))
         samples.append(
             LandCoverSample(

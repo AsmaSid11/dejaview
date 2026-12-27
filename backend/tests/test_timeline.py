@@ -10,6 +10,7 @@ from rasterio.transform import from_origin
 from app.core.config import REPO_ROOT
 from app.geospatial.lakes import LAND, UNOBSERVED, WATER
 from app.geospatial.projection import HYDERABAD_UTM, WGS84, transform_point
+from app.services.built_up import ghsl_utm_path
 from app.services.inspect import raster_paths
 from app.services.registry import Registry
 from app.services.timeline import check_series, series_configs
@@ -141,3 +142,33 @@ def test_difference_refuses_unlike_or_missing_inputs(client: TestClient):
     assert missing.status_code == 404
     assert "just rasters" in missing.json()["error"]["message"]
     assert client.get("/api/cities/nowhere/timeline").status_code == 404
+
+
+def test_built_up_total_is_the_sum_of_each_year(client: TestClient, data_dir: Path):
+    def epochs(series_id: str) -> dict:
+        body = client.get("/api/cities/hyderabad/timeline").json()
+        found = next(s for s in body["series"] if s["id"] == series_id)
+        return {e["id"]: e["built_up_m2"] for e in found["epochs"]}
+
+    assert set(epochs("ghsl-built-up").values()) == {None}
+    path = ghsl_utm_path(data_dir, "hyderabad")
+    path.parent.mkdir(parents=True)
+    first = np.array([[100.0, 200.0], [np.nan, 0.0]], dtype=np.float32)
+    with rasterio.open(
+        path,
+        "w",
+        driver="GTiff",
+        width=2,
+        height=2,
+        count=2,
+        dtype="float32",
+        crs=HYDERABAD_UTM,
+        transform=_origin(HYDERABAD_UTM, 100),
+        nodata=np.nan,
+    ) as dst:
+        for i, (year, band) in enumerate(((1975, first), (2020, first * 3)), start=1):
+            dst.write(band, i)
+            dst.set_band_description(i, f"{year} (derived)")
+    totals = epochs("ghsl-built-up")
+    assert (totals["1975"], totals["2020"], totals["1990"]) == (300.0, 900.0, None)
+    assert set(epochs("landsat-true-colour").values()) == {None}

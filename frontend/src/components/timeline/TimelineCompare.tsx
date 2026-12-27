@@ -7,9 +7,8 @@ import { showRaster } from "../map/rasterLayers";
 import { SideLabel, SwipeCompare } from "../map/SwipeCompare";
 import { sourcePaths, styleFor, type StyleInputs } from "../map/styleInputs";
 import { whenLayer } from "../map/whenLayer";
+import { plain, yearText } from "./growth";
 import { RASTER_OPACITY } from "./timelineUtils";
-
-const methodText = (e: TimelineEpoch) => (e.method === "simulated" ? "projection" : e.method);
 
 /** Swipe between two epochs of one raster series; the main map shows the left epoch. */
 export function TimelineCompare({
@@ -39,7 +38,7 @@ export function TimelineCompare({
   const left = series.epochs.find((e) => e.id === tl.left);
   const right = series.epochs.find((e) => e.id === tl.right);
   const detail = (e: TimelineEpoch) =>
-    `${series.label} · ${series.resolution_m} m · ${methodText(e)}`;
+    e.method === "simulated" ? "A projection, not something seen" : plain(series).tab;
 
   return (
     <SwipeCompare
@@ -61,14 +60,14 @@ export function TimelineCompare({
           ),
         )
       }
-      left={left && <SideLabel title={left.label} detail={detail(left)} align="left" />}
-      right={right && <SideLabel title={right.label} detail={detail(right)} align="right" />}
-      leftText={left?.label ?? ""}
-      rightText={right?.label ?? ""}
+      left={left && <SideLabel title={yearText(left)} detail={detail(left)} align="left" />}
+      right={right && <SideLabel title={yearText(right)} detail={detail(right)} align="right" />}
+      leftText={left ? yearText(left) : ""}
+      rightText={right ? yearText(right) : ""}
       footnote={
         series.comparison === "difference"
-          ? series.comparison_note
-          : `Not a change comparison. ${series.comparison_note}`
+          ? "Drag the handle left and right to compare."
+          : "Drag to compare. The method changed between these years, so a difference may not be real."
       }
       split={tl.split}
       onSplit={(split) => setTimeline({ split })}

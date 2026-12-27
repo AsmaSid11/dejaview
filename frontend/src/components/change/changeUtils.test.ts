@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { AreaChange } from "../../types";
 import {
+  areaName,
+  areaSentences,
   defaultChangePair,
   formatArea,
   formatSigned,
@@ -118,5 +120,47 @@ describe("transitionShade", () => {
     expect(transitionShade(m, 1, 0)).toBe(1);
     expect(transitionShade(m, 0, 1)).toBe(0.5);
     expect(transitionShade(m, 2, 2)).toBe(0);
+  });
+});
+
+describe("areaSentences", () => {
+  const e = (start: string, end: string) =>
+    ({ date_range: { start, end } }) as Parameters<typeof areaSentences>[1]["from_epoch"];
+  const report = {
+    from_epoch: e("1990-12-26", "1992-12-31"),
+    to_epoch: e("2022-10-31", "2024-12-31"),
+  };
+  const text = (a: AreaChange) => areaSentences(a, report).map((s) => s.text);
+
+  it("says how many times building grew and which way water went", () => {
+    expect(text(area("Ward 1 X", [1_000_000, 400_000], [1_000_000, 2_500_000]))).toEqual([
+      "Buildings cover 2.5 times as much land: 1.0 km² in 1990, 2.5 km² in 2020.",
+      "60 ha less open water in 2022–24 than in 1990–92.",
+    ]);
+  });
+
+  it("keeps both building figures in one unit", () => {
+    expect(text(area("Ward 121 Kukatpally", [0, 15_000], [700_000, 1_440_000]))).toEqual([
+      "Buildings cover 2.1 times as much land: 0.7 km² in 1990, 1.4 km² in 2020.",
+      "About the same amount of open water in 2022–24 as in 1990–92.",
+    ]);
+  });
+
+  it("does not call a small water difference a change", () => {
+    // Khairatabad: mostly Hussain Sagar, whose own change is within the uncertainty.
+    expect(text(area("Ward 91 Khairatabad", [4_658_400, 4_343_400]))[1]).toBe(
+      "About the same amount of open water in 2022–24 as in 1990–92.",
+    );
+  });
+
+  it("says it cannot tell when figures are withheld", () => {
+    expect(text(area("Ward 2 Y", null))[0]).toMatch(/^We can't tell/);
+  });
+
+  it("splits the ward number from the name", () => {
+    expect(areaName(area("Ward 104 Kondapur", null))).toEqual({
+      title: "Kondapur",
+      ward: "Ward 104",
+    });
   });
 });

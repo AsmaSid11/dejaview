@@ -160,7 +160,7 @@ export function MapView({
       container,
       style: styleFor(inputs.current),
       center: hash ? [hash.lon, hash.lat] : [city.camera.lon, city.camera.lat],
-      zoom: hash ? hash.zoom : city.camera.zoom,
+      zoom: hash ? hash.zoom : city.camera.zoom - (container.clientWidth < 640 ? 0.9 : 0),
       minZoom: 8,
       maxZoom: 18,
       maxBounds: [
@@ -185,6 +185,7 @@ export function MapView({
     if (import.meta.env.DEV)
       (window as unknown as { __dejaviewMap?: MapLibreMap }).__dejaviewMap = map;
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: false }), "bottom-right");
+    map.addControl(new maplibregl.ScaleControl({ maxWidth: 90 }), "bottom-right");
     map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-right");
     map.once("load", () => {
       if (map.getContainer().clientWidth < 640)
@@ -256,20 +257,14 @@ export function MapView({
       if (hovered) map.setFeatureState(hovered, { hover: true });
     };
 
-    let frame = 0;
     map.on("mousemove", (ev) => {
       const f = map.queryRenderedFeatures(ev.point, { layers: interactive() })[0];
       const ref = f ? featureRef(f) : null;
       if (ref?.id !== hovered?.id || ref?.sourceLayer !== hovered?.sourceLayer) setHover(ref);
       map.getCanvas().style.cursor = toolActive() ? "crosshair" : f ? "pointer" : "";
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() =>
-        store().setPointer({ lat: ev.lngLat.lat, lon: ev.lngLat.lng }),
-      );
     });
     map.on("mouseout", () => {
       setHover(null);
-      store().setPointer(null);
     });
 
     const selectAt = (point: maplibregl.PointLike, lngLat: maplibregl.LngLat) => {
@@ -314,7 +309,6 @@ export function MapView({
 
     onMap(map);
     return () => {
-      cancelAnimationFrame(frame);
       unsubscribeSelection();
       window.removeEventListener("hashchange", onHashChange);
       map.getCanvas().removeEventListener("keydown", onKey);

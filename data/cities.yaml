@@ -9,7 +9,7 @@ cities:
     camera:
       lon: 78.4867
       lat: 17.3850
-      zoom: 11
+      zoom: 10.3
       bearing: 0
       pitch: 0
     bbox:

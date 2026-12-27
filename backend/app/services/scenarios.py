@@ -113,7 +113,7 @@ CASES: dict[ScenarioCase, tuple[str, str, list[str], list[str]]] = {
     ),
     "lake_restoration": (
         "Refill a lake",
-        "How much water would return if a lake reached its past extent?",
+        "How much water would come back if a lake were its old size again?",
         [
             "Pixels that held open water in the past epoch and were land in the latest one fill "
             "again. Water present today stays.",

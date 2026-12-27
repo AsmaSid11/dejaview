@@ -1,7 +1,7 @@
 id: hitec-city
 city_id: hyderabad
-title: HITEC City in the built-up record
-dek: A landmark opened in 1998, and what a global built-up model shows in the wards around it.
+title: How HITEC City filled up
+dek: A landmark opened in 1998. See how the land around it was built on.
 published: 2026-12-19
 
 chapters:
@@ -16,8 +16,7 @@ chapters:
           Atal Bihari Vajpayee in 1998.
         cite: [dc-cyber-towers]
       - text: >-
-          In the GHSL model, Madhapur ward had {m_from} of built-up surface in {y_from} and
-          {m_to} in {y_to}.
+          In Madhapur, buildings covered about {m_from} in {y_from} and {m_to} in {y_to}.
         cite: [ghsl]
         figures:
           m_from: { kind: built_area, area: r7853541, from: c1990, to: c2023, side: from, unit: ha }
@@ -26,27 +25,27 @@ chapters:
           y_to: { kind: built_year, from: c1990, to: c2023, side: to }
 
   - id: neighbours
-    title: The wards around it
+    title: The neighbourhoods next door
     camera: { center: [78.365, 17.452], zoom: 12.8, ward: r7848824 }
     layers: [roads, buildings, labels]
     raster: { series: ghsl-built-up, epoch: "2020" }
     sentences:
       - text: >-
-          Over the same years, Kondapur went from {k_from} to {k_to} and Gachibowli from
-          {g_from} to {g_to}.
+          Over the same years, buildings in Kondapur went from {k_from} to {k_to}, and in
+          Gachibowli from {g_from} to {g_to}.
         cite: [ghsl]
         figures:
           k_from: { kind: built_area, area: r7853545, from: c1990, to: c2023, side: from, unit: ha }
           k_to: { kind: built_area, area: r7853545, from: c1990, to: c2023, side: to, unit: ha }
           g_from: { kind: built_area, area: r7848824, from: c1990, to: c2023, side: from, unit: ha }
           g_to: { kind: built_area, area: r7848824, from: c1990, to: c2023, side: to, unit: ha }
-      - text: For comparison, Khairatabad ward went from {a_from} to {a_to}.
+      - text: For comparison, Khairatabad went from {a_from} to {a_to}.
         cite: [ghsl]
         figures:
           a_from: { kind: built_area, area: r7848799, from: c1990, to: c2023, side: from, unit: ha }
           a_to: { kind: built_area, area: r7848799, from: c1990, to: c2023, side: to, unit: ha }
       - text: >-
-          GHSL is a modelled product: square metres of built-up surface per 100 m cell, not a
+          These figures are a computer model's estimate of land covered by buildings, not a
           count of buildings.
         cite: [ghsl]
 

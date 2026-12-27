@@ -104,7 +104,7 @@ layers:
     description: Water Landsat saw in October-December composites, drawn as amber outlines over today's mapped water. Observed extent, not Full Tank Level.
     group: overlay
     identity: historical
-    modules: [time-machine, disappeared, what-was-here, stories]
+    modules: [disappeared, stories]
     source: { kind: pmtiles-vector, path: tiles/hyderabad-lake-epochs.pmtiles, build_recipe: lakes }
     style_layers: [lake-ghost-line]
     legend:
@@ -145,7 +145,7 @@ layers:
     identity: historical
     modules: [time-machine, disappeared, what-was-here]
     dataset_ids: [ghsl_built_s_r2023a]
-    unavailable_reason: Shown as a Time Machine series and sampled per point in What Was Here; not a standalone overlay.
+    unavailable_reason: Shown as a Time Machine series and sampled per point in Any Place; not a standalone overlay.
 
   - id: land-cover
     city_id: hyderabad
@@ -155,7 +155,7 @@ layers:
     identity: environmental
     modules: [what-was-here, invisible-city]
     dataset_ids: [esa_worldcover]
-    unavailable_reason: Shown as a Time Machine series and sampled per point in What Was Here; not a standalone overlay.
+    unavailable_reason: Shown as a Time Machine series and sampled per point in Any Place; not a standalone overlay.
 
   # --- Invisible City: current systems ----------------------------------------------
   - id: road-hierarchy

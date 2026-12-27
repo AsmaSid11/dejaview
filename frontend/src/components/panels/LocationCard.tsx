@@ -1,27 +1,19 @@
-import { useLakes } from "../../hooks/queries";
-import { InspectPanel } from "../inspect/InspectPanel";
-import { inspectedPoint } from "../inspect/inspectUtils";
+import { useInspect, useLakes } from "../../hooks/queries";
 import { useMapStore, type Selection } from "../../store/mapStore";
+import { formatLatLon } from "../../utils/coords";
+import { AreaSentences } from "../change/AreaSentences";
+import { areaName } from "../change/changeUtils";
+import { useChangeReport } from "../change/useChangeReport";
+import { InspectPanel } from "../inspect/InspectPanel";
+import { askedPoint } from "../inspect/inspectUtils";
+import { placeName } from "../inspect/placeWords";
 import { LakeAutopsy } from "../lakes/LakeAutopsy";
 import { lakeIdForSelection } from "../lakes/lakeUtils";
-import type { Layer, ModuleId } from "../../types";
-import { formatLatLon } from "../../utils/coords";
+import { ConfidenceChip } from "../ui/ConfidenceChip";
 import { Icon } from "../ui/Icon";
 import { ProvenanceBlock } from "./ProvenanceBlock";
 
 const HIDDEN_TAGS = new Set(["name", "name_en", "osm_type", "rank"]);
-
-function title(selection: Selection): string {
-  if (selection.kind === "point") return "Dropped pin";
-  if (selection.kind === "place") return selection.name;
-  return selection.name ?? `Unnamed ${selection.layerLabel.toLowerCase()} feature`;
-}
-
-function subtitle(selection: Selection): string {
-  if (selection.kind === "point") return "Coordinates";
-  if (selection.kind === "place") return `Gazetteer · ${selection.placeKind}`;
-  return selection.layerLabel;
-}
 
 const OSM_TYPES: Record<string, string> = { n: "node", w: "way", r: "relation" };
 
@@ -40,116 +32,143 @@ function osmUrl(selection: Selection): string | null {
   return null;
 }
 
-export function LocationCard({
-  selection,
-  layers,
-  moduleId,
-  onClose,
-}: {
-  selection: Selection;
-  layers: Layer[];
-  moduleId: ModuleId;
-  onClose?: () => void;
-}) {
+/** Coordinates, map tags and the map's own source, shown inside "How do we know?". */
+function MapFacts({ selection, source }: { selection: Selection; source: boolean }) {
   const format = useMapStore((s) => s.coordFormat);
   const [lon, lat] = selection.lngLat;
-  const pending = layers.filter((l) => !l.available && l.modules.includes(moduleId));
   const tags =
     selection.kind === "feature"
       ? Object.entries(selection.tags).filter(([k]) => !HIDDEN_TAGS.has(k))
       : [];
-  const osmLink = osmUrl(selection);
+  const link = osmUrl(selection);
+  return (
+    <div className="space-y-2 text-[12.5px]">
+      <h3 className="text-[13px] font-medium text-ink-1">This spot on the map</h3>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+        <dt className="text-ink-3">Coordinates</dt>
+        <dd className="text-ink-2">{formatLatLon(lat, lon, format)}</dd>
+        {tags.map(([k, v]) => (
+          <div key={k} className="contents">
+            <dt className="text-ink-3">{k.replace(/_/g, " ")}</dt>
+            <dd className="text-ink-2">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      {link && (
+        <a
+          href={link}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 text-present hover:underline"
+        >
+          View on OpenStreetMap <Icon name="external" size={12} />
+        </a>
+      )}
+      {source && selection.kind !== "point" && <ProvenanceBlock items={selection.provenance} />}
+    </div>
+  );
+}
+
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, " ");
+
+export function LocationCard({
+  selection,
+  onClose,
+}: {
+  selection: Selection;
+  onClose?: () => void;
+}) {
   const lakes = useLakes();
   const lakeId = lakeIdForSelection(selection);
   const isLake = !!lakeId && !!lakes.data?.items.some((l) => l.id === lakeId);
-  const isWater =
-    selection.kind === "feature" ? selection.layerId === "water" : selection.kind === "place";
-  const point = inspectedPoint(selection);
+  // Wait for the lake list, so a lake does not first show the answer for a single spot.
+  const waiting = !!lakeId && lakes.isLoading;
+  const point = askedPoint(selection);
+  const { data } = useInspect(isLake || waiting ? null : point);
+
+  // Wards share their OSM id with the change report, so a searched ward gets figures for all of it.
+  const wards = useChangeReport(selection.kind === "place" && !isLake && !waiting).report.data;
+  const ward =
+    selection.kind === "place" ? wards?.areas.find((a) => a.id === selection.osmId) : undefined;
+
+  const spot = placeName(data?.location);
+  const name = selection.kind === "point" ? null : selection.name;
+  const title = ward ? areaName(ward).title : (name ?? spot.title);
+  const above = isLake
+    ? "Lake"
+    : selection.kind === "place"
+      ? ward
+        ? areaName(ward).ward
+        : selection.placeKind.includes("=")
+          ? "Area"
+          : capital(selection.placeKind)
+      : name
+        ? spot.title === name
+          ? spot.above
+          : spot.title
+        : spot.above;
+  const unmeasuredWater =
+    !isLake && !waiting && selection.kind === "feature" && selection.layerId === "water";
+  const facts = (
+    <>
+      {ward && wards && (
+        <div className="space-y-2">
+          <h3 className="text-[13px] font-medium text-ink-1">The whole neighbourhood</h3>
+          {ward.confidence && <ConfidenceChip confidence={ward.confidence} />}
+          <ProvenanceBlock items={wards.provenance} />
+        </div>
+      )}
+      <MapFacts selection={selection} source={!isLake} />
+    </>
+  );
 
   return (
-    <article className="space-y-4" aria-labelledby="location-title">
+    <article className="space-y-3" aria-labelledby="location-title">
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[11px] font-medium tracking-wider text-ink-3 uppercase">
-            {subtitle(selection)}
-          </p>
-          <h2 id="location-title" className="truncate text-lg font-semibold text-ink-1">
-            {title(selection)}
+          {above && <p className="text-[12.5px] text-ink-3">{above}</p>}
+          <h2 id="location-title" className="text-[17px] leading-snug font-semibold text-ink-1">
+            {title}
           </h2>
-          <p className="font-mono text-[12px] text-ink-2">{formatLatLon(lat, lon, format)}</p>
         </div>
         {onClose && (
           <button
             type="button"
             onClick={onClose}
             aria-label="Close location details"
-            className="rounded-md p-1.5 text-ink-2 hover:bg-white/5 hover:text-ink-1"
+            className="hit relative rounded-md p-1.5 text-ink-2 hover:bg-white/5 hover:text-ink-1"
           >
             <Icon name="close" />
           </button>
         )}
       </header>
 
-      {tags.length > 0 && (
-        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[12px]">
-          {tags.map(([k, v]) => (
-            <div key={k} className="contents">
-              <dt className="text-ink-3">{k.replace(/_/g, " ")}</dt>
-              <dd className="font-mono text-ink-2">{v}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
-
-      {osmLink && (
-        <a
-          href={osmLink}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-[12px] text-present hover:underline"
-        >
-          View on OpenStreetMap <Icon name="external" size={12} />
-        </a>
-      )}
-
-      {isLake && lakeId && <LakeAutopsy lakeId={lakeId} />}
-      {!isLake && selection.kind === "feature" && isWater && lakes.data?.available && (
-        <p className="text-[12px] leading-relaxed text-ink-3">
-          No lake autopsy for this feature: only named OpenStreetMap water bodies of at least 2 ha
-          are measured.
-        </p>
-      )}
-      {!isLake && isWater && lakes.data && !lakes.data.available && (
-        <p className="text-[12px] leading-relaxed text-ink-3">
-          Past water extent is not built on this machine. Run{" "}
-          <code className="font-mono text-ink-2">just lakes</code> for the lake autopsy.
-        </p>
-      )}
-
-      {selection.kind !== "point" && !isLake && (
-        <section aria-label="Source">
-          <h3 className="mb-2 text-[11px] font-medium tracking-wider text-ink-3 uppercase">
-            Source
-          </h3>
-          <ProvenanceBlock items={selection.provenance} />
+      {isLake && lakeId && <LakeAutopsy lakeId={lakeId} facts={facts} />}
+      {ward && wards && (
+        <section aria-label="The whole neighbourhood" className="border-b border-white/8 pb-3">
+          <AreaSentences area={ward} report={wards} />
         </section>
       )}
-
-      {!isLake && point && <InspectPanel point={point} />}
-
-      {!point && pending.length > 0 && (
-        <section aria-label="Not available at this point yet">
-          <h3 className="mb-1 text-[11px] font-medium tracking-wider text-ink-3 uppercase">
-            Not available here yet
-          </h3>
-          <ul className="space-y-1 text-[12px] text-ink-3">
-            {pending.map((l) => (
-              <li key={l.id}>
-                <span className="text-ink-2">{l.label}.</span> {l.unavailable_reason}
-              </li>
-            ))}
-          </ul>
-        </section>
+      {selection.kind === "place" && !isLake && !waiting && (
+        <p className="text-[12.5px] text-ink-3">
+          {ward ? "The spot at its centre:" : "This looks only at the centre of this place:"}
+        </p>
+      )}
+      {!isLake && !waiting && (
+        // Remounted per spot, so the chosen year does not carry over.
+        <InspectPanel key={`${point.lat},${point.lon}`} point={point} facts={facts} />
+      )}
+      {unmeasuredWater && lakes.data && (
+        <p className="text-[12.5px] leading-relaxed text-ink-3">
+          {lakes.data.available ? (
+            "We have no size history for this water: only named lakes of 2 hectares or more are measured."
+          ) : (
+            <>
+              Past water has not been measured on this computer. Run{" "}
+              <code className="font-mono text-ink-2">just lakes</code>.
+            </>
+          )}
+        </p>
       )}
     </article>
   );

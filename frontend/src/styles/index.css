@@ -18,7 +18,7 @@
 
   --color-ink-1: #eaf0f5;
   --color-ink-2: #91a3b3;
-  --color-ink-3: #64798a;
+  --color-ink-3: #8093a3;
 
   --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, "SFMono-Regular", monospace;
@@ -29,11 +29,10 @@
   --panel-fill: rgb(13 22 34 / 0.82);
   --panel-border: rgb(255 255 255 / 0.08);
   --topbar-h: 52px;
-  --bottombar-h: 88px;
+  --bottombar-h: 0px;
   --inset: 12px;
   --dock-left-w: 328px;
   --dock-right-w: 360px;
-  --rail-w: 44px;
   --fade-ms: 200ms;
 }
 
@@ -88,6 +87,18 @@ body {
     outline-offset: 2px;
   }
 
+  /* Small controls keep their size and get a larger area to press: 24 px, 44 px on touch. */
+  .hit::after {
+    content: "";
+    position: absolute;
+    inset: -2px 0;
+  }
+  @media (pointer: coarse) {
+    .hit::after {
+      inset: -12px -4px;
+    }
+  }
+
   .scrollbar-thin {
     scrollbar-width: thin;
     scrollbar-color: var(--color-surface-2) transparent;
@@ -133,6 +144,13 @@ body {
       animation: none;
     }
   }
+}
+
+/* The Time Machine slider. */
+.time-slider {
+  height: 28px;
+  accent-color: var(--color-historical);
+  cursor: pointer;
 }
 
 /* MapLibre chrome, restyled to match the panels. */
@@ -191,4 +209,9 @@ body {
 /* Above swipe-compare overlays (z-index 5), which cover the main map. */
 [data-testid="map"] .maplibregl-ctrl-bottom-right {
   z-index: 6;
+}
+.maplibregl-ctrl-scale {
+  background: transparent;
+  border-color: var(--color-ink-2);
+  color: var(--color-ink-1);
 }

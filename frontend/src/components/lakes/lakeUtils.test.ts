@@ -1,18 +1,24 @@
 import { describe, expect, it } from "vitest";
 import type { Selection } from "../../store/mapStore";
 import type { LakeEpoch, LakeSummary } from "../../types";
-import { changeDirection, epochSpan, lakeIdForSelection, overallChange } from "./lakeUtils";
+import {
+  changeDirection,
+  epochSpan,
+  lakeIdForSelection,
+  overallChange,
+  zoomForLake,
+} from "./lakeUtils";
 
 const epoch = (id: string, start: number, end: number): LakeEpoch => ({
   id,
   label: id,
-  date_range: { start: `${start}-10-01`, end: `${end}-12-31` },
   method: "observed",
   months: [10, 11, 12],
   platforms: ["landsat-5"],
   resolution_m: 30,
   scene_count: 7,
   sensor: "landsat-c2-l2-sr",
+  date_range: { start: `${start}-10-01`, end: `${end}-12-31` },
   year_start: start,
   year_end: end,
 });
@@ -89,6 +95,18 @@ describe("lakeIdForSelection", () => {
 
 describe("epochSpan", () => {
   it("names the season window and years", () => {
-    expect(epochSpan(epochs[0]!)).toBe("Oct–Dec 1988–1992");
+    // Searched 1988 to 1992, but the scenes used start in 1990.
+    const used = { start: "1990-12-26", end: "1992-12-31" };
+    expect(epochSpan({ ...epochs[0]!, date_range: used })).toBe("Oct–Dec 1990–1992");
+  });
+});
+
+describe("zoomForLake", () => {
+  it("steps back for big lakes and stays within sensible limits", () => {
+    const big = zoomForLake(lake(20_000_000, 8_000_000), 400);
+    const small = zoomForLake(lake(300_000, 200_000), 400);
+    expect(big).toBeLessThan(small);
+    expect(big).toBeGreaterThan(11);
+    expect(zoomForLake(lake(null, 900), 400)).toBe(15);
   });
 });

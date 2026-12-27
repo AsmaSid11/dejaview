@@ -8,6 +8,11 @@ export function inspectedPoint(selection: Selection | null): HashPoint | null {
   return { lat: selection.lngLat[1], lon: selection.lngLat[0] };
 }
 
+/** Where to ask "what was here?". A searched place is asked at its centre, which the card says. */
+export function askedPoint(selection: Selection): HashPoint {
+  return { lat: selection.lngLat[1], lon: selection.lngLat[0] };
+}
+
 export const SOURCE = {
   water: "dejaview_lake_epochs",
   jrc: "jrc_gsw",
@@ -57,7 +62,7 @@ export function mergeProvenance(items: Provenance[]): Provenance[] {
 }
 
 export function formatDistance(m: number): string {
-  if (m < 1) return "contains this point";
+  if (m < 1) return "right here";
   if (m < 1000) return `${Math.round(m / 10) * 10} m away`;
   return `${(m / 1000).toFixed(1)} km away`;
 }

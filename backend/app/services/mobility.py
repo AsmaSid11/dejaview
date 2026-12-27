@@ -10,10 +10,12 @@ from __future__ import annotations
 import json
 from collections import defaultdict
 from collections.abc import Sequence
+from contextlib import suppress
 from dataclasses import dataclass, replace
 from functools import lru_cache
 from itertools import pairwise
 from pathlib import Path
+from threading import Lock
 from typing import Any
 
 import numpy as np
@@ -194,6 +196,9 @@ def load_network(path: Path) -> RoadNetwork:
     )
 
 
+_LOAD_LOCK = Lock()
+
+
 @lru_cache(maxsize=2)
 def _cached_network(path: Path, mtime: float) -> RoadNetwork:
     return load_network(path)
@@ -205,7 +210,15 @@ def network_for(registry: Registry, city_id: str) -> RoadNetwork:
         raise MobilityError(
             404, "network_not_built", "The road graph is not built here. Run `just graph`."
         )
-    return _cached_network(path, path.stat().st_mtime)
+    # One load at a time: a request that arrives while the roads are loading waits for them.
+    with _LOAD_LOCK:
+        return _cached_network(path, path.stat().st_mtime)
+
+
+def warm_network(registry: Registry, city_id: str) -> None:
+    """Load the roads after the panel's first response, so the first drive does not wait."""
+    with suppress(MobilityError):
+        network_for(registry, city_id)
 
 
 def network_provenance(registry: Registry) -> list[Any]:

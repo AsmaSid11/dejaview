@@ -48,6 +48,7 @@ export function AvailabilityStrip({
     if (!m.seriesId || !m.epochId) return;
     const sameSeries = tl.seriesId === m.seriesId;
     setTimeline({
+      started: true,
       seriesId: m.seriesId,
       epochId: m.epochId,
       playing: false,

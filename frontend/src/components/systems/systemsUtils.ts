@@ -1,8 +1,8 @@
 import type { SystemsTab, SystemsTool } from "../../store/mapStore";
+import type { DensityReport, UrbanHeatReport } from "../../types";
+import { splitWard } from "../../utils/plainText";
 
 export const REACH_MINUTES = [5, 10, 15];
-
-const MINUS = "\u2212";
 
 /** Free-flow seconds as whole minutes; hours from 60 minutes. */
 export function formatDuration(seconds: number): string {
@@ -40,9 +40,46 @@ export function formatCelsius(c: number): string {
   return `${c.toFixed(1)} °C`;
 }
 
-export function formatSignedCelsius(c: number): string {
-  if (Math.abs(c) < 0.05) return "±0.0 °C";
-  return `${c > 0 ? "+" : MINUS}${Math.abs(c).toFixed(1)} °C`;
+/** "1.6° hotter than the middle of the area", or about the same within half a degree. */
+export function comparedWithMiddle(c: number): string {
+  if (Math.abs(c) < 0.5) return "about the same as the area's middle value";
+  return `${Math.abs(c).toFixed(1)}° ${c > 0 ? "hotter" : "cooler"} than the middle value`;
+}
+
+export const roundHundred = (v: number) => (v >= 100 ? formatPeople(v) : "under 100");
+
+/** Highest and lowest reportable ward by a value; null with fewer than two. */
+function ends<T extends Ranked>(
+  wards: T[] | undefined,
+  value: (w: T) => number | null | undefined,
+) {
+  const has = (wards ?? []).filter((w) => w.reportable && value(w) != null);
+  if (has.length < 2) return null;
+  const ranked = rankWards(has, value, "high", "");
+  const [high, low] = [ranked[0]!, ranked[ranked.length - 1]!];
+  return {
+    high: { name: splitWard(high.name).title, value: value(high)! },
+    low: { name: splitWard(low.name).title, value: value(low)! },
+  };
+}
+
+export function heatWords(r: UrbanHeatReport): { title: string; text: string } {
+  const e = ends(r.wards, (w) => w.mean_c);
+  if (!e) return { title: `The ground was around ${Math.round(r.median_c ?? 0)} °C`, text: "" };
+  return {
+    title: `${e.high.name} was hottest: ${Math.round(e.high.value)} °C on the ground`,
+    text: `${e.low.name} was coolest, at ${Math.round(e.low.value)} °C.`,
+  };
+}
+
+export function crowdWords(r: DensityReport): { title: string; text: string } {
+  const total = `About ${formatPeople(r.residents ?? 0)} people lived in and around Hyderabad in ${r.epoch_year}.`;
+  const e = ends(r.wards, (w) => w.per_km2);
+  if (!e) return { title: total, text: "" };
+  return {
+    title: `${e.high.name} is the most crowded`,
+    text: `About ${roundHundred(e.high.value)} people for every square kilometre, against ${roundHundred(e.low.value)} in ${e.low.name}. ${total}`,
+  };
 }
 
 export function platformText(platform: string): string {

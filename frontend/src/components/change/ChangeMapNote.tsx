@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { useMapStore } from "../../store/mapStore";
 import type { ChangeReport } from "../../types";
+import { yearsOf } from "../lakes/lakeWords";
 
 /** Legend and artefact caveat for the change overlay, kept on the map while it is shown. */
 export function ChangeMapNote({ report, style }: { report: ChangeReport; style: CSSProperties }) {
@@ -10,7 +11,7 @@ export function ChangeMapNote({ report, style }: { report: ChangeReport; style: 
       <div
         role="note"
         aria-label="Change overlay"
-        className="panel pointer-events-auto max-w-[min(560px,100%)] px-3 py-2 text-[11px]"
+        className="panel pointer-events-auto max-w-[min(560px,100%)] px-3 py-2 text-[12.5px]"
       >
         <div className="flex items-start justify-between gap-3">
           <ul className="flex flex-wrap gap-x-3 gap-y-1">
@@ -34,9 +35,8 @@ export function ChangeMapNote({ report, style }: { report: ChangeReport; style: 
           </button>
         </div>
         <p className="mt-1 leading-snug text-ink-3">
-          {report.from_epoch.label} to {report.to_epoch.label}, {report.pixel_size_m} m pixels.
-          Scattered single pixels on shorelines and field edges are registration and season
-          artefacts, not change.
+          {yearsOf(report.from_epoch)} to {yearsOf(report.to_epoch)}. Scattered dots along shores
+          and fields are usually noise, not real change.
         </p>
       </div>
     </div>

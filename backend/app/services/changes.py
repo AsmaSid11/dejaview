@@ -71,6 +71,7 @@ from app.schemas.confidence import Confidence, ConfidenceFactors
 from app.schemas.lakes import LakeEpoch
 from app.schemas.layer import LegendItem
 from app.schemas.manifest import Epoch
+from app.services.built_up import ghsl_utm_path
 from app.services.features import AreaShape, FeatureLookup, FeaturesUnavailableError
 from app.services.inspect import GHSL_BUILT_S_ID, raster_paths
 from app.services.lakes import LAKE_DATASET_ID, LakeData, lake_data
@@ -174,7 +175,7 @@ class ChangePaths:
 
     @property
     def ghsl_utm(self) -> Path:
-        return self.directory / f"{self.city_id}-ghsl-built-s-utm100.tif"
+        return ghsl_utm_path(self.directory.parents[1], self.city_id)
 
 
 def change_paths(data_dir: Path, city_id: str) -> ChangePaths:

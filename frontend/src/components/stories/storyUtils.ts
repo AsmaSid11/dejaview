@@ -1,4 +1,4 @@
-import type { Story, StoryChapter, StoryReference, StorySentence } from "../../types";
+import type { Story, StoryChapter, StoryRaster, StoryReference, StorySentence } from "../../types";
 
 type Method = NonNullable<StorySentence["methods"]>[number];
 
@@ -58,4 +58,13 @@ export function referenceLine(ref: StoryReference): string {
     return `${ref.publisher ? `${ref.publisher}. ` : ""}Dataset; credit and licence under Sources.`;
   const parts = [ref.author, ref.publisher, ref.published].filter(Boolean).join(", ");
   return ref.accessed ? `${parts}. Accessed ${formatDate(ref.accessed)}.` : `${parts}.`;
+}
+
+/** What the picture behind a chapter shows, in the words of the Time Machine. */
+export function rasterWords(r: Pick<StoryRaster, "series_id" | "epoch_id" | "label">): string {
+  const year = /\d{4}/.exec(r.epoch_id)?.[0];
+  if (!year) return r.label;
+  if (r.series_id === "ghsl-built-up") return `land covered by buildings in ${year}, in gold.`;
+  if (r.series_id === "landsat-true-colour") return `a satellite photo from around ${year}.`;
+  return r.label;
 }

@@ -2,12 +2,12 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Body, Path, Response
+from fastapi import APIRouter, BackgroundTasks, Body, Path, Response
 
 from app.api.deps import RegistryDep
 from app.api.errors import ApiError, not_found
 from app.schemas.scenarios import ScenarioCatalog, ScenarioRequest, ScenarioResult
-from app.services.mobility import MobilityError
+from app.services.mobility import MobilityError, warm_network
 from app.services.registry import Registry
 from app.services.scenarios import ScenarioError, catalog, decode_id, run_scenario
 
@@ -25,9 +25,12 @@ def _run(registry: Registry, request: ScenarioRequest) -> ScenarioResult:
 
 
 @router.get("/api/cities/{city_id}/scenarios", response_model=ScenarioCatalog)
-def get_catalog(city_id: str, response: Response, registry: RegistryDep) -> ScenarioCatalog:
+def get_catalog(
+    city_id: str, response: Response, registry: RegistryDep, background: BackgroundTasks
+) -> ScenarioCatalog:
     if registry.city(city_id) is None:
         raise not_found("city", city_id)
+    background.add_task(warm_network, registry, city_id)
     response.headers["Cache-Control"] = "no-cache"
     return catalog(registry, city_id)
 

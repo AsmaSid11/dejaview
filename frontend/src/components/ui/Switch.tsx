@@ -26,7 +26,7 @@ export function Switch({
       aria-checked={checked}
       aria-label={label}
       onClick={() => onChange(!checked)}
-      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-200 ${
+      className={`hit relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-200 ${
         checked ? ON[identity] : "bg-surface-2"
       }`}
     >

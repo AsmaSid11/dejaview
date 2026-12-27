@@ -23,7 +23,11 @@ export function GazetteerSearch({
   const results = useMemo(() => searchGazetteer(data?.items ?? [], query), [data, query]);
 
   if (isLoading) return <div className="skeleton h-9 w-full rounded-lg" aria-hidden="true" />;
-  if (isError || !data?.available) {
+  if (isError)
+    return (
+      <p className="truncate text-[12px] text-ink-3">Search could not load. Reload to retry.</p>
+    );
+  if (!data?.available) {
     return (
       <p className="truncate text-[12px] text-ink-3" title={data?.unavailable_reason ?? undefined}>
         Search needs the local gazetteer. Run <code className="text-ink-2">just tiles-basemap</code>

@@ -18,10 +18,10 @@ export function ScenarioMapNote({
     <div className="pointer-events-none absolute z-20 flex justify-center px-3" style={style}>
       <div
         role="status"
-        className="panel pointer-events-auto flex max-w-[min(480px,100%)] items-center gap-3 px-3 py-2 text-[12px]"
+        className="panel pointer-events-auto flex max-w-[min(480px,100%)] items-center gap-3 px-3 py-2 text-[13px]"
       >
-        <span className="text-simulated">{simulated ? "Simulated" : "Scenario"}</span>
-        <span className="text-ink-1">{prompt ?? "Violet is imagined, not observed."}</span>
+        <span className="text-simulated">{simulated ? "Imagined" : "What if?"}</span>
+        <span className="text-ink-1">{prompt ?? "Anything violet is not real."}</span>
         {scenario.points.length > 0 && (
           <button
             type="button"

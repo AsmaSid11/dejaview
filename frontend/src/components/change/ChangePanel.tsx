@@ -5,10 +5,13 @@ import { useMapInstance } from "../map/mapContext";
 import { ProvenanceBlock } from "../panels/ProvenanceBlock";
 import { ConfidenceChip } from "../ui/ConfidenceChip";
 import { Command, EmptyState } from "../ui/EmptyState";
-import { MethodBadge } from "../ui/MethodBadge";
+import { Disclosure } from "../ui/Disclosure";
 import { Skeleton } from "../ui/Skeleton";
 import { Switch } from "../ui/Switch";
+import { yearsOf } from "../lakes/lakeWords";
+import { AreaSentences } from "./AreaSentences";
 import {
+  areaName,
   type AreaSort,
   classChange,
   formatArea,
@@ -22,10 +25,10 @@ import {
 } from "./changeUtils";
 import { useChangeReport } from "./useChangeReport";
 
+const SHORT_LIST = 7;
+
 function Heading({ children }: { children: string }) {
-  return (
-    <h3 className="mb-2 text-[11px] font-medium tracking-wider text-ink-3 uppercase">{children}</h3>
-  );
+  return <h3 className="mb-1.5 text-[13px] font-medium text-ink-1">{children}</h3>;
 }
 
 function Swatch({ color }: { color: string }) {
@@ -40,10 +43,14 @@ export function DisappearedViewToggle() {
   const setChange = useMapStore((s) => s.setChange);
   const options = [
     { id: "lakes", label: "Lakes" },
-    { id: "areas", label: "City and wards" },
+    { id: "areas", label: "Neighbourhoods" },
   ] as const;
   return (
-    <div className="flex gap-1 rounded-lg bg-bg-0/50 p-1" role="radiogroup" aria-label="View">
+    <div
+      className="flex gap-1 rounded-lg bg-bg-0/50 p-1"
+      role="radiogroup"
+      aria-label="Show lakes or neighbourhoods"
+    >
       {options.map((o) => (
         <button
           key={o.id}
@@ -51,7 +58,7 @@ export function DisappearedViewToggle() {
           role="radio"
           aria-checked={view === o.id}
           onClick={() => setChange({ view: o.id })}
-          className={`min-h-8 flex-1 rounded-md px-2 text-[12px] ${
+          className={`min-h-9 pointer-coarse:min-h-11 flex-1 rounded-md px-2 text-[13px] ${
             view === o.id ? "bg-white/10 text-ink-1" : "text-ink-2 hover:bg-white/5"
           }`}
         >
@@ -228,26 +235,33 @@ function AreaFigures({ area, report }: { area: AreaChange; report: ChangeReport 
   );
 }
 
-function AreaHeader({ area, onBack }: { area: AreaChange; onBack?: () => void }) {
+/** The answer for the whole area or one ward: name, then one sentence each. */
+function AreaAnswer({
+  area,
+  report,
+  onBack,
+}: {
+  area: AreaChange;
+  report: ChangeReport;
+  onBack?: () => void;
+}) {
+  const { title, ward } = areaName(area);
   return (
-    <div className="space-y-1">
+    <div className="space-y-2">
       {onBack && (
         <button
           type="button"
           onClick={onBack}
-          className="-ml-1 rounded px-1 text-[11px] text-ink-3 hover:bg-white/5 hover:text-ink-2"
+          className="-ml-1 min-h-9 rounded px-1 text-[13px] text-present hover:underline"
         >
-          ← Study area
+          ← The whole area
         </button>
       )}
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="min-w-0 truncate text-[13px] font-semibold text-ink-1">{area.name}</h3>
-        <MethodBadge method="derived" />
+      <div>
+        {ward && <p className="text-[12.5px] text-ink-3">{ward}</p>}
+        <h2 className="text-[17px] leading-snug font-semibold text-ink-1">{title}</h2>
       </div>
-      <p className="text-[11px] text-ink-3">
-        {formatArea(area.area_m2)} · {Math.round(area.observed_fraction * 100)}% of pixels clear in
-        both epochs
-      </p>
+      <AreaSentences area={area} report={report} />
     </div>
   );
 }
@@ -258,11 +272,14 @@ function WardList({ report }: { report: ChangeReport }) {
   const setChange = useMapStore((s) => s.setChange);
   const [sort, setSort] = useState<AreaSort>("water");
   const [query, setQuery] = useState("");
+  const [all, setAll] = useState(false);
   const wards = useMemo(() => sortAreas(report.areas, sort, query), [report.areas, sort, query]);
 
   if (report.areas_unavailable_reason)
     return (
-      <EmptyState title="Ward figures unavailable">{report.areas_unavailable_reason}</EmptyState>
+      <EmptyState title="Neighbourhood figures are not available">
+        {report.areas_unavailable_reason}
+      </EmptyState>
     );
 
   const open = (w: AreaChange) => {
@@ -278,52 +295,53 @@ function WardList({ report }: { report: ChangeReport }) {
       );
   };
   const cell = (v: number | null) => (v === null ? "—" : formatSigned(v));
+  const shown = all ? wards : wards.slice(0, SHORT_LIST);
 
   return (
-    <section aria-label="Wards" className="space-y-2">
-      <Heading>{`Wards (${report.areas.length})`}</Heading>
-      <div className="flex gap-2">
+    <section aria-label="Neighbourhoods" className="space-y-2">
+      <Heading>Pick a neighbourhood</Heading>
+      <div className="space-y-2">
         <input
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Find a ward"
-          aria-label="Find a ward"
-          className="min-w-0 flex-1 rounded-md border border-white/10 bg-bg-1 px-2 py-1 text-[12px] text-ink-1 placeholder:text-ink-3"
+          placeholder="Find a neighbourhood"
+          aria-label="Find a neighbourhood"
+          className="min-h-10 pointer-coarse:min-h-11 w-full rounded-md border border-white/10 bg-bg-1 px-3 text-[14px] text-ink-1 placeholder:text-ink-3"
         />
         <select
           value={sort}
           onChange={(e) => setSort(e.target.value as AreaSort)}
-          aria-label="Sort wards"
-          className="rounded-md border border-white/10 bg-bg-1 px-1.5 py-1 text-[12px] text-ink-1"
+          aria-label="Sort neighbourhoods"
+          className="min-h-10 pointer-coarse:min-h-11 w-full rounded-md border border-white/10 bg-bg-1 px-2 text-[14px] text-ink-1"
         >
-          <option value="water">Most water lost</option>
-          <option value="built">Most built-up gained</option>
-          <option value="name">Name</option>
+          <option value="water">Lost the most water first</option>
+          <option value="built">Most new buildings first</option>
+          <option value="name">A to Z</option>
         </select>
       </div>
-      <div className="grid grid-cols-[1fr_4.5rem_4.5rem] gap-x-2 px-2 text-[10px] text-ink-3">
-        <span>Ward</span>
+      <div className="grid grid-cols-[1fr_4.5rem_4.5rem] gap-x-2 px-2 text-[12px] text-ink-3">
+        <span>Name</span>
         <span className="text-right">Water</span>
-        <span className="text-right">Built-up</span>
+        <span className="text-right">Buildings</span>
       </div>
       <ul className="-mx-2 space-y-0.5">
-        {wards.map((w) => (
+        {shown.map((w) => (
           <li key={w.id}>
             <button
               type="button"
               onClick={() => open(w)}
               aria-current={areaId === w.id}
               title={w.reportable ? undefined : (w.note ?? undefined)}
-              className={`grid w-full grid-cols-[1fr_4.5rem_4.5rem] items-baseline gap-x-2 rounded-md px-2 py-1.5 text-left ${
+              className={`grid min-h-10 pointer-coarse:min-h-11 w-full grid-cols-[1fr_4.5rem_4.5rem] items-center gap-x-2 rounded-md px-2 text-left ${
                 areaId === w.id ? "bg-white/10" : "hover:bg-white/5"
               }`}
             >
-              <span className="min-w-0 truncate text-[12.5px] text-ink-1">{w.name}</span>
-              <span className="text-right font-mono text-[10.5px] text-ink-2">
+              <span className="min-w-0 truncate text-[14px] text-ink-1">{areaName(w).title}</span>
+              <span className="text-right text-[12.5px] text-ink-2">
                 {cell(netChange(w, "water"))}
               </span>
-              <span className="text-right font-mono text-[10.5px] text-ink-2">
+              <span className="text-right text-[12.5px] text-ink-2">
                 {cell(netChange(w, "built"))}
               </span>
             </button>
@@ -331,9 +349,18 @@ function WardList({ report }: { report: ChangeReport }) {
         ))}
         {wards.length === 0 && <li className="px-2 py-1.5 text-[12px] text-ink-3">No match.</li>}
       </ul>
-      <p className="text-[11px] leading-relaxed text-ink-3">
-        Ward polygons are today&rsquo;s OpenStreetMap boundaries; a dash means the ward was too
-        cloudy or too small for 30 m figures.
+      {wards.length > SHORT_LIST && (
+        <button
+          type="button"
+          onClick={() => setAll(!all)}
+          className="min-h-11 text-[13px] text-present hover:underline"
+        >
+          {all ? "Show fewer" : `Show all ${wards.length}`}
+        </button>
+      )}
+      <p className="text-[12.5px] leading-relaxed text-ink-3">
+        ha means hectares: one is about one and a half football pitches. Small water changes can be
+        noise, and rain changes water from year to year, so this does not say why.
       </p>
     </section>
   );
@@ -344,7 +371,7 @@ function EpochPair({ report }: { report: ChangeReport }) {
   const epochs = report.epochs;
   const later = laterEpochs(epochs, report.from_epoch.id);
   const select =
-    "mt-1 block w-full rounded-md border border-white/10 bg-bg-1 px-1.5 py-1 text-[12px] text-ink-1";
+    "mt-1 block w-full rounded-md border border-white/10 bg-bg-1 px-2 py-2 text-[13px] text-ink-1";
   return (
     <div className="space-y-2">
       <div className="flex gap-2">
@@ -364,7 +391,7 @@ function EpochPair({ report }: { report: ChangeReport }) {
           >
             {epochs.slice(0, -1).map((e) => (
               <option key={e.id} value={e.id}>
-                {e.label}
+                {yearsOf(e)}
               </option>
             ))}
           </select>
@@ -378,7 +405,7 @@ function EpochPair({ report }: { report: ChangeReport }) {
           >
             {later.map((e) => (
               <option key={e.id} value={e.id}>
-                {e.label}
+                {yearsOf(e)}
               </option>
             ))}
           </select>
@@ -388,7 +415,7 @@ function EpochPair({ report }: { report: ChangeReport }) {
         {[report.from_epoch, report.to_epoch]
           .map(
             (e) =>
-              `${e.label}: ${platformsText(e)}, ${e.scene_count} scenes, median ${seasonText(e)}`,
+              `${yearsOf(e)}: ${platformsText(e)}, ${e.scene_count} scenes, middle date ${seasonText(e)}`,
           )
           .join(". ")}
         .
@@ -410,53 +437,53 @@ function Report({ report }: { report: ChangeReport }) {
 
   return (
     <div className="space-y-5">
-      <EpochPair report={report} />
-      {report.comparison_note ? (
-        <p className="rounded-md border border-historical/30 bg-historical/5 px-2.5 py-2 text-[11px] leading-relaxed text-ink-2">
-          <span className="font-medium text-historical">Water only. </span>
-          {report.comparison_note}
-        </p>
-      ) : (
-        <p className="rounded-md border border-white/5 px-2.5 py-2 text-[11px] leading-relaxed text-ink-3">
-          One instrument, one season: water, green (NDVI ≥ {report.green_ndvi_threshold}) and other
-          land are compared.
-        </p>
-      )}
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-[12px] text-ink-2">Change overlay on the map</span>
+      <section ref={detailRef} aria-label={area.name} className="scroll-mt-4 space-y-3">
+        <AreaAnswer
+          area={area}
+          report={report}
+          onBack={selected ? () => setChange({ areaId: null }) : undefined}
+        />
+      </section>
+      <div className="flex min-h-11 items-center justify-between gap-3">
+        <span className="text-[14px] text-ink-1">Show water changes on the map</span>
         <Switch
           checked={overlay}
           onChange={(v) => setChange({ overlay: v })}
-          label="Change overlay on the map"
+          label="Show water changes on the map"
           identity="historical"
         />
       </div>
-      <section ref={detailRef} aria-label={area.name} className="scroll-mt-4 space-y-3">
-        <AreaHeader area={area} onBack={selected ? () => setChange({ areaId: null }) : undefined} />
-        <AreaFigures area={area} report={report} />
-        {area.confidence && <ConfidenceChip confidence={area.confidence} />}
-      </section>
       <WardList report={report} />
-      <details className="text-[12px]">
-        <summary className="cursor-pointer text-ink-3 hover:text-ink-2">
-          How to read this ({report.caveats.length} caveats)
-        </summary>
-        <ul className="mt-2 list-disc space-y-1 pl-4 text-ink-2">
-          {report.caveats.map((c) => (
-            <li key={c}>{c}</li>
-          ))}
-        </ul>
-        <ul className="mt-2 space-y-1 text-ink-3">
-          {[...report.classes, ...report.built_classes].map((c) => (
-            <li key={c.id}>
-              <span className="text-ink-2">{c.label}:</span> {c.definition}
-            </li>
-          ))}
-        </ul>
-      </details>
       <div>
-        <Heading>Sources</Heading>
-        <ProvenanceBlock items={report.provenance} />
+        <Disclosure title="Choose other years">
+          <EpochPair report={report} />
+        </Disclosure>
+        <Disclosure title={`All figures for ${areaName(area).title}`}>
+          <p className="text-[12.5px] text-ink-3">
+            {formatArea(area.area_m2)}, {Math.round(area.observed_fraction * 100)}% of it seen
+            clearly in both periods.
+          </p>
+          <AreaFigures area={area} report={report} />
+          {area.confidence && <ConfidenceChip confidence={area.confidence} />}
+          <p className="text-[12.5px] leading-relaxed text-ink-2">
+            {report.comparison_note ??
+              `One instrument, one season: water, green (NDVI ≥ ${report.green_ndvi_threshold}) and other land are compared.`}
+          </p>
+          <ul className="list-disc space-y-1 pl-4 text-[12.5px] leading-relaxed text-ink-2">
+            {report.caveats.map((c) => (
+              <li key={c}>{c}</li>
+            ))}
+          </ul>
+          <ul className="space-y-1 text-[12.5px] text-ink-3">
+            {[...report.classes, ...report.built_classes].map((c) => (
+              <li key={c.id}>
+                <span className="text-ink-2">{c.label}:</span> {c.definition}
+              </li>
+            ))}
+          </ul>
+          <Heading>Sources</Heading>
+          <ProvenanceBlock items={report.provenance} />
+        </Disclosure>
       </div>
     </div>
   );
@@ -467,20 +494,20 @@ export function ChangePanel() {
   if (lakes.isLoading || report.isLoading) return <Skeleton rows={5} />;
   if (lakes.isError)
     return (
-      <EmptyState tone="alert" title="Lake epochs could not be loaded">
+      <EmptyState tone="alert" title="Lakes could not be loaded">
         {lakes.error?.message}
       </EmptyState>
     );
   if (epochs.length < 2)
     return (
-      <EmptyState title="Change statistics need two lake epochs">
+      <EmptyState title="The lakes have not been measured on this computer">
         Run <Command>just lakes</Command>, then <Command>just indices</Command> for vegetation and
         GHSL built-up.
       </EmptyState>
     );
   if (report.isError)
     return (
-      <EmptyState tone="alert" title="Change statistics are not available">
+      <EmptyState tone="alert" title="These figures are not available">
         {report.error?.message}
       </EmptyState>
     );

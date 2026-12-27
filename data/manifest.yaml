@@ -2,6 +2,8 @@
 # verified: licence and access were checked against the provider's own page on the date
 #           in verification_note. Unverified entries must not be ingested.
 # method:   observed | derived | simulated (dataset-level; epochs may override).
+# status:   ingested | planned | deferred | blocked | not_used. Ingested means the app uses
+#           it; whether it is built on this machine is worked out from the files.
 version: 1
 datasets:
   - id: osm_geofabrik_southern_zone
@@ -27,7 +29,7 @@ datasets:
     method: observed
     verified: true
     verification_note: Download page and ODbL licence checked 2026-12-19. Public PBFs omit user ids.
-    status: planned
+    status: ingested
     phase: 1
 
   - id: ghsl_built_s_r2023a
@@ -67,7 +69,7 @@ datasets:
     method: derived
     verified: true
     verification_note: Product page, AWS registry and FAQ (CC BY 4.0) checked 2026-12-19.
-    status: planned
+    status: ingested
     phase: 3
 
   - id: ghsl_age_r2025a
@@ -101,7 +103,7 @@ datasets:
     licence: CC BY 4.0
     licence_url: https://creativecommons.org/licenses/by/4.0/
     attribution: "GHS-POP R2023A © European Union (Schiavina, Freire, Carioli & MacManus)"
-    citation: "Schiavina M., Freire S., Carioli A., MacManus K. GHS-POP R2023A - GHS population grid multitemporal (1975-2030). European Commission, Joint Research Centre [Dataset]. doi:10.2905/2FF68A52-5B5B-4A22-8F40-C41DA8332CFE"
+    citation: "Schiavina M., Freire S., Carioli A., MacManus K. (2023). GHS-POP R2023A - GHS population grid multitemporal (1975-2030). European Commission, Joint Research Centre [Dataset]. doi:10.2905/2FF68A52-5B5B-4A22-8F40-C41DA8332CFE"
     observation: Model epoch 2020; census-based totals extrapolated to the epoch and spread over GHS-BUILT-S built-up surface.
     resolution_m: 100
     coverage: Global
@@ -118,7 +120,7 @@ datasets:
     method: derived
     verified: true
     verification_note: Directory listing, tile R7_C26 (Last-Modified 2024-09-24), JRC data catalogue record and CC BY 4.0 terms checked 2026-12-19.
-    status: planned
+    status: ingested
     phase: 6
 
   - id: ghsl_built_h
@@ -165,7 +167,7 @@ datasets:
     method: derived
     verified: true
     verification_note: Download page, licence and 2026-10-15 update notes checked 2026-12-19.
-    status: planned
+    status: ingested
     phase: 2
 
   - id: landsat_c2_l2
@@ -189,7 +191,7 @@ datasets:
     method: observed
     verified: true
     verification_note: Planetary Computer dataset page and USGS redistribution FAQ checked 2026-12-19.
-    status: planned
+    status: ingested
     phase: 2
 
   - id: dejaview_lake_epochs
@@ -220,7 +222,7 @@ datasets:
     method: derived
     verified: true
     verification_note: Derived in this repository from the verified landsat_c2_l2 entry.
-    status: planned
+    status: ingested
     phase: 2
 
   - id: dejaview_landsat_true_colour
@@ -251,7 +253,7 @@ datasets:
     method: derived
     verified: true
     verification_note: Derived in this repository from the verified landsat_c2_l2 entry.
-    status: planned
+    status: ingested
     phase: 4
 
   - id: dejaview_lst
@@ -277,7 +279,7 @@ datasets:
     method: derived
     verified: true
     verification_note: Derived in this repository from the verified landsat_c2_l2 entry.
-    status: planned
+    status: ingested
     phase: 6
 
   - id: dejaview_road_graph
@@ -304,7 +306,7 @@ datasets:
     method: derived
     verified: true
     verification_note: Derived in this repository from the verified osm_geofabrik_southern_zone entry.
-    status: planned
+    status: ingested
     phase: 6
 
   - id: sentinel2_l2a
@@ -336,7 +338,7 @@ datasets:
     url: https://esa-worldcover.org/en
     licence: CC BY 4.0
     licence_url: https://creativecommons.org/licenses/by/4.0/
-    attribution: "© ESA WorldCover project / Contains modified Copernicus Sentinel data processed by ESA WorldCover consortium"
+    attribution: "© ESA WorldCover project 2020 and 2021 / Contains modified Copernicus Sentinel data (2020 and 2021) processed by ESA WorldCover consortium"
     observation: 2020 (v100) and 2021 (v200).
     epochs:
       - { label: "2020 (v100)", year: 2020, method: derived }
@@ -354,7 +356,7 @@ datasets:
     method: derived
     verified: true
     verification_note: Sentinel Hub collection page and WorldCover site checked 2026-12-19.
-    status: planned
+    status: ingested
     phase: 3
 
   - id: dynamic_world

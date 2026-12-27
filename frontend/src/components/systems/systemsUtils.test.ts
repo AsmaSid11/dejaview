@@ -5,7 +5,9 @@ import {
   formatDuration,
   formatPeople,
   formatShare,
-  formatSignedCelsius,
+  comparedWithMiddle,
+  crowdWords,
+  heatWords,
   rankWards,
   sceneDate,
   toolPrompt,
@@ -36,9 +38,9 @@ describe("formatting", () => {
   });
 
   it("signs temperature differences with a true minus", () => {
-    expect(formatSignedCelsius(2.34)).toBe("+2.3 °C");
-    expect(formatSignedCelsius(-1.05)).toBe("\u22121.1 °C");
-    expect(formatSignedCelsius(0.01)).toBe("±0.0 °C");
+    expect(comparedWithMiddle(2.34)).toBe("2.3° hotter than the middle value");
+    expect(comparedWithMiddle(-6.6)).toBe("6.6° cooler than the middle value");
+    expect(comparedWithMiddle(0.1)).toMatch(/^about the same/);
   });
 
   it("dates the scene in India", () => {
@@ -91,5 +93,45 @@ describe("tool points", () => {
     s.setSystems({ tool: "none", points: [] });
     s.addToolPoint([78.4, 17.4]);
     expect(useMapStore.getState().systems.points).toEqual([]);
+  });
+});
+
+describe("headline sentences", () => {
+  const ward = (name: string, figures: object, reportable = true) => ({
+    id: name,
+    name,
+    reportable,
+    ...figures,
+  });
+
+  it("names the hottest and coolest ward, ignoring withheld ones", () => {
+    const r = {
+      median_c: 44.4,
+      wards: [
+        ward("Ward 91 Khairatabad", { mean_c: 37.8 }),
+        ward("Ward 46 Falaknuma", { mean_c: 46 }),
+        ward("Ward 1 Hidden", { mean_c: 60 }, false),
+      ],
+    } as unknown as Parameters<typeof heatWords>[0];
+    expect(heatWords(r)).toEqual({
+      title: "Falaknuma was hottest: 46 °C on the ground",
+      text: "Khairatabad was coolest, at 38 °C.",
+    });
+    expect(heatWords({ ...r, wards: [] }).title).toBe("The ground was around 44 °C");
+  });
+
+  it("compares the most and least crowded ward", () => {
+    const r = {
+      residents: 10_123_000,
+      epoch_year: 2020,
+      wards: [
+        ward("Ward 23 Gaddiannaram", { per_km2: 54_900 }),
+        ward("Ward 105 Gachibowli", { per_km2: 1_700 }),
+      ],
+    } as unknown as Parameters<typeof crowdWords>[0];
+    expect(crowdWords(r).title).toBe("Gaddiannaram is the most crowded");
+    expect(crowdWords(r).text).toBe(
+      "About 54,900 people for every square kilometre, against 1,700 in Gachibowli. About 10.1 million people lived in and around Hyderabad in 2020.",
+    );
   });
 });

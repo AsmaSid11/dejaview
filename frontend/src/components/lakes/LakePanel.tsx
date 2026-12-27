@@ -1,15 +1,16 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useLakes } from "../../hooks/queries";
 import { useMapStore } from "../../store/mapStore";
-import type { LakeSummary } from "../../types";
-import { useMapInstance } from "../map/mapContext";
 import { Command, EmptyState } from "../ui/EmptyState";
 import { Skeleton } from "../ui/Skeleton";
-import { areaFor, changeDirection, epochSpan, formatHa, overallChange } from "./lakeUtils";
+import { LakeRow } from "./LakeRow";
+import { GROUP_COLOUR, GROUPS, lakesIn, yearsOf, type LakeGroup } from "./lakeWords";
+import { useOpenLake } from "./useOpenLake";
 
-type SortKey = "size" | "change" | "name";
+const SHORT_LIST = 7;
 
-export function GhostEpochPicker() {
+/** Which past shoreline the dashed gold line on the map shows. */
+function OldShorelinePicker() {
   const { data } = useLakes();
   const ghostEpoch = useMapStore((s) => s.ghostEpoch);
   const setGhostEpoch = useMapStore((s) => s.setGhostEpoch);
@@ -18,9 +19,7 @@ export function GhostEpochPicker() {
   const current = ghostEpoch ?? past[0]!.id;
   return (
     <fieldset>
-      <legend className="mb-1.5 text-[11px] font-medium tracking-wider text-ink-3 uppercase">
-        Ghost outline epoch
-      </legend>
+      <legend className="mb-1.5 text-[13px] text-ink-2">Gold lines show the water in</legend>
       <div className="flex gap-1 rounded-lg bg-bg-0/50 p-1" role="radiogroup">
         {past.map((e) => (
           <button
@@ -29,12 +28,11 @@ export function GhostEpochPicker() {
             role="radio"
             aria-checked={current === e.id}
             onClick={() => setGhostEpoch(e.id)}
-            title={`${epochSpan(e)}, ${e.scene_count} scenes`}
-            className={`min-h-8 flex-1 rounded-md px-2 text-[12px] ${
+            className={`min-h-9 pointer-coarse:min-h-11 flex-1 rounded-md px-2 text-[13px] ${
               current === e.id ? "bg-historical/15 text-historical" : "text-ink-2 hover:bg-white/5"
             }`}
           >
-            {e.label}
+            {yearsOf(e)}
           </button>
         ))}
       </div>
@@ -44,23 +42,10 @@ export function GhostEpochPicker() {
 
 export function LakePanel() {
   const { data, isLoading, isError, error } = useLakes();
-  const { map } = useMapInstance();
-  const select = useMapStore((s) => s.select);
-  const [sort, setSort] = useState<SortKey>("size");
-
-  const epochs = useMemo(() => data?.epochs ?? [], [data]);
-  const lakes = useMemo(() => {
-    const items = [...(data?.items ?? [])];
-    const first = epochs[0]?.id;
-    const size = (l: LakeSummary) => (first ? (areaFor(l, first)?.area_m2 ?? 0) : 0);
-    if (sort === "size") items.sort((a, b) => size(b) - size(a));
-    if (sort === "name") items.sort((a, b) => a.name.localeCompare(b.name));
-    if (sort === "change")
-      items.sort(
-        (a, b) => (overallChange(a, epochs) ?? Infinity) - (overallChange(b, epochs) ?? Infinity),
-      );
-    return items;
-  }, [data, epochs, sort]);
+  const openLake = useOpenLake();
+  const [group, setGroup] = useState<LakeGroup>("less");
+  const [query, setQuery] = useState("");
+  const [all, setAll] = useState(false);
 
   if (isLoading) return <Skeleton rows={4} />;
   if (isError)
@@ -71,92 +56,97 @@ export function LakePanel() {
     );
   if (!data?.available)
     return (
-      <EmptyState title="Lake epochs are not built on this machine">
-        Run <Command>just lakes</Command> to compute post-monsoon water extent for c. 1990, c. 2005
-        and c. 2023 from Landsat. It streams about 1 GB from Planetary Computer.
+      <EmptyState title="The lakes have not been measured on this computer">
+        Run <Command>just lakes</Command>. It reads about 1 GB of Landsat images from the internet.
       </EmptyState>
     );
 
+  const { epochs, items } = data;
   const first = epochs[0];
   const last = epochs[epochs.length - 1];
-  const open = (lake: LakeSummary) => {
-    map?.flyTo({ center: [lake.lon, lake.lat], zoom: 14.5, essential: true });
-    select({
-      kind: "place",
-      lngLat: [lake.lon, lake.lat],
-      name: lake.name,
-      placeKind: "lake (OpenStreetMap outline)",
-      osmId: lake.id,
-      provenance: data.provenance,
-    });
-  };
+  if (!first || !last) return null;
+  const groups = GROUPS.map((g) => ({ ...g, lakes: lakesIn(items, g.id, epochs) }));
+  const q = query.trim().toLocaleLowerCase();
+  const matches = q
+    ? items
+        .filter((l) => l.name.toLocaleLowerCase().includes(q))
+        .sort((a, b) => a.name.localeCompare(b.name))
+    : (groups.find((g) => g.id === group)?.lakes ?? []);
+  const shown = all ? matches : matches.slice(0, SHORT_LIST);
 
   return (
     <section aria-label="Lakes" className="space-y-4">
-      <GhostEpochPicker />
-      <div className="flex items-center justify-between">
-        <h3 className="text-[11px] font-medium tracking-wider text-ink-3 uppercase">
-          Lakes ({lakes.length})
-        </h3>
-        <label className="flex items-center gap-1.5 text-[11px] text-ink-3">
-          Sort
-          <select
-            value={sort}
-            onChange={(e) => setSort(e.target.value as SortKey)}
-            className="rounded-md border border-white/10 bg-bg-1 px-1.5 py-1 text-[12px] text-ink-1"
-          >
-            <option value="size">Largest {first?.label}</option>
-            <option value="change">Largest decrease</option>
-            <option value="name">Name</option>
-          </select>
-        </label>
-      </div>
-      <ul className="-mx-2 space-y-0.5">
-        {lakes.map((lake) => {
-          const a = first ? areaFor(lake, first.id)?.area_m2 : null;
-          const b = last ? areaFor(lake, last.id)?.area_m2 : null;
-          const direction = changeDirection(lake, epochs);
-          return (
-            <li key={lake.id}>
+      <p className="text-[14px] leading-relaxed text-ink-2">
+        We measured the water in {items.length} lakes from space, in {yearsOf(first)} and again in{" "}
+        {yearsOf(last)}.
+      </p>
+      <div className="flex gap-1.5" role="group" aria-label="Choose lakes by what happened">
+        {groups
+          .filter((g) => g.lakes.length > 0)
+          .map((g) => {
+            const on = !q && g.id === group;
+            return (
               <button
+                key={g.id}
                 type="button"
-                onClick={() => open(lake)}
-                className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left hover:bg-white/5"
+                aria-pressed={on}
+                onClick={() => {
+                  setGroup(g.id);
+                  setQuery("");
+                  setAll(false);
+                }}
+                className={`flex-1 rounded-lg border px-2 py-2 text-left ${
+                  on ? "border-white/25 bg-white/10" : "border-white/8 hover:bg-white/5"
+                }`}
               >
-                <span className="min-w-0 truncate text-[13px] text-ink-1">{lake.name}</span>
-                <span className="shrink-0 font-mono text-[11px] text-ink-3">
-                  {a != null ? formatHa(a) : "—"} → {b != null ? formatHa(b) : "—"}
-                  {direction !== null && (
-                    <span
-                      className={
-                        direction < 0
-                          ? "text-historical"
-                          : direction > 0
-                            ? "text-present"
-                            : "text-ink-3"
-                      }
-                      title={
-                        direction === 0
-                          ? "Within the shoreline uncertainty"
-                          : direction < 0
-                            ? "Smaller, beyond the shoreline uncertainty"
-                            : "Larger, beyond the shoreline uncertainty"
-                      }
-                    >
-                      {" "}
-                      {direction < 0 ? "▼" : direction > 0 ? "▲" : "≈"}
-                    </span>
-                  )}
+                <span
+                  className={`block text-[24px] leading-none font-semibold ${GROUP_COLOUR[g.id]}`}
+                >
+                  {g.lakes.length}
                 </span>
+                <span className="mt-1 block text-[12px] leading-tight text-ink-2">{g.label}</span>
               </button>
+            );
+          })}
+      </div>
+      <input
+        type="search"
+        value={query}
+        onChange={(e) => {
+          setQuery(e.target.value);
+          setAll(false);
+        }}
+        placeholder="Find a lake by name"
+        aria-label="Find a lake by name"
+        className="min-h-10 pointer-coarse:min-h-11 w-full rounded-md border border-white/10 bg-bg-1 px-3 text-[14px] text-ink-1 placeholder:text-ink-3"
+      />
+      <div>
+        <ul className="-mx-2">
+          {shown.map((lake) => (
+            <li key={lake.id}>
+              <LakeRow lake={lake} epochs={epochs} onOpen={() => openLake(lake, data.provenance)} />
             </li>
-          );
-        })}
-      </ul>
-      <p className="text-[11px] leading-relaxed text-ink-3">
-        Areas are observed post-monsoon water extent ({first?.label} to {last?.label}), not Full
-        Tank Level. ▼ ▲ mark changes beyond the shoreline uncertainty, ≈ marks changes within it.
-        Open a lake for the figures and their confidence.
+          ))}
+        </ul>
+        {matches.length === 0 && (
+          <p className="text-[13px] text-ink-2">
+            No measured lake has that name. Only named lakes of 2 hectares or more are measured.
+          </p>
+        )}
+        {matches.length > SHORT_LIST && (
+          <button
+            type="button"
+            onClick={() => setAll(!all)}
+            className="min-h-11 text-[13px] text-present hover:underline"
+          >
+            {all ? "Show fewer" : `Show all ${matches.length}`}
+          </button>
+        )}
+      </div>
+      <OldShorelinePicker />
+      <p className="text-[12.5px] leading-relaxed text-ink-3">
+        A lake that is gone from today&rsquo;s map cannot be counted here, and nothing before{" "}
+        {first.date_range.start.slice(0, 4)} was measured. So the real losses may be larger.
       </p>
     </section>
   );

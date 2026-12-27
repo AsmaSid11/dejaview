@@ -11,65 +11,110 @@ import type {
   WardDensity,
   WardHeat,
 } from "../../types";
+import { splitWard } from "../../utils/plainText";
 import { useMapInstance } from "../map/mapContext";
 import { ProvenanceBlock } from "../panels/ProvenanceBlock";
+import { Disclosure } from "../ui/Disclosure";
 import { Command, EmptyState } from "../ui/EmptyState";
-import { MethodBadge } from "../ui/MethodBadge";
 import { Skeleton } from "../ui/Skeleton";
 import {
   TAB_LAYERS,
   type WardSort,
+  comparedWithMiddle,
+  crowdWords,
   formatCelsius,
   formatDistance,
   formatDuration,
   formatKm2,
   formatPeople,
   formatShare,
-  formatSignedCelsius,
+  heatWords,
   platformText,
+  roundHundred,
   rankWards,
   sceneDate,
   toolPrompt,
 } from "./systemsUtils";
 import { useMobility } from "./useMobility";
 
-function Heading({ children }: { children: ReactNode }) {
-  return (
-    <h3 className="mb-2 text-[11px] font-medium tracking-wider text-ink-3 uppercase">{children}</h3>
-  );
+const SHORT_LIST = 7;
+
+function SubHeading({ children }: { children: ReactNode }) {
+  return <h2 className="mb-1.5 text-[13px] font-medium text-ink-1">{children}</h2>;
 }
 
-function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
+/** The answer: one line to remember, then what it means. */
+function Answer({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="rounded-md border border-white/5 bg-bg-0/40 px-2.5 py-2" title={hint}>
-      <dt className="text-[10.5px] text-ink-3">{label}</dt>
-      <dd className="mt-0.5 font-mono text-[13px] text-ink-1">{value}</dd>
+    <div className="space-y-1.5">
+      <p className="text-[18px] leading-snug font-semibold text-ink-1">{title}</p>
+      <div className="text-[14px] leading-relaxed text-ink-2">{children}</div>
     </div>
   );
 }
 
-function Caveats({ items = [] }: { items?: string[] }) {
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex justify-between gap-3">
+      <dt className="text-ink-3">{label}</dt>
+      <dd className="text-right text-ink-1">{children}</dd>
+    </div>
+  );
+}
+
+/** The colours of the map in the panel, dark to light, with plain ends. */
+function ColourBar({
+  items,
+  from,
+  to,
+}: {
+  items: { label: string; color: string }[];
+  from: string;
+  to: string;
+}) {
   if (items.length === 0) return null;
   return (
-    <details className="text-[12px]">
-      <summary className="cursor-pointer text-ink-3 hover:text-ink-2">
-        How to read this ({items.length} caveats)
-      </summary>
-      <ul className="mt-2 list-disc space-y-1 pl-4 text-ink-2">
-        {items.map((c) => (
-          <li key={c}>{c}</li>
-        ))}
-      </ul>
-    </details>
+    <div role="img" aria-label={`Map colours, from ${from} to ${to}`}>
+      <div
+        className="h-3 rounded-full"
+        style={{ background: `linear-gradient(to right, ${items.map((i) => i.color).join(", ")})` }}
+      />
+      <div className="mt-1 flex justify-between text-[12.5px] text-ink-2">
+        <span>{from}</span>
+        <span>{to}</span>
+      </div>
+    </div>
   );
 }
 
-function Sources({ items = [] }: { items?: Provenance[] }) {
+/** Limits and sources, closed until asked for. */
+function Behind({
+  caveats = [],
+  provenance = [],
+  children,
+}: {
+  caveats?: string[];
+  provenance?: Provenance[];
+  children?: ReactNode;
+}) {
   return (
-    <div>
-      <Heading>Sources</Heading>
-      <ProvenanceBlock items={items} />
-    </div>
+    <Disclosure title="The figures behind this">
+      {children}
+      {caveats.length > 0 && (
+        <div>
+          <SubHeading>Good to know</SubHeading>
+          <ul className="list-disc space-y-1 pl-4 text-[12.5px] leading-relaxed text-ink-2">
+            {caveats.map((c) => (
+              <li key={c}>{c}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <div>
+        <SubHeading>Sources</SubHeading>
+        <ProvenanceBlock items={provenance} />
+      </div>
+    </Disclosure>
   );
 }
 
@@ -79,16 +124,20 @@ export function SystemsTabs() {
   const setSystems = useMapStore((s) => s.setSystems);
   const setVisible = useMapStore((s) => s.setVisible);
   const options: { id: SystemsTab; label: string }[] = [
-    { id: "mobility", label: "Mobility" },
+    { id: "mobility", label: "Driving" },
     { id: "heat", label: "Heat" },
-    { id: "density", label: "Density" },
+    { id: "density", label: "People" },
   ];
   const choose = (id: SystemsTab) => {
     setSystems({ tab: id, tool: "none", points: [], wardId: null });
     for (const [layer, on] of Object.entries(TAB_LAYERS[id])) setVisible(layer, on);
   };
   return (
-    <div className="flex gap-1 rounded-lg bg-bg-0/50 p-1" role="radiogroup" aria-label="System">
+    <div
+      className="flex gap-1 rounded-lg bg-bg-0/50 p-1"
+      role="radiogroup"
+      aria-label="What to look at"
+    >
       {options.map((o) => (
         <button
           key={o.id}
@@ -96,7 +145,7 @@ export function SystemsTabs() {
           role="radio"
           aria-checked={tab === o.id}
           onClick={() => choose(o.id)}
-          className={`min-h-8 flex-1 rounded-md px-2 text-[12px] ${
+          className={`min-h-9 pointer-coarse:min-h-11 flex-1 rounded-md px-2 text-[13px] ${
             tab === o.id ? "bg-white/10 text-ink-1" : "text-ink-2 hover:bg-white/5"
           }`}
         >
@@ -118,21 +167,23 @@ function ToolButtons() {
     <button
       type="button"
       aria-pressed={tool === id}
-      title={hint}
       onClick={() => pick(id)}
-      className={`min-h-9 flex-1 rounded-md border px-2 text-[12px] ${
-        tool === id
-          ? "border-present/60 bg-present/10 text-present"
-          : "border-white/10 text-ink-1 hover:bg-white/5"
+      className={`w-full rounded-lg border px-3 py-2.5 text-left ${
+        tool === id ? "border-present/60 bg-present/10" : "border-white/10 hover:bg-white/5"
       }`}
     >
-      {label}
+      <span
+        className={`block text-[14px] font-medium ${tool === id ? "text-present" : "text-ink-1"}`}
+      >
+        {label}
+      </span>
+      <span className="block text-[12.5px] text-ink-2">{hint}</span>
     </button>
   );
   return (
-    <div className="flex gap-2">
-      {button("route", "Route", "Fastest free-flow path between two clicks")}
-      {button("reach", "Reach 5–15 min", "Roads reachable in 5, 10 and 15 minutes of free flow")}
+    <div className="space-y-2">
+      {button("route", "How long is the drive?", "Click a start and an end")}
+      {button("reach", "How far can I get?", "Click a start, see 5, 10 and 15 minutes")}
     </div>
   );
 }
@@ -147,42 +198,50 @@ function ErrorNote({ error }: { error: Error | null }) {
 
 function RouteCard({ result }: { result: RouteResult }) {
   return (
-    <div className="space-y-2">
-      <dl className="grid grid-cols-2 gap-2">
-        <Stat label="Free-flow time" value={formatDuration(result.free_flow_s)} />
-        <Stat label="Distance" value={formatDistance(result.length_m)} />
-      </dl>
-      {result.via.length > 0 && (
-        <p className="text-[12px] text-ink-2">
-          <span className="text-ink-3">Via </span>
-          {result.via.join(", ")}
-        </p>
-      )}
-      <p className="text-[11px] text-ink-3">
-        Start and end snapped {Math.round(result.origin.snap_distance_m)} m and{" "}
-        {Math.round(result.destination.snap_distance_m)} m to the nearest connected junction.
-      </p>
-    </div>
+    <Answer
+      title={`About ${formatDuration(result.free_flow_s)}, ${formatDistance(result.length_m)}`}
+    >
+      On empty roads. Real traffic takes longer.
+      {result.via.length > 0 && <span className="block">Along {result.via.join(", ")}.</span>}
+    </Answer>
   );
 }
 
 function ReachCard({ result }: { result: ReachResult }) {
+  const max = Math.max(1, ...result.bands.map((b) => b.area_km2));
   return (
-    <div className="space-y-2">
-      <ul className="space-y-1">
+    <div className="space-y-2.5">
+      <p className="text-[14px] text-ink-1">Area you can reach on empty roads</p>
+      <ul className="space-y-2">
         {result.bands.map((b) => (
-          <li key={b.minutes} className="flex items-baseline justify-between text-[12px]">
-            <span className="text-ink-1">Within {b.minutes} min</span>
-            <span className="font-mono text-[11.5px] text-ink-2">{formatKm2(b.area_km2)}</span>
+          <li key={b.minutes}>
+            <div className="mb-1 flex justify-between text-[13.5px]">
+              <span className="text-ink-2">In {b.minutes} minutes</span>
+              <span className="text-ink-1">{formatKm2(b.area_km2)}</span>
+            </div>
+            <div className="h-2.5 rounded-full bg-white/5" aria-hidden>
+              <div
+                className="h-full rounded-full bg-present"
+                style={{ width: `${(b.area_km2 / max) * 100}%` }}
+              />
+            </div>
           </li>
         ))}
       </ul>
-      <p className="text-[11px] text-ink-3">
-        Area within {result.buffer_m} m of every road reached; start snapped{" "}
-        {Math.round(result.origin.snap_distance_m)} m to the network.
-      </p>
     </div>
   );
+}
+
+/** How clicks were moved onto the road map; shown with the other figures. */
+function SnapNote() {
+  const { tool, route, reach } = useMobility(true);
+  const text =
+    tool === "route" && route.data
+      ? `Your start and end were moved ${Math.round(route.data.origin.snap_distance_m)} m and ${Math.round(route.data.destination.snap_distance_m)} m to the nearest connected junction.`
+      : tool === "reach" && reach.data
+        ? `Your start was moved ${Math.round(reach.data.origin.snap_distance_m)} m to the road network. The area is everything within ${reach.data.buffer_m} m of a road you can reach.`
+        : null;
+  return text && <p className="text-[12.5px] leading-relaxed text-ink-2">{text}</p>;
 }
 
 function ToolResult() {
@@ -195,7 +254,7 @@ function ToolResult() {
       className="space-y-3 rounded-lg border border-present/20 bg-present/5 p-3"
       aria-live="polite"
     >
-      {prompt && <p className="text-[12px] text-ink-2">{prompt}</p>}
+      {prompt && <p className="text-[13.5px] text-ink-2">{prompt}</p>}
       {query.isFetching && <Skeleton rows={2} />}
       {query.isError && <ErrorNote error={query.error} />}
       {tool === "route" && route.data && !route.isFetching && <RouteCard result={route.data} />}
@@ -204,30 +263,40 @@ function ToolResult() {
   );
 }
 
-function NetworkStats({ n }: { n: NetworkSummary }) {
+function NetworkFacts({ n }: { n: NetworkSummary }) {
   return (
-    <dl className="grid grid-cols-2 gap-2">
-      <Stat
-        label="Drivable road"
-        value={`${Math.round(n.length_km ?? 0).toLocaleString("en-IN")} km`}
-        hint="Along EPSG:32644 geometry, both directions of a two-way road counted once"
-      />
-      <Stat
-        label="In the main network"
-        value={formatShare(n.main_share ?? 0)}
-        hint="Share of road length in the largest strongly connected part"
-      />
-      <Stat
-        label="Disconnected pieces"
-        value={Math.max(0, (n.weak_components ?? 1) - 1).toLocaleString("en-IN")}
-        hint="Weakly connected components other than the main one"
-      />
-      <Stat
-        label="Posted speed limit"
-        value={formatShare(n.maxspeed_tagged_share ?? 0)}
-        hint="Share of road length with a maxspeed tag in OSM; the rest use class speeds"
-      />
-    </dl>
+    <>
+      <dl className="space-y-1 text-[12.5px]">
+        <Fact label="Roads you can drive on">
+          {Math.round(n.length_km ?? 0).toLocaleString("en-IN")} km
+        </Fact>
+        <Fact label="Joined into one network">{formatShare(n.main_share ?? 0)}</Fact>
+        <Fact label="Separate pieces">
+          {Math.max(0, (n.weak_components ?? 1) - 1).toLocaleString("en-IN")}
+        </Fact>
+        <Fact label="Roads with a mapped speed limit">
+          {formatShare(n.maxspeed_tagged_share ?? 0)}
+        </Fact>
+      </dl>
+      <SnapNote />
+      {n.centrality_stability != null && (
+        <p className="text-[12.5px] leading-relaxed text-ink-2">
+          The layer of most-used through roads is worked out from {n.centrality_sources} sample
+          starting points. Two halves of the sample agree on {formatShare(n.centrality_stability)}{" "}
+          of the top 5% of roads, so only broad groups are shown.
+        </p>
+      )}
+      <div>
+        <SubHeading>Speeds assumed where no limit is mapped</SubHeading>
+        <dl className="space-y-1 text-[12.5px]">
+          {(n.speeds ?? []).map((s) => (
+            <Fact key={s.road_class} label={s.label}>
+              {s.speed_kph} km/h
+            </Fact>
+          ))}
+        </dl>
+      </div>
+    </>
   );
 }
 
@@ -245,96 +314,60 @@ function MobilitySection() {
   if (!n.available)
     return (
       <div className="space-y-4">
-        <EmptyState title="The road graph has not been built">
+        <EmptyState title="The road network has not been prepared on this computer">
           {n.unavailable_reason?.includes("just graph") ? (
             <>
-              Run <Command>just graph</Command> (about 25 minutes) to compute routes, reach and
-              centrality.
+              Run <Command>just graph</Command>. It takes about 25 minutes.
             </>
           ) : (
             n.unavailable_reason
           )}
         </EmptyState>
-        <Sources items={n.provenance} />
+        <Behind provenance={n.provenance} />
       </div>
     );
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-[12px] text-ink-2">Drivable OpenStreetMap graph</p>
-        <MethodBadge method="derived" />
-      </div>
-      <NetworkStats n={n} />
-      <section aria-label="Tools" className="space-y-2">
-        <Heading>Free-flow tools</Heading>
-        <ToolButtons />
-        <ToolResult />
-        <p className="text-[11px] leading-relaxed text-ink-3">
-          Times assume empty roads at posted or class speeds: no traffic, signals or turns. They
-          compare places; they do not predict a trip.
-        </p>
-      </section>
-      {n.centrality_stability != null && (
-        <p className="text-[11px] leading-relaxed text-ink-3">
-          Centrality uses {n.centrality_sources} sampled start points. Two halves of the sample
-          agree on {formatShare(n.centrality_stability)} of their top 5% roads, so only classes are
-          shown.
-        </p>
-      )}
-      <details className="text-[12px]">
-        <summary className="cursor-pointer text-ink-3 hover:text-ink-2">
-          Assumed speeds where OSM has no limit
-        </summary>
-        <table className="mt-2 w-full text-[12px]">
-          <tbody>
-            {(n.speeds ?? []).map((s) => (
-              <tr key={s.road_class} className="border-b border-white/5 last:border-0">
-                <td className="py-1 text-ink-2">{s.label}</td>
-                <td className="py-1 text-right font-mono text-ink-1">{s.speed_kph} km/h</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </details>
-      <Caveats items={n.caveats} />
-      <Sources items={n.provenance} />
+      <ToolButtons />
+      <ToolResult />
+      <p className="text-[12.5px] leading-relaxed text-ink-3">
+        Times are for empty roads: no traffic, signals or turns. Use them to compare places, not to
+        plan a trip.
+      </p>
+      <Behind caveats={n.caveats} provenance={n.provenance}>
+        <NetworkFacts n={n} />
+      </Behind>
     </div>
   );
 }
 
 // --- wards ------------------------------------------------------------------------------
 
-interface WardColumn<T> {
-  label: string;
-  value: (w: T) => number | null | undefined;
-  format: (v: number) => string;
-}
-
-function WardTable<T extends WardHeat | WardDensity>({
+function WardList<T extends WardHeat | WardDensity>({
   wards = [],
   reason,
-  sortValue,
-  columns,
+  value,
+  main,
+  detail,
   sortLabels,
-  note,
 }: {
   wards?: T[];
   reason: string | null | undefined;
-  sortValue: (w: T) => number | null | undefined;
-  columns: [WardColumn<T>, WardColumn<T>];
+  value: (w: T) => number | null | undefined;
+  /** The figure on the right, and the small line under the name. */
+  main: (w: T) => string | null;
+  detail: (w: T) => string | null;
   sortLabels: { high: string; low: string };
-  note: string;
 }) {
   const { map } = useMapInstance();
   const wardId = useMapStore((s) => s.systems.wardId);
   const setSystems = useMapStore((s) => s.setSystems);
   const [sort, setSort] = useState<WardSort>("high");
   const [query, setQuery] = useState("");
-  const rows = useMemo(
-    () => rankWards(wards, sortValue, sort, query),
-    [wards, sortValue, sort, query],
-  );
-  if (reason) return <EmptyState title="Ward figures unavailable">{reason}</EmptyState>;
+  const [all, setAll] = useState(false);
+  const rows = useMemo(() => rankWards(wards, value, sort, query), [wards, value, sort, query]);
+  if (reason)
+    return <EmptyState title="Neighbourhood figures are not available">{reason}</EmptyState>;
   if (wards.length === 0) return null;
 
   const open = (w: T) => {
@@ -349,114 +382,105 @@ function WardTable<T extends WardHeat | WardDensity>({
         { padding: 48, maxZoom: 15, essential: true },
       );
   };
-  const cell = (c: WardColumn<T>, w: T) => {
-    const v = w.reportable ? c.value(w) : null;
-    return v === null || v === undefined ? "—" : c.format(v);
-  };
+  const field =
+    "min-h-10 pointer-coarse:min-h-11 w-full rounded-md border border-white/10 bg-bg-1 px-3 text-[14px] text-ink-1 placeholder:text-ink-3";
   return (
-    <section aria-label="Wards" className="space-y-2">
-      <Heading>{`Wards (${wards.length})`}</Heading>
-      <div className="flex gap-2">
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Find a ward"
-          aria-label="Find a ward"
-          className="min-w-0 flex-1 rounded-md border border-white/10 bg-bg-1 px-2 py-1 text-[12px] text-ink-1 placeholder:text-ink-3"
-        />
-        <select
-          value={sort}
-          onChange={(e) => setSort(e.target.value as WardSort)}
-          aria-label="Sort wards"
-          className="rounded-md border border-white/10 bg-bg-1 px-1.5 py-1 text-[12px] text-ink-1"
-        >
-          <option value="high">{sortLabels.high}</option>
-          <option value="low">{sortLabels.low}</option>
-          <option value="name">Name</option>
-        </select>
-      </div>
-      <div className="grid grid-cols-[1fr_4.75rem_4.75rem] gap-x-2 px-2 text-[10px] text-ink-3">
-        <span>Ward</span>
-        <span className="text-right">{columns[0].label}</span>
-        <span className="text-right">{columns[1].label}</span>
-      </div>
-      <ul className="-mx-2 max-h-80 space-y-0.5 overflow-y-auto">
-        {rows.map((w) => (
+    <section aria-label="Neighbourhoods" className="space-y-2">
+      <SubHeading>Pick a neighbourhood</SubHeading>
+      <input
+        type="search"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder="Find a neighbourhood"
+        aria-label="Find a neighbourhood"
+        className={field}
+      />
+      <select
+        value={sort}
+        onChange={(e) => setSort(e.target.value as WardSort)}
+        aria-label="Sort neighbourhoods"
+        className={field}
+      >
+        <option value="high">{sortLabels.high}</option>
+        <option value="low">{sortLabels.low}</option>
+        <option value="name">A to Z</option>
+      </select>
+      <ul className="-mx-2">
+        {(all ? rows : rows.slice(0, SHORT_LIST)).map((w) => (
           <li key={w.id}>
             <button
               type="button"
               onClick={() => open(w)}
               aria-current={wardId === w.id}
-              title={w.reportable ? undefined : (w.note ?? undefined)}
-              className={`grid w-full grid-cols-[1fr_4.75rem_4.75rem] items-baseline gap-x-2 rounded-md px-2 py-1.5 text-left ${
+              className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-md px-2 py-1.5 text-left ${
                 wardId === w.id ? "bg-white/10" : "hover:bg-white/5"
               }`}
             >
-              <span className="min-w-0 truncate text-[12.5px] text-ink-1">{w.name}</span>
-              <span className="text-right font-mono text-[10.5px] text-ink-2">
-                {cell(columns[0], w)}
+              <span className="min-w-0">
+                <span className="block truncate text-[14px] text-ink-1">
+                  {splitWard(w.name).title}
+                </span>
+                <span className="block text-[12.5px] text-ink-3">
+                  {(w.reportable ? detail(w) : w.note) ?? "no figure"}
+                </span>
               </span>
-              <span className="text-right font-mono text-[10.5px] text-ink-2">
-                {cell(columns[1], w)}
+              <span className="shrink-0 text-[14px] font-medium text-ink-1">
+                {(w.reportable && main(w)) || "can't tell"}
               </span>
             </button>
           </li>
         ))}
-        {rows.length === 0 && <li className="px-2 py-1.5 text-[12px] text-ink-3">No match.</li>}
+        {rows.length === 0 && (
+          <li className="px-2 py-1.5 text-[13px] text-ink-2">No neighbourhood has that name.</li>
+        )}
       </ul>
-      <p className="text-[11px] leading-relaxed text-ink-3">{note}</p>
+      {rows.length > SHORT_LIST && (
+        <button
+          type="button"
+          onClick={() => setAll(!all)}
+          className="min-h-11 text-[13px] text-present hover:underline"
+        >
+          {all ? "Show fewer" : `Show all ${rows.length}`}
+        </button>
+      )}
     </section>
   );
 }
 
 // --- heat -------------------------------------------------------------------------------
 
-const HEAT_COLUMNS: [WardColumn<WardHeat>, WardColumn<WardHeat>] = [
-  { label: "Mean", value: (w) => w.mean_c, format: formatCelsius },
-  { label: "vs median", value: (w) => w.difference_c, format: formatSignedCelsius },
-];
 const heatValue = (w: WardHeat) => w.mean_c;
 
 function HeatReport({ r }: { r: UrbanHeatReport }) {
   const scene = r.scene!;
+  const words = heatWords(r);
   return (
     <div className="space-y-5">
-      <div className="space-y-1">
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-[13px] font-medium text-ink-1">
-            {sceneDate(scene.acquired)}, {scene.local_time}
-          </p>
-          <MethodBadge method="derived" />
-        </div>
-        <p className="text-[11px] text-ink-3">
-          {platformText(scene.platform)} · {formatShare(scene.observed_fraction)} of the study area
-          clear · {r.pixel_size_m} m pixels
-        </p>
-      </div>
-      <p className="rounded-md border border-environmental/30 bg-environmental/5 px-2.5 py-2 text-[11px] leading-relaxed text-ink-2">
-        <span className="font-medium text-environmental">Surface, not air. </span>
-        Roofs, roads and bare soil run far hotter than the air above them on a clear April morning;
-        shade and water run cooler.
-      </p>
-      <dl className="grid grid-cols-2 gap-2">
-        <Stat label="Study-area median" value={formatCelsius(r.median_c ?? 0)} />
-        <Stat
-          label="Most pixels between"
-          value={`${r.p2_c?.toFixed(0)}–${r.p98_c?.toFixed(0)} °C`}
-          hint="2nd to 98th percentile of clear pixels"
-        />
-      </dl>
-      <WardTable
+      <Answer title={words.title}>
+        {words.text} That is how hot roofs, roads and soil were at{" "}
+        {scene.local_time.replace(" IST", "")} on {sceneDate(scene.acquired)}. The air is usually
+        cooler than that.
+      </Answer>
+      <ColourBar items={r.legend ?? []} from="28 °C or cooler" to="52 °C or hotter" />
+      <WardList
         wards={r.wards}
         reason={r.wards_unavailable_reason}
-        sortValue={heatValue}
-        columns={HEAT_COLUMNS}
+        value={heatValue}
+        main={(w) => (w.mean_c == null ? null : formatCelsius(w.mean_c))}
+        detail={(w) => (w.difference_c == null ? null : comparedWithMiddle(w.difference_c))}
         sortLabels={{ high: "Hottest first", low: "Coolest first" }}
-        note="Ward means of clear pixels on this one scene. A dash means the ward was too small or too clouded."
       />
-      <Caveats items={r.caveats} />
-      <Sources items={r.provenance} />
+      <Behind caveats={r.caveats} provenance={r.provenance}>
+        <dl className="space-y-1 text-[12.5px]">
+          <Fact label="Middle value of the whole area">{formatCelsius(r.median_c ?? 0)}</Fact>
+          <Fact label="Most places between">
+            {r.p2_c?.toFixed(0)} and {r.p98_c?.toFixed(0)} °C
+          </Fact>
+          <Fact label="Satellite">{platformText(scene.platform)}</Fact>
+          <Fact label="Seen without cloud">{formatShare(scene.observed_fraction)}</Fact>
+          <Fact label="Size of one square">{r.pixel_size_m} m</Fact>
+        </dl>
+      </Behind>
     </div>
   );
 }
@@ -466,7 +490,7 @@ function HeatSection() {
   if (heat.isLoading) return <Skeleton rows={4} />;
   if (heat.isError)
     return (
-      <EmptyState tone="alert" title="Surface temperature could not be loaded">
+      <EmptyState tone="alert" title="Ground heat could not be loaded">
         {heat.error?.message}
       </EmptyState>
     );
@@ -475,10 +499,10 @@ function HeatSection() {
   if (!r.available || !r.scene)
     return (
       <div className="space-y-4">
-        <EmptyState title="Surface temperature has not been computed">
-          Run <Command>just systems</Command> to pick the clearest April–May Landsat scene.
+        <EmptyState title="Ground heat has not been worked out on this computer">
+          Run <Command>just systems</Command>. It picks the clearest April or May satellite image.
         </EmptyState>
-        <Sources items={r.provenance} />
+        <Behind provenance={r.provenance} />
       </div>
     );
   return <HeatReport r={r} />;
@@ -486,43 +510,33 @@ function HeatSection() {
 
 // --- density ----------------------------------------------------------------------------
 
-const roundHundred = (v: number) => (v >= 100 ? formatPeople(v) : "<100");
-const DENSITY_COLUMNS: [WardColumn<WardDensity>, WardColumn<WardDensity>] = [
-  { label: "per km²", value: (w) => w.per_km2, format: roundHundred },
-  { label: "Residents", value: (w) => w.residents, format: roundHundred },
-];
 const densityValue = (w: WardDensity) => w.per_km2;
 
 function DensityReportView({ r }: { r: DensityReport }) {
+  const words = crowdWords(r);
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-[12px] text-ink-2">GHS-POP model, {r.epoch_year}</p>
-        <MethodBadge method="derived" />
-      </div>
-      <dl className="grid grid-cols-2 gap-2">
-        <Stat
-          label="Modelled residents"
-          value={formatPeople(r.residents ?? 0)}
-          hint="Whole study area, rounded to the nearest 1,000"
-        />
-        <Stat label="Study area" value={formatKm2(r.area_km2 ?? 0)} />
-      </dl>
-      <p className="rounded-md border border-white/10 px-2.5 py-2 text-[11px] leading-relaxed text-ink-2">
-        <span className="font-medium text-ink-1">A model, not a count. </span>
-        Census-based totals are spread over built-up surface, so dense commercial cores can appear
-        to house people who only work there.
-      </p>
-      <WardTable
+      <Answer title={words.title}>{words.text}</Answer>
+      <ColourBar items={r.legend ?? []} from="fewer people" to="more people" />
+      <WardList
         wards={r.wards}
         reason={r.wards_unavailable_reason}
-        sortValue={densityValue}
-        columns={DENSITY_COLUMNS}
-        sortLabels={{ high: "Densest first", low: "Sparsest first" }}
-        note="Modelled residents summed over each ward, rounded to the nearest 100."
+        value={densityValue}
+        main={(w) => (w.per_km2 == null ? null : `${roundHundred(w.per_km2)} per km²`)}
+        detail={(w) => (w.residents == null ? null : `${roundHundred(w.residents)} people`)}
+        sortLabels={{ high: "Most crowded first", low: "Least crowded first" }}
       />
-      <Caveats items={r.caveats} />
-      <Sources items={r.provenance} />
+      <p className="text-[12.5px] leading-relaxed text-ink-3">
+        An estimate, not a count. Census totals are spread over buildings, so an office area can
+        look as if people live there.
+      </p>
+      <Behind caveats={r.caveats} provenance={r.provenance}>
+        <dl className="space-y-1 text-[12.5px]">
+          <Fact label="People in the whole area">{formatPeople(r.residents ?? 0)}</Fact>
+          <Fact label="Size of the whole area">{formatKm2(r.area_km2 ?? 0)}</Fact>
+          <Fact label="Year">{r.epoch_year}</Fact>
+        </dl>
+      </Behind>
     </div>
   );
 }
@@ -532,7 +546,7 @@ function DensitySection() {
   if (density.isLoading) return <Skeleton rows={4} />;
   if (density.isError)
     return (
-      <EmptyState tone="alert" title="Modelled population could not be loaded">
+      <EmptyState tone="alert" title="Population could not be loaded">
         {density.error?.message}
       </EmptyState>
     );
@@ -541,10 +555,10 @@ function DensitySection() {
   if (!r.available)
     return (
       <div className="space-y-4">
-        <EmptyState title="Modelled population has not been ingested">
-          Run <Command>just systems</Command> to download the GHS-POP 2020 tile.
+        <EmptyState title="Population has not been downloaded to this computer">
+          Run <Command>just systems</Command>.
         </EmptyState>
-        <Sources items={r.provenance} />
+        <Behind provenance={r.provenance} />
       </div>
     );
   return <DensityReportView r={r} />;

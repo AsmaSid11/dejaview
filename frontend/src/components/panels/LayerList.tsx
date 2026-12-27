@@ -43,7 +43,7 @@ function UnavailableRow({ layer }: { layer: Layer }) {
             blocked ? "text-alert" : "text-ink-3"
           }`}
         >
-          {blocked ? "Blocked" : "Not built"}
+          {blocked ? "No open licence" : "Not built"}
         </span>
       </div>
       <p className="text-[12px] leading-snug text-ink-3">{layer.unavailable_reason}</p>
@@ -57,17 +57,17 @@ export function LayerList({ layers, moduleId }: { layers: Layer[]; moduleId: Mod
   const overlays = inModule.filter((l) => l.group !== "basemap" && l.available);
   const pending = inModule.filter((l) => l.group !== "basemap" && !l.available);
   const sections = [
-    { title: "Basemap · OpenStreetMap", items: basemap },
-    { title: "Overlays", items: overlays },
+    { title: "Today's map (OpenStreetMap)", items: basemap },
+    { title: "Extra layers", items: overlays },
   ].filter((s) => s.items.length > 0);
 
   return (
     <div className="space-y-5">
       {sections.map((section) => (
         <section key={section.title} aria-label={section.title}>
-          <h3 className="mb-1 text-[11px] font-medium tracking-wider text-ink-3 uppercase">
+          <h2 className="mb-1 text-[11px] font-medium tracking-wider text-ink-3 uppercase">
             {section.title}
-          </h3>
+          </h2>
           <ul className="divide-y divide-white/5">
             {section.items.map((layer) =>
               layer.available ? (
@@ -82,7 +82,7 @@ export function LayerList({ layers, moduleId }: { layers: Layer[]; moduleId: Mod
       {pending.length > 0 && (
         <details className="group">
           <summary className="flex cursor-pointer list-none items-center justify-between text-[11px] font-medium tracking-wider text-ink-3 uppercase hover:text-ink-2">
-            Not ingested yet ({pending.length})
+            Not available ({pending.length})
             <Icon
               name="chevronDown"
               size={14}

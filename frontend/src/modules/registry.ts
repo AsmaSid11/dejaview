@@ -4,8 +4,10 @@ export interface ModuleDef {
   id: ModuleId;
   path: string;
   label: string;
+  /** The question this tab answers, in plain words. */
   title: string;
   intro: string;
+  /** Method and limits, shown under "How do we know?". */
   status: string;
 }
 
@@ -14,61 +16,55 @@ export const MODULES: ModuleDef[] = [
     id: "time-machine",
     path: "/",
     label: "Time Machine",
-    title: "Hyderabad through dated evidence",
-    intro:
-      "Lakes, built-up surface and land cover, one dated dataset at a time. The strip below shows when each source actually observed the city, and leaves the gaps visible.",
+    title: "How did the city grow?",
+    intro: "Press play and watch Hyderabad spread.",
     status:
-      "Pick one raster series at a time and step only through the epochs actually built. Comparisons stay within a series: same sensor or model, same grid. Not available: pre-1984 imagery (no licensed, georeferenced CORONA or historical map with a recorded error is ingested).",
+      "City growth comes from a worldwide model (GHSL) built from satellite images. The images are from 1975, 1990, 2000, 2014 and 2018, and the years between are estimates. Totals cover the city and the land around it, about 3,267 km². The model starts in 1975, and no free, reusable map from before then was found.",
   },
   {
     id: "what-was-here",
     path: "/what-was-here",
-    label: "What Was Here",
-    title: "What each source recorded at a point",
-    intro:
-      "Click the map to inspect a location. Each answer names its dataset, date, resolution and whether it was observed, derived or simulated.",
+    label: "Any Place",
+    title: "What was here before?",
+    intro: "Click anywhere on the map, or search for a place, to see its past.",
     status:
-      "Answers come from the native pixel of each dataset, never resampled: observed open water per lake epoch (30 m), JRC water occurrence 1984 to 2024, ESA WorldCover 2020 and 2021 (10 m) and modelled GHSL built-up surface 1975 to 2030 (100 m). Not available yet: notified FTL and buffer boundaries, building age (GHS-AGE) and historical imagery tiles.",
+      "Each answer is read from the one square of each dataset that covers your point: water from Landsat (30 m), land use from ESA WorldCover (10 m) and built-up land from the GHSL model (100 m). A small building or pond can be missed.",
   },
   {
     id: "disappeared",
     path: "/disappeared",
-    label: "Disappeared",
-    title: "Lakes that have shrunk or vanished",
-    intro:
-      "This module is about change over time, not current systems. Observed water extent, Full Tank Level and official boundaries are three different lines; DejaView keeps them apart and never measures one against another.",
+    label: "Lost Lakes",
+    title: "Which lakes shrank, and which grew?",
+    intro: "Pick a lake or a neighbourhood to see its story.",
     status:
-      "Lake epochs (c. 1990, c. 2005, c. 2023) come from `just lakes`. FTL and notified boundaries are blocked: no openly licensed source has been found.",
+      "Water is measured from Landsat satellite images taken from October to December. It is the open water seen on those dates, not a lake's legal boundary or its Full Tank Level: no openly licensed map of those was found. Rainfall and floating weeds change what a satellite sees.",
   },
   {
     id: "invisible-city",
     path: "/invisible-city",
-    label: "Invisible City",
-    title: "Systems a street map does not show",
-    intro:
-      "This module is about current systems, not change: mobility, green cover, the water network, land-surface heat and modelled density. Each layer says whether it was measured or modelled, and when.",
+    label: "City Today",
+    title: "How hot, crowded and connected is it?",
+    intro: "Three things about today's city that a street map does not show.",
     status:
-      "Roads and the drive graph come from OpenStreetMap, with free-flow speeds rather than live traffic. Land-surface temperature is one dated Landsat scene. Density is the GHS-POP 2020 model, not a census.",
+      "Drive times use OpenStreetMap roads at normal speeds, with no traffic. Heat is the temperature of the ground on one clear morning. Population is a 2020 model, not a census.",
   },
   {
     id: "stories",
     path: "/stories",
     label: "Stories",
-    title: "Cited walk-throughs",
-    intro:
-      "Short editorial tours that move the map to the evidence. Every claim links to a dataset or published source.",
+    title: "What happened here?",
+    intro: "Short stories. Scroll, and the map moves with you.",
     status:
-      "Every sentence cites a published source or a dataset, and numbers are computed from DejaView's datasets when you open the story; a figure that cannot be computed here is marked missing, with the reason. Not published yet: transport corridors, for want of a verified source.",
+      "Every sentence has a source you can open. The numbers are worked out from the map data when you open a story, and a number that cannot be worked out is shown as missing.",
   },
   {
     id: "scenarios",
     path: "/scenarios",
-    label: "Scenarios",
-    title: "The city that could be",
-    intro:
-      "Change one thing and see what follows directly from it. Violet marks what is imagined; everything else is what DejaView measured or mapped.",
+    label: "What If?",
+    title: "What if we changed something?",
+    intro: "Change one thing and see what follows. Anything violet is imagined.",
     status:
-      "Four simplified scenarios computed from the same data as the other modules. They are not forecasts or proposals: traffic, flooding, temperature, cost and land ownership are left out, and confidence is always low.",
+      "These are simple what-ifs, not forecasts or plans. Traffic, flooding, temperature, cost and land ownership are left out, so confidence is always low.",
   },
 ];
 

@@ -1,5 +1,5 @@
 import { SCENARIO_POINTS, type ScenarioState } from "../../store/mapStore";
-import type { ScenarioFigure, ScenarioRequest } from "../../types";
+import type { ScenarioCase, ScenarioFigure, ScenarioRequest } from "../../types";
 import { formatDistance, formatShare } from "../systems/systemsUtils";
 
 const MINUS = "\u2212";
@@ -86,3 +86,15 @@ export function figureCells(f: ScenarioFigure): { now: string; scenario: string;
   }
   return { now: cell(f.now), scenario: cell(f.scenario), change };
 }
+
+/** The biggest limit of each what-if, said before its answer. */
+export const CAUTION: Record<ScenarioCase, string> = {
+  road_closure: "Empty roads only. Real traffic would make a detour slower.",
+  corridor: "A straight line on empty roads. It ignores buildings, land and cost.",
+  lake_restoration: "This is about the water's surface only, not depth, rain or flooding.",
+  added_green: "This shows room for trees. It does not say how much cooler it would get.",
+};
+
+/** Figure names from the API in plain words. */
+export const figureLabel = (label: string) =>
+  label === "Free-flow time" ? "Time on empty roads" : label;

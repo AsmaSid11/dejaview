@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatLatLon } from "./coords";
 import { formatCameraHash, parseCameraHash, parseInspectHash } from "./hash";
-import { metresPerPixel, scaleBar } from "./scale";
 
 describe("formatLatLon", () => {
   it("formats decimal degrees latitude first", () => {
@@ -44,21 +43,4 @@ describe("camera hash", () => {
     "has no inspect point in %s",
     (hash) => expect(parseInspectHash(hash)).toBeNull(),
   );
-});
-
-describe("scale bar", () => {
-  it("matches Web Mercator ground resolution at the equator", () => {
-    expect(metresPerPixel(0, 0)).toBeCloseTo(78271.517, 2);
-  });
-
-  it("picks a 1-2-5 distance that fits", () => {
-    const bar = scaleBar(17.385, 11);
-    expect(bar.label).toMatch(/^(1|2|5)(0*) (m|km)$/);
-    expect(bar.widthPx).toBeLessThanOrEqual(96);
-    expect(bar.widthPx).toBeGreaterThan(30);
-  });
-
-  it("switches to metres when zoomed in", () => {
-    expect(scaleBar(17.385, 17).label).toMatch(/ m$/);
-  });
 });

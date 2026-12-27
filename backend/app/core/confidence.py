@@ -2,7 +2,7 @@
 
 A finding is one claim, e.g. "observed water extent of lake X fell by 12% between
 the 1995 and 2023 post-monsoon composites". Confidence never describes a location.
-The rubric is documented in docs/METHODOLOGY.md; this module is its only implementation.
+The About page explains the rubric to readers; this module is its only implementation.
 """
 
 from __future__ import annotations

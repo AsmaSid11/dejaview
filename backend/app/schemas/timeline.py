@@ -47,6 +47,10 @@ class TimelineEpoch(Contract):
     date_range: DateRange | None = None
     available: bool
     tile_url: str | None = Field(description="Raster PMTiles path, served at /tiles")
+    built_up_m2: float | None = Field(
+        default=None,
+        description="Modelled built-up surface of the study area; null for other series",
+    )
 
 
 class TimelineSeries(Contract):

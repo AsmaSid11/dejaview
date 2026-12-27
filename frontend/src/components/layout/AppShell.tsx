@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
 import type { FeatureCollection, Geometry } from "geojson";
 import type { Map as MapLibreMap } from "maplibre-gl";
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Navigate, useLocation } from "react-router";
 import {
   CITY_ID,
@@ -20,11 +20,9 @@ import { moduleForPath } from "../../modules/registry";
 import { useMapStore } from "../../store/mapStore";
 import { ChangeMapNote } from "../change/ChangeMapNote";
 import { useChangeReport } from "../change/useChangeReport";
-import { CompareOverlay } from "../lakes/CompareOverlay";
 import type { OutlineSpec } from "../map/areaOutlines";
 import { MapContext } from "../map/mapContext";
 import { ApiUnreachable, MapStatusOverlay } from "../map/MapStatusOverlay";
-import { MapView } from "../map/MapView";
 import type { MobilitySpec } from "../map/mobilityLayers";
 import type { DifferenceSpec, RasterSpec } from "../map/rasterLayers";
 import type { ScenarioSpec } from "../map/scenarioLayers";
@@ -32,20 +30,34 @@ import { ScenarioMapNote } from "../scenarios/ScenarioMapNote";
 import { useScenario } from "../scenarios/useScenario";
 import { ToolMapNote } from "../systems/ToolMapNote";
 import { useMobility } from "../systems/useMobility";
-import { TimelineCompare } from "../timeline/TimelineCompare";
 import { canDifference, RASTER_OPACITY } from "../timeline/timelineUtils";
+import { GrowthCard } from "../timeline/GrowthCard";
+import { filmEpochs, orderedSeries } from "../timeline/growth";
 import { DockContent } from "../panels/DockContent";
 import { LocationCard } from "../panels/LocationCard";
+import { ErrorBoundary } from "../ui/ErrorBoundary";
+import { Icon } from "../ui/Icon";
 import { BottomBar } from "./BottomBar";
 import { LeftDock } from "./LeftDock";
 import { RightDock } from "./RightDock";
 import { Sheet } from "./Sheet";
 import { ModuleNav, TopBar } from "./TopBar";
 
+// MapLibre is most of the download. Fetching starts at once, and the panels do not wait.
+const mapView = import("../map/MapView");
+const MapView = lazy(() => mapView.then((m) => ({ default: m.MapView })));
+const CompareOverlay = lazy(() =>
+  import("../lakes/CompareOverlay").then((m) => ({ default: m.CompareOverlay })),
+);
+const TimelineCompare = lazy(() =>
+  import("../timeline/TimelineCompare").then((m) => ({ default: m.TimelineCompare })),
+);
+
 const TOPBAR = 52;
-const BOTTOMBAR = 88;
+const PLAYER = 132;
+const PLAYER_COMPACT = 128;
+const OPEN_BUTTON = 76;
 const INSET = 12;
-const RAIL = 44;
 const DOCK_LEFT = 328;
 const DOCK_RIGHT = 360;
 
@@ -54,6 +66,7 @@ export function AppShell() {
   const module = moduleForPath(pathname);
   const breakpoint = useBreakpoint();
   const desktop = breakpoint === "desktop";
+  const player = breakpoint === "phone" ? PLAYER_COMPACT : PLAYER;
   const queryClient = useQueryClient();
   const city = useCity();
   const layers = useLayers();
@@ -67,6 +80,22 @@ export function AppShell() {
   const series = timeMachine
     ? timeline.data?.series.find((s) => s.id === tl.seriesId && s.available)
     : undefined;
+  // The first visit opens on the growth film. It plays once, and pauses like any video.
+  const setTimeline = useMapStore((s) => s.setTimeline);
+  useEffect(() => {
+    if (!timeMachine || !timeline.data || useMapStore.getState().timeline.started) return;
+    const first = orderedSeries(timeline.data.series)[0];
+    const film = filmEpochs(first);
+    const still = prefersReducedMotion() || film.length < 2;
+    setTimeline({
+      started: true,
+      seriesId: first?.id ?? null,
+      epochId: (still ? film.at(-1) : film[0])?.id ?? null,
+      playing: !still,
+    });
+  }, [timeMachine, timeline.data, setTimeline]);
+  // Player, or on small screens the button that opens the panel.
+  const bottomBar = timeMachine ? player : desktop ? 0 : OPEN_BUTTON;
   const shownEpochId = tl.compare === "off" ? tl.epochId : tl.compare === "swipe" ? tl.left : null;
   const shownTile = series?.epochs.find((e) => e.id === shownEpochId)?.tile_url ?? null;
   const storyState = useMapStore((s) => s.story);
@@ -191,6 +220,12 @@ export function AppShell() {
   const [map, setMap] = useState<MapLibreMap | null>(null);
   const [retryToken, setRetryToken] = useState(0);
 
+  // Stories switch layers on and off; put them back for the other tabs.
+  useEffect(() => {
+    if (!storiesModule) return;
+    const before = useMapStore.getState().visibility;
+    return () => useMapStore.setState({ visibility: before });
+  }, [storiesModule]);
   useEffect(() => {
     if (!storiesModule || !map || !layers.data) return;
     const state = useMapStore.getState();
@@ -198,7 +233,9 @@ export function AppShell() {
       if (!layer.available || !layer.modules.includes("stories")) continue;
       state.setVisible(
         layer.id,
-        chapter ? chapter.layers.includes(layer.id) : layer.default_visible,
+        chapter
+          ? chapter.layers.includes(layer.id)
+          : layer.default_visible && layer.group === "basemap",
       );
     }
     if (!chapter) return;
@@ -247,17 +284,22 @@ export function AppShell() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  const label = module?.label;
+  useEffect(() => {
+    if (label) document.title = `${label} · DejaView`;
+  }, [label]);
+
   const padding = useMemo(() => {
     const top = TOPBAR + INSET * 2;
-    const bottom = BOTTOMBAR + INSET * 2;
+    const bottom = bottomBar + INSET * 2;
     if (!desktop) return { top, bottom, left: 0, right: 0 };
     return {
       top,
       bottom,
-      left: INSET + RAIL + (leftOpen ? 8 + DOCK_LEFT : 0) + INSET,
+      left: leftOpen ? DOCK_LEFT + INSET * 2 : 0,
       right: selection ? DOCK_RIGHT + INSET * 2 : 0,
     };
-  }, [desktop, leftOpen, selection]);
+  }, [desktop, leftOpen, selection, bottomBar]);
 
   const context = useMemo(() => ({ map, retry: () => setRetryToken((t) => t + 1) }), [map]);
 
@@ -267,91 +309,129 @@ export function AppShell() {
   const ready = city.data && layers.data;
 
   const shellStyle = {
+    "--bottombar-h": `${bottomBar}px`,
     "--ctrl-right": desktop && selection ? `${DOCK_RIGHT + INSET}px` : "0px",
   } as CSSProperties;
 
   return (
     <MapContext.Provider value={context}>
       <div className="fixed inset-0 overflow-hidden bg-bg-0" style={shellStyle}>
-        {ready && (
-          <MapView
-            city={city.data}
-            layers={layers.data}
-            epochIds={epochIds}
-            padding={padding}
-            retryToken={retryToken}
-            raster={raster}
-            difference={difference}
-            outlines={outlines}
-            moduleId={module.id}
-            mobility={mobility}
-            scenario={scenario}
-            onMap={setMap}
-          />
-        )}
-        {ready && mobility && (
-          <ToolMapNote
-            tool={mobilityQuery.tool}
-            points={mobilityQuery.points.length}
-            style={{
-              top: TOPBAR + INSET * 2,
-              left: padding.left,
-              right: padding.right,
-            }}
-          />
-        )}
-        {ready && scenarios && (
-          <ScenarioMapNote
-            simulated={!!scenarioResult}
-            style={{
-              top: TOPBAR + INSET * 2,
-              left: padding.left,
-              right: padding.right,
-            }}
-          />
-        )}
-        {ready && changeOverlay && (
-          <ChangeMapNote
-            report={changeOverlay}
-            style={{
-              top: TOPBAR + INSET * 2,
-              left: padding.left,
-              right: padding.right,
-            }}
-          />
-        )}
-        {ready && map && compareActive && epochs.length > 1 && (
-          <CompareOverlay main={map} layers={layers.data} epochs={epochs} padding={padding} />
-        )}
-        {ready && map && series && tl.compare === "swipe" && tl.left && tl.right && (
-          <TimelineCompare
-            main={map}
-            layers={layers.data}
-            epochIds={epochIds}
-            series={series}
-            padding={padding}
-          />
-        )}
-        {apiError ? (
-          <ApiUnreachable
-            message={(city.error ?? layers.error)?.message}
-            onRetry={() => queryClient.refetchQueries()}
-          />
-        ) : (
-          ready && <MapStatusOverlay onRetry={context.retry} />
-        )}
+        <main aria-label="Map">
+          <ErrorBoundary
+            what="The map"
+            className="panel absolute top-1/2 left-1/2 z-10 w-80 -translate-x-1/2 -translate-y-1/2 p-5"
+          >
+            <Suspense fallback={null}>
+              {ready && (
+                <MapView
+                  city={city.data}
+                  layers={layers.data}
+                  epochIds={epochIds}
+                  padding={padding}
+                  retryToken={retryToken}
+                  raster={raster}
+                  difference={difference}
+                  outlines={outlines}
+                  moduleId={module.id}
+                  mobility={mobility}
+                  scenario={scenario}
+                  onMap={setMap}
+                />
+              )}
+              {ready && mobility && (
+                <ToolMapNote
+                  tool={mobilityQuery.tool}
+                  points={mobilityQuery.points.length}
+                  style={{
+                    top: TOPBAR + INSET * 2,
+                    left: padding.left,
+                    right: padding.right,
+                  }}
+                />
+              )}
+              {ready && scenarios && (
+                <ScenarioMapNote
+                  simulated={!!scenarioResult}
+                  style={{
+                    top: TOPBAR + INSET * 2,
+                    left: padding.left,
+                    right: padding.right,
+                  }}
+                />
+              )}
+              {ready && changeOverlay && (
+                <ChangeMapNote
+                  report={changeOverlay}
+                  style={{
+                    top: TOPBAR + INSET * 2,
+                    left: padding.left,
+                    right: padding.right,
+                  }}
+                />
+              )}
+            </Suspense>
+            {/* Its own boundary: loading a compare view must never hide or reset the map. */}
+            <Suspense fallback={null}>
+              {ready && map && compareActive && epochs.length > 1 && (
+                <CompareOverlay main={map} layers={layers.data} epochs={epochs} padding={padding} />
+              )}
+              {ready && map && series && tl.compare === "swipe" && tl.left && tl.right && (
+                <TimelineCompare
+                  main={map}
+                  layers={layers.data}
+                  epochIds={epochIds}
+                  series={series}
+                  padding={padding}
+                />
+              )}
+            </Suspense>
+          </ErrorBoundary>
+          {apiError ? (
+            <ApiUnreachable
+              message={(city.error ?? layers.error)?.message}
+              onRetry={() => queryClient.refetchQueries()}
+            />
+          ) : (
+            ready && <MapStatusOverlay onRetry={context.retry} />
+          )}
+        </main>
 
         <TopBar breakpoint={breakpoint} module={module} />
         {desktop && <LeftDock module={module} />}
-        {desktop && <RightDock module={module} />}
-        <BottomBar compact={breakpoint === "phone"} moduleId={module.id} />
+        {desktop && <RightDock />}
+        {timeMachine && <BottomBar compact={breakpoint === "phone"} />}
+        {!desktop && timeMachine && sheet === "none" && !selection && tl.compare === "off" && (
+          <div className="panel absolute top-[calc(var(--topbar-h)+var(--inset)*2)] left-[var(--inset)] z-20 max-w-[min(22rem,calc(100%-var(--inset)*2))] p-3">
+            <GrowthCard compact />
+            <button
+              type="button"
+              data-testid="open-panel"
+              onClick={() => setSheet("layers")}
+              className="mt-1 flex min-h-9 items-center gap-1 text-[13px] text-present pointer-coarse:min-h-11"
+            >
+              Compare years and see sources
+              <Icon name="chevronRight" size={14} />
+            </button>
+          </div>
+        )}
+        {!desktop && !timeMachine && sheet === "none" && !selection && (
+          <button
+            type="button"
+            data-testid="open-panel"
+            onClick={() => setSheet("layers")}
+            className="panel absolute right-[var(--inset)] bottom-[var(--inset)] left-[var(--inset)] z-20 mx-auto max-w-md p-4 text-left"
+          >
+            <span className="block text-[15px] font-semibold text-ink-1">{module.title}</span>
+            <span className="mt-0.5 block text-[13px] text-present">Tap to open</span>
+          </button>
+        )}
 
         {!desktop && (
           <AnimatePresence>
             {sheet === "layers" && breakpoint === "tablet" && (
               <motion.aside
                 key="drawer"
-                aria-label="Layers and legend"
+                aria-label={module.title}
                 initial={{ opacity: 0, x: -16 }}
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: -16 }}
@@ -362,16 +442,16 @@ export function AppShell() {
                   bottom: "calc(var(--bottombar-h) + var(--inset) * 2)",
                 }}
               >
-                <DockContent module={module} section="both" />
+                <DockContent module={module} sheet />
               </motion.aside>
             )}
             {sheet === "layers" && breakpoint === "phone" && (
-              <Sheet key="layers" label="Layers and legend" onClose={() => setSheet("none")}>
-                <DockContent module={module} section="both" />
+              <Sheet key="layers" label={module.title} onClose={() => setSheet("none")}>
+                <DockContent module={module} sheet />
               </Sheet>
             )}
             {sheet === "modules" && (
-              <Sheet key="modules" label="Modules" onClose={() => setSheet("none")}>
+              <Sheet key="modules" label="Menu" onClose={() => setSheet("none")}>
                 <ModuleNav vertical onNavigate={() => setSheet("none")} />
               </Sheet>
             )}
@@ -382,11 +462,7 @@ export function AppShell() {
                 snaps={breakpoint === "tablet" ? [120 / window.innerHeight, 0.5] : undefined}
                 onClose={() => select(null)}
               >
-                <LocationCard
-                  selection={selection}
-                  layers={layers.data ?? []}
-                  moduleId={module.id}
-                />
+                <LocationCard selection={selection} />
               </Sheet>
             )}
           </AnimatePresence>

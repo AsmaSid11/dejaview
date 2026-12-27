@@ -6,10 +6,7 @@ import type { LakeEpoch, Layer } from "../../types";
 import { SideLabel, SwipeCompare } from "../map/SwipeCompare";
 import { epochColor, sourcePaths, styleFor, type StyleInputs } from "../map/styleInputs";
 import { whenLayer } from "../map/whenLayer";
-import { epochSpan, platformText } from "./lakeUtils";
-
-const detail = (e: LakeEpoch) =>
-  `${epochSpan(e)} · ${platformText(e)} · ${e.scene_count} scenes · 30 m`;
+import { yearsOf } from "./lakeWords";
 
 /** Swipe comparison of two observed-extent epochs. */
 export function CompareOverlay({
@@ -58,8 +55,8 @@ export function CompareOverlay({
       left={
         left && (
           <SideLabel
-            title={`${left.label} observed water`}
-            detail={detail(left)}
+            title={yearsOf(left)}
+            detail="Water then"
             color={epochColor(epochIds, left.id)}
             align="left"
           />
@@ -68,16 +65,16 @@ export function CompareOverlay({
       right={
         right && (
           <SideLabel
-            title={`${right.label} observed water`}
-            detail={detail(right)}
+            title={yearsOf(right)}
+            detail="Water now"
             color={epochColor(epochIds, right.id)}
             align="right"
           />
         )
       }
-      leftText={left?.label ?? ""}
-      rightText={right?.label ?? ""}
-      footnote="Same sensor family, same October–December window, same 30 m grid. Observed extent, not Full Tank Level."
+      leftText={left ? yearsOf(left) : ""}
+      rightText={right ? yearsOf(right) : ""}
+      footnote="Drag the line. Both sides show open water seen by satellite, not a legal lake boundary."
       split={compare.split}
       onSplit={(split) => setCompare({ split })}
       onClose={() => setCompare({ active: false })}

@@ -4,8 +4,8 @@ import { toolPrompt } from "./systemsUtils";
 
 const TOOL_NAME: Record<SystemsTool, string> = {
   none: "",
-  route: "Shortest drive",
-  reach: "Drive-time reach",
+  route: "Drive time",
+  reach: "How far",
 };
 
 /** What the next map click does while a mobility tool is active. */
@@ -26,7 +26,7 @@ export function ToolMapNote({
       <div
         role="status"
         aria-label={TOOL_NAME[tool]}
-        className="panel pointer-events-auto flex max-w-[min(480px,100%)] items-center gap-3 px-3 py-2 text-[12px]"
+        className="panel pointer-events-auto flex max-w-[min(480px,100%)] items-center gap-3 px-3 py-2 text-[13px]"
       >
         <span className="text-ink-3">{TOOL_NAME[tool]}</span>
         <span className="text-ink-1">{prompt}</span>

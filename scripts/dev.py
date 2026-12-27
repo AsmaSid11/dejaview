@@ -14,7 +14,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 def _exe(name: str) -> str:
     found = shutil.which(name)
     if not found:
-        raise SystemExit(f"'{name}' is not on PATH. See README.md.")
+        raise SystemExit(f"'{name}' is not on PATH. See SETUP.md.")
     return found
 
 

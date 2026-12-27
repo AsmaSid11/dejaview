@@ -1,7 +1,7 @@
 id: expansion
 city_id: hyderabad
-title: How far the built-up surface spread
-dek: Modelled built-up surface and observed water across DejaView's Hyderabad study area, then and now.
+title: How far the city spread
+dek: The land covered by buildings in and around Hyderabad, then and now.
 published: 2026-12-19
 
 chapters:
@@ -12,8 +12,7 @@ chapters:
     raster: { series: ghsl-built-up, epoch: "1990" }
     sentences:
       - text: >-
-          Across DejaView's study area, the GHSL model shows {built_from} of built-up surface in
-          {y_from}.
+          In {y_from}, buildings covered about {built_from} in and around Hyderabad.
         cite: [ghsl]
         figures:
           built_from: { kind: built_area, from: c1990, to: c2023, side: from }
@@ -25,14 +24,14 @@ chapters:
     layers: [water, city-boundary, labels]
     raster: { series: ghsl-built-up, epoch: "2020" }
     sentences:
-      - text: By {y_to} it shows {built_to}.
+      - text: By {y_to} they covered about {built_to}.
         cite: [ghsl]
         figures:
           built_to: { kind: built_area, from: c1990, to: c2023, side: to }
           y_to: { kind: built_year, from: c1990, to: c2023, side: to }
       - text: >-
-          GHSL epochs between its satellite anchors, such as 2005, are interpolated rather than
-          observed.
+          These are a computer model's estimates from satellite images. Years between the images,
+          such as 2005, are filled in rather than seen.
         cite: [ghsl]
 
   - id: water
@@ -43,15 +42,15 @@ chapters:
     raster: { series: landsat-true-colour, epoch: c2023 }
     sentences:
       - text: >-
-          Post-monsoon Landsat composites show {w_from} of open water across the same area c.
-          1990 and {w_to} c. 2023.
+          After the rains, satellites saw {w_from} of open water across the same area around
+          1990 and {w_to} around 2023.
         cite: [lake-epochs]
         figures:
           w_from: { kind: water_area, from: c1990, to: c2023, side: from }
           w_to: { kind: water_area, from: c1990, to: c2023, side: to }
       - text: >-
-          That extent depends on each year's rainfall, drawdown and desilting, so the two totals
-          describe two seasons, not a trend.
+          Water changes with each year's rain, how much is drawn off and how much silt is
+          cleared. So these totals describe two moments, not a trend.
         cite: [lake-epochs]
 
 references:

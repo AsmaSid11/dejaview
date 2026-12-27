@@ -1,7 +1,6 @@
 """Observed water extent from Landsat Collection 2 Level-2 and per-lake pixel statistics.
 
-Pure numpy/scipy so every step is fixture-tested. The method is documented in
-docs/METHODOLOGY.md ("Observed water extent"):
+Pure numpy/scipy so every step is fixture-tested. The method:
 
 1. Scale surface reflectance, mask fill, cloud, dilated cloud, cirrus and shadow (QA_PIXEL).
 2. MNDWI = (green - swir1) / (green + swir1) per clear observation.

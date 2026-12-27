@@ -498,6 +498,16 @@ function vectorLayers(isVisible: (id: string) => boolean): LayerSpecification[] 
       type: "symbol",
       source: BASEMAP_SOURCE,
       "source-layer": "place",
+      // City scale shows a handful of names; neighbourhoods appear as you zoom in.
+      filter: [
+        "step",
+        ["zoom"],
+        ["in", ["get", "place"], ["literal", ["city", "town"]]],
+        11.5,
+        ["in", ["get", "place"], ["literal", ["city", "town", "suburb"]]],
+        13,
+        true,
+      ],
       layout: {
         visibility: v("place-label"),
         "text-field": name,

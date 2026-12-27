@@ -56,6 +56,11 @@ test:
     uv run --directory backend pytest -q
     pnpm --filter frontend test
 
+# Browser tests on the production build, with no map data. Uses Edge on Windows; elsewhere run
+# `pnpm --filter frontend exec playwright install chromium` once.
+test-e2e:
+    pnpm --filter frontend test:e2e
+
 lint:
     uv run --directory backend ruff check . ../scripts
     uv run --directory backend ruff format --check . ../scripts

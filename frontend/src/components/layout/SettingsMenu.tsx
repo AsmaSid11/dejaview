@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router";
 import { useLayers } from "../../hooks/queries";
 import { useMapStore } from "../../store/mapStore";
 import { Icon } from "../ui/Icon";
@@ -111,6 +112,13 @@ export function SettingsMenu() {
             Show map data credits
             <Icon name="info" size={16} />
           </button>
+          <Link
+            to="/about"
+            className="flex w-full items-center justify-between text-[13px] text-ink-2 hover:text-ink-1"
+          >
+            About the data and methods
+            <Icon name="chevronRight" size={16} />
+          </Link>
         </div>
       )}
     </div>

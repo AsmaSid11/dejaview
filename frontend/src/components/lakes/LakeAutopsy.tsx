@@ -1,13 +1,15 @@
+import type { ReactNode } from "react";
 import { useLakeAutopsy } from "../../hooks/queries";
 import { useMapStore } from "../../store/mapStore";
-import type { LakeAutopsy as Autopsy, LakeEpoch } from "../../types";
+import type { LakeAutopsy as Autopsy } from "../../types";
 import { ProvenanceBlock } from "../panels/ProvenanceBlock";
 import { ConfidenceChip } from "../ui/ConfidenceChip";
+import { Disclosure } from "../ui/Disclosure";
 import { EmptyState } from "../ui/EmptyState";
-import { MethodBadge } from "../ui/MethodBadge";
 import { Skeleton } from "../ui/Skeleton";
 import { epochColor } from "../map/styleInputs";
 import { epochSpan, formatHa, platformText } from "./lakeUtils";
+import { GROUP_COLOUR, hectares, lakeWords, middleSurprise, pitches, yearsOf } from "./lakeWords";
 
 const BOUNDARY_LABEL: Record<string, string> = {
   observed_extent: "Observed extent",
@@ -15,62 +17,34 @@ const BOUNDARY_LABEL: Record<string, string> = {
   official: "Official boundary",
 };
 
-function Heading({ children }: { children: string }) {
-  return (
-    <h4 className="mb-2 text-[11px] font-medium tracking-wider text-ink-3 uppercase">{children}</h4>
-  );
+function SubHeading({ children }: { children: ReactNode }) {
+  return <h3 className="mb-1.5 text-[13px] font-medium text-ink-1">{children}</h3>;
 }
 
-function EpochBars({ data }: { data: Autopsy }) {
+function Bars({ data }: { data: Autopsy }) {
   const ids = data.epochs.map((e) => e.id);
-  const max = Math.max(
-    1,
-    ...data.lake.areas.map((a) => (a.area_m2 ?? 0) + a.shoreline_uncertainty_m2),
-  );
+  const max = Math.max(1, ...data.lake.areas.map((a) => a.area_m2 ?? 0));
   return (
-    <ul className="space-y-2.5">
+    <ul className="space-y-2.5" aria-label="Open water in each period">
       {data.epochs.map((epoch) => {
-        const area = data.lake.areas.find((a) => a.epoch_id === epoch.id);
-        if (!area) return null;
-        const color = epochColor(ids, epoch.id);
-        const width = area.area_m2 !== null ? (area.area_m2 / max) * 100 : 0;
-        const lo =
-          area.area_m2 !== null ? ((area.area_m2 - area.shoreline_uncertainty_m2) / max) * 100 : 0;
-        const hi =
-          area.area_m2 !== null ? ((area.area_m2 + area.shoreline_uncertainty_m2) / max) * 100 : 0;
+        const m2 = data.lake.areas.find((a) => a.epoch_id === epoch.id)?.area_m2 ?? null;
         return (
           <li key={epoch.id}>
-            <div className="mb-1 flex items-baseline justify-between gap-2 text-[12px]">
+            <div className="mb-1 flex items-baseline justify-between gap-2 text-[13.5px]">
+              <span className="text-ink-2">{yearsOf(epoch)}</span>
               <span className="text-ink-1">
-                {epoch.label}{" "}
-                <span className="text-ink-3">
-                  · {epochSpan(epoch)} · {epoch.scene_count} scenes
-                </span>
-              </span>
-              <span className="font-mono text-ink-2">
-                {area.area_m2 !== null ? formatHa(area.area_m2) : "not reported"}
+                {m2 === null ? "can't tell" : `${hectares(m2)} hectares`}
               </span>
             </div>
-            <div className="relative h-2 rounded-full bg-white/5" aria-hidden>
-              {area.area_m2 !== null && (
-                <>
-                  <div
-                    className="absolute inset-y-0 left-0 rounded-full"
-                    style={{ width: `${width}%`, background: color, opacity: 0.85 }}
-                  />
-                  <div
-                    className="absolute top-1/2 h-3 -translate-y-1/2 border-x border-ink-1/70"
-                    style={{ left: `${Math.max(lo, 0)}%`, width: `${Math.max(hi - lo, 0.5)}%` }}
-                    title="Shoreline uncertainty"
-                  />
-                </>
-              )}
+            <div className="h-3 rounded-full bg-white/5" aria-hidden>
+              <div
+                className="h-full rounded-full"
+                style={{
+                  width: `${((m2 ?? 0) / max) * 100}%`,
+                  background: epochColor(ids, epoch.id),
+                }}
+              />
             </div>
-            <p className="mt-1 text-[11px] text-ink-3">
-              {area.area_m2 !== null
-                ? `± ${formatHa(area.shoreline_uncertainty_m2)} shoreline · ${Math.round(area.unobserved_fraction * 100)}% of footprint unobserved`
-                : `${Math.round(area.unobserved_fraction * 100)}% of the footprint had fewer than two clear observations`}
-            </p>
           </li>
         );
       })}
@@ -78,7 +52,74 @@ function EpochBars({ data }: { data: Autopsy }) {
   );
 }
 
-export function LakeAutopsy({ lakeId }: { lakeId: string }) {
+/** Statements, uncertainty, boundary types, caveats and sources: everything behind the answer. */
+function Evidence({ data }: { data: Autopsy }) {
+  return (
+    <>
+      <div>
+        <SubHeading>What was measured</SubHeading>
+        <ul className="space-y-3">
+          {data.comparisons.map((c) => (
+            <li key={`${c.from_epoch}-${c.to_epoch}`} className="space-y-1.5">
+              <p className="text-[13px] leading-relaxed text-ink-2">{c.statement}</p>
+              <ConfidenceChip confidence={c.confidence} />
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div>
+        <SubHeading>How exact it is</SubHeading>
+        <ul className="space-y-1 text-[12.5px] text-ink-2">
+          {data.epochs.map((epoch) => {
+            const area = data.lake.areas.find((a) => a.epoch_id === epoch.id);
+            if (!area) return null;
+            const unseen = `${Math.round(area.unobserved_fraction * 100)}%`;
+            return (
+              <li key={epoch.id}>
+                {epochSpan(epoch)}:{" "}
+                {area.area_m2 !== null
+                  ? `${formatHa(area.area_m2)}, ± ${formatHa(area.shoreline_uncertainty_m2)} at the shoreline, ${unseen} not seen`
+                  : `not reported, ${unseen} had fewer than two clear views`}{" "}
+                ({epoch.scene_count} scenes, {platformText(epoch)})
+              </li>
+            );
+          })}
+          <li>
+            Today&rsquo;s OpenStreetMap outline: {formatHa(data.lake.osm_area_m2)}. It was drawn by
+            people, so it is not compared with the satellite sizes.
+          </li>
+        </ul>
+      </div>
+      <div>
+        <SubHeading>Which boundary this is</SubHeading>
+        <ul className="space-y-1 text-[12.5px] text-ink-2">
+          <li>{BOUNDARY_LABEL[data.boundary_type]}: measured here from Landsat.</li>
+          {data.unavailable_boundaries.map((b) => (
+            <li key={b.boundary_type}>
+              {BOUNDARY_LABEL[b.boundary_type]}: not available. {b.reason}
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div>
+        <SubHeading>Good to know</SubHeading>
+        <ul className="list-disc space-y-1 pl-4 text-[12.5px] leading-relaxed text-ink-2">
+          {data.caveats.map((c) => (
+            <li key={c}>{c}</li>
+          ))}
+        </ul>
+        <p className="mt-2 text-[12.5px] leading-relaxed text-ink-3">{data.methodology}</p>
+      </div>
+      <div>
+        <SubHeading>Sources</SubHeading>
+        <ProvenanceBlock items={data.provenance} />
+      </div>
+    </>
+  );
+}
+
+/** One lake's story: the answer, three bars, a look at the map, then the evidence. */
+export function LakeAutopsy({ lakeId, facts }: { lakeId: string; facts?: ReactNode }) {
   const { data, isLoading, isError, error } = useLakeAutopsy(lakeId);
   const setCompare = useMapStore((s) => s.setCompare);
   const compareActive = useMapStore((s) => s.compare.active);
@@ -86,73 +127,46 @@ export function LakeAutopsy({ lakeId }: { lakeId: string }) {
   if (isLoading) return <Skeleton rows={4} />;
   if (isError || !data)
     return (
-      <EmptyState tone="alert" title="Lake autopsy could not be loaded">
+      <EmptyState tone="alert" title="This lake could not be loaded">
         {error?.message}
       </EmptyState>
     );
 
-  const first: LakeEpoch | undefined = data.epochs[0];
-  const last: LakeEpoch | undefined = data.epochs[data.epochs.length - 1];
+  const first = data.epochs[0];
+  const last = data.epochs[data.epochs.length - 1];
+  const w = lakeWords(data.lake, data.epochs);
+  const difference = w.first !== null && w.last !== null ? Math.abs(w.last - w.first) : 0;
+  const size = pitches(w.group === "same" ? (w.last ?? 0) : difference);
+  const between = middleSurprise(data.lake, data.epochs);
 
   return (
-    <section aria-label="Lake autopsy" className="space-y-5">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="text-[13px] font-semibold text-ink-1">Lake autopsy</h3>
-        <MethodBadge method="derived" />
-      </div>
-
-      <div>
-        <Heading>Boundary types</Heading>
-        <ul className="space-y-1.5 text-[12px]">
-          <li className="flex items-start gap-2">
-            <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-historical" aria-hidden />
-            <span>
-              <span className="text-ink-1">{BOUNDARY_LABEL[data.boundary_type]}</span>
-              <span className="text-ink-3"> · measured here from Landsat</span>
-            </span>
-          </li>
-          {data.unavailable_boundaries.map((b) => (
-            <li key={b.boundary_type} className="flex items-start gap-2">
-              <span
-                className="mt-1 h-2 w-2 shrink-0 rounded-full border border-ink-3"
-                aria-hidden
-              />
-              <span>
-                <span className="text-ink-2">{BOUNDARY_LABEL[b.boundary_type]}</span>
-                <span className="text-ink-3"> · unavailable. {b.reason}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      <div>
-        <Heading>Post-monsoon water extent</Heading>
-        <EpochBars data={data} />
-        <p className="mt-2 text-[11px] text-ink-3">
-          Today&rsquo;s OpenStreetMap outline: {formatHa(data.lake.osm_area_m2)} (mapped, not
-          measured; not compared with the epochs).
+    <section aria-label="Lake story" className="space-y-4">
+      <div className="space-y-1.5">
+        <p className={`text-[20px] leading-snug font-semibold ${GROUP_COLOUR[w.group]}`}>
+          {w.headline}
         </p>
+        {size && last && (w.group === "less" || w.group === "more") && (
+          <p className="text-[14px] leading-relaxed text-ink-1">
+            {w.group === "less" ? "The lost water would cover" : "The extra water would cover"}{" "}
+            {size}.
+          </p>
+        )}
+        {w.group === "same" && (
+          <p className="text-[14px] leading-relaxed text-ink-1">
+            {size && last && `It covered ${size} in ${yearsOf(last)}. `}
+            {difference > 0 &&
+              "The sizes below differ a little, but by less than we can measure reliably from space."}
+          </p>
+        )}
+        {w.group === "unknown" && (
+          <p className="text-[14px] leading-relaxed text-ink-1">
+            Clouds hid too much of it in at least one period.
+          </p>
+        )}
       </div>
 
-      <div>
-        <Heading>Findings</Heading>
-        <ul className="space-y-3">
-          {data.comparisons.map((c) => {
-            const from = data.epochs.find((e) => e.id === c.from_epoch)?.label ?? c.from_epoch;
-            const to = data.epochs.find((e) => e.id === c.to_epoch)?.label ?? c.to_epoch;
-            return (
-              <li key={`${c.from_epoch}-${c.to_epoch}`} className="space-y-1.5">
-                <p className="text-[11px] font-medium text-ink-3">
-                  {from} → {to}
-                </p>
-                <p className="text-[13px] leading-relaxed text-ink-1">{c.statement}</p>
-                <ConfidenceChip confidence={c.confidence} />
-              </li>
-            );
-          })}
-        </ul>
-      </div>
+      <Bars data={data} />
+      {between && <p className="text-[14px] leading-relaxed text-ink-1">{between}</p>}
 
       {first && last && first.id !== last.id && (
         <button
@@ -160,34 +174,22 @@ export function LakeAutopsy({ lakeId }: { lakeId: string }) {
           onClick={() =>
             setCompare({ active: !compareActive, left: first.id, right: last.id, split: 0.5 })
           }
-          className="w-full rounded-md border border-white/10 px-3 py-2 text-[12px] text-ink-1 hover:bg-white/5"
+          className="min-h-11 w-full rounded-md border border-present/40 px-3 text-[14px] text-present hover:bg-present/10"
           aria-pressed={compareActive}
         >
-          {compareActive
-            ? "Close the comparison"
-            : `Compare ${first.label} and ${last.label} on the map`}
+          {compareActive ? "Close then and now" : "See then and now on the map"}
         </button>
       )}
 
-      <details className="text-[12px]">
-        <summary className="cursor-pointer text-ink-3 hover:text-ink-2">
-          How to read this ({data.caveats.length} caveats)
-        </summary>
-        <ul className="mt-2 list-disc space-y-1 pl-4 text-ink-2">
-          {data.caveats.map((c) => (
-            <li key={c}>{c}</li>
-          ))}
-        </ul>
-        <p className="mt-2 leading-relaxed text-ink-3">{data.methodology}</p>
-        <p className="mt-2 text-ink-3">
-          Sensors: {data.epochs.map((e) => `${e.label} ${platformText(e)}`).join("; ")}.
-        </p>
-      </details>
+      <p className="text-[12.5px] leading-relaxed text-ink-3">
+        This is the open water a satellite saw after the rains. It shows how much there was, not
+        why. Rainfall, water plants, dams and building can all make a difference.
+      </p>
 
-      <div>
-        <Heading>Sources</Heading>
-        <ProvenanceBlock items={data.provenance} />
-      </div>
+      <Disclosure title="How do we know?">
+        <Evidence data={data} />
+        {facts}
+      </Disclosure>
     </section>
   );
 }

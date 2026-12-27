@@ -42,6 +42,7 @@ from app.schemas.timeline import (
     TimelineSeries,
     TimelineSeriesConfig,
 )
+from app.services.built_up import built_up_totals
 from app.services.inspect import raster_paths
 from app.services.lakes import LAKE_DATASET_ID, LakeData, lake_data
 from app.services.registry import Registry, RegistryError
@@ -99,6 +100,11 @@ def _epoch(
         lake_epoch = next((le for le in lakes.epochs if le.id == e.id), None) if lakes else None
         date_range = lake_epoch.date_range if lake_epoch else None
     available = registry.file_exists(e.path)
+    built = (
+        built_up_totals(registry.data_dir, cfg.city_id).get(e.year)
+        if cfg.difference == "built_up"
+        else None
+    )
     return TimelineEpoch(
         id=e.id,
         label=e.label,
@@ -108,6 +114,7 @@ def _epoch(
         date_range=date_range,
         available=available,
         tile_url=e.path if available else None,
+        built_up_m2=built,
     )
 
 
@@ -253,8 +260,8 @@ def _legend(kind: str) -> list[LegendItem]:
             LegendItem(label="Water in the earlier epoch only", color=hex_(RED), shape="fill"),
         ]
     return [
-        LegendItem(label="Built-up surface rose", color=hex_(AMBER), shape="fill"),
-        LegendItem(label="Built-up surface fell", color=hex_(CYAN), shape="fill"),
+        LegendItem(label="More built on", color=hex_(AMBER), shape="fill"),
+        LegendItem(label="Less built on", color=hex_(CYAN), shape="fill"),
     ]
 
 

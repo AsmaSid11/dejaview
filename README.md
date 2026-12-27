@@ -1,135 +1,93 @@
-# DejaView
+# Déjà view
 
-A map of Hyderabad's past and present, built only from dated, cited, open data. Every layer
-says where it came from, when it was observed, and whether it is observed, derived or
-simulated. Missing data is shown as missing.
+**"Jab hum chote the tab ye hitech city vitech city nai tha"**  
+**"Kuch bhi hojao mama, old city ki ronak nahi badalti"**  
+**"Nilofer ki chai? chalo tumaku asal irani chai aur osmania biscuit khilatu mehfil pe"**  
 
-## Requirements
+Too much family bonding made me realise that most of my relatives have a favourite version of Hyderabad. Everyone has a story about how the city used to look, how much it has grown, and what stood where. It got me thinking about whether there was a way to actually see some of it. And like a true developer, I put all that curiosity into a github repo.
 
-- Node.js 22 LTS and pnpm 10 (`npm install -g pnpm`)
-- Python 3.12 and [uv](https://docs.astral.sh/uv/)
-- Docker Desktop (PostGIS, osmium and Planetiler run in containers)
-- [just](https://github.com/casey/just)
+![Built-up Hyderabad spreading from 1975 to 2020](assets/growth.gif)
 
-## Run it locally
+*Built-up surface, 1975 to 2020, modelled from satellite images. Roads and lakes are today's, so you can find your way around. GHS-BUILT-S R2023A © European Union, © OpenStreetMap contributors.*
 
-```sh
-cp .env.example .env      # optional; defaults match
-just setup                # uv sync + pnpm install + pre-commit hooks
-just db-up                # PostGIS on localhost:5433
-just db-migrate
-just db-seed
-just test
-just dev                  # API on :8000, web on http://localhost:5173
+> **Fun fact:** Hyd might change, but a random distant hydi phupho and their *"Baji aapka bacha salam hi nahi kara"* wouldn't.
+
+## Six ways to look at one city
+
+| Tab | What it shows |
+|---|---|
+| 🕰️ **Time Machine** | Watch the city spread from 1975 to 2020, or swipe between two years |
+| 📍 **Any Place** | Click any spot to see what was there before |
+| 💧 **Lost Lakes** | See which lakes shrank, which grew and which show no clear change |
+| 🏙️ **City Today** | Driving reach, ground heat and population density |
+| 📖 **Stories** | Short histories where every sentence has a source |
+| 🔮 **What If?** | Close a road, add a road, refill a lake or plant trees, and see the estimated effect |
+
+![Any Place at HITEC City: almost no buildings in 1990, built up by 2000](assets/place.webp)
+
+*HITEC City: almost no buildings in 1990, built up by 2000.*
+
+![Mir Alam Tank, open water in 1990-92 on the left and 2022-24 on the right](assets/lakes.webp)
+
+*Mir Alam Tank: 137 hectares of open water in 1990–92, 75 in 2022–24.*
+
+![A closed road in Banjara Hills with the imagined detour in violet](assets/scenario.webp)
+
+*Shut Road No 12 and the detour appears.*
+
+## How the numbers are made
+
+```mermaid
+%%{init: {"flowchart": {"rankSpacing": 28, "nodeSpacing": 24, "padding": 10}}}%%
+flowchart LR
+  A["<b>1. Collect</b><br/>satellite images,<br/>OpenStreetMap"]
+  B["<b>2. Measure</b><br/>UTM 44N metres,<br/>clouds masked"]
+  C{{"<b>3. Compare</b><br/>same satellite<br/>family, resolution,<br/>boundary type?"}}
+  D{{"<b>4. Check</b><br/>bigger than<br/>the shoreline<br/>uncertainty?"}}
+  E["<b>Change reported</b><br/>source and<br/>confidence shown"]
+  F["<b>No figure</b><br/>reason shown"]
+  G["<b>No change claimed</b><br/>both sizes shown"]
+  A --> B --> C
+  C -- Yes --> D
+  C -- No --> F
+  D -- Yes --> E
+  D -- No --> G
+  classDef step fill:#12303f,stroke:#4dd8e6,color:#ffffff
+  classDef check fill:#3d2f17,stroke:#e7ad65,color:#ffffff
+  classDef stop fill:#2b303b,stroke:#8b95a7,color:#ffffff
+  class A,B,E step
+  class C,D check
+  class F,G stop
 ```
 
-PostGIS listens on **5433**, not 5432, so it does not clash with a local PostgreSQL install.
-The API also runs without the database; `/api/health` then reports `database: unavailable`.
+Every value is labelled **observed** (seen by a satellite or mapped by a person), **derived** (calculated from observations) or **simulated** (a what-if or a projection).
 
-## Build the basemap
+For developers: datasets are listed in [`manifest.yaml`](data/manifest.yaml), and the comparison and confidence rules are in [`confidence.py`](backend/app/core/confidence.py). Lake water is mapped with the MNDWI water index on post-monsoon Landsat composites.
 
-The map needs an OpenStreetMap vector tile archive, built once on your machine:
+## Try it
 
-```sh
-just tiles-basemap
-```
-
-This downloads the Geofabrik India Southern Zone extract (about 560 MB, checked against its
-MD5), clips it to Hyderabad with osmium, builds `data/tiles/hyderabad.pmtiles` with Planetiler,
-writes the city boundary and a search gazetteer, fetches label fonts, and records a run manifest
-in `data/runs/`. Until it has run, the app shows an empty map that names this command.
-
-## Build the lake epochs
-
-The Disappeared module needs observed lake extents, built after the basemap:
+You need Node 22, pnpm, Python 3.12, uv, Docker and [just](https://github.com/casey/just).
 
 ```sh
-just setup-ingest   # STAC and raster libraries (once)
-just lakes
+just setup
+just tiles-basemap   # builds the map once, about 560 MB to download
+just dev             # http://localhost:5173
 ```
 
-This streams about 38 post-monsoon Landsat scenes from Microsoft Planetary Computer (free, no
-account), composites c. 1990, c. 2005 and c. 2023 water, measures each named OSM lake, downloads
-the JRC Global Surface Water occurrence tile, and builds two vector PMTiles with tippecanoe in
-Docker. The reference run took about 5 minutes on a fast connection, not counting the first tippecanoe image build. Until it has run, the Disappeared module says so.
+That gives you the map. The lakes, time travel and routing need a few more build steps, all in [SETUP.md](SETUP.md).
 
-## Build the point-inspection rasters
+**Built with** React, TypeScript, MapLibre, FastAPI, PostGIS and open satellite data.
 
-What Was Here reads one pixel per dataset at a clicked point. It needs the basemap, the lake
-epochs, and:
+## Credits
 
-```sh
-just db-migrate
-just db-seed    # again after the basemap: loads OSM ward, place, water and park polygons
-just rasters
-```
+- **Map, places and roads:** [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright), extract by [Geofabrik](https://download.geofabrik.de/). Licence: [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+- **Lakes, satellite views and heat:** Landsat imagery courtesy of the U.S. Geological Survey, accessed through Microsoft Planetary Computer. Licence: Public domain.
+- **Built-up surface:** [GHS-BUILT-S R2023A](https://doi.org/10.2905/9F06F36F-4B11-47EC-ABB0-4F8B7B1D72EA) © European Union (Pesaresi & Politis, 2023). Licence: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- **Population:** [GHS-POP R2023A](https://doi.org/10.2905/2FF68A52-5B5B-4A22-8F40-C41DA8332CFE) © European Union (Schiavina, Freire, Carioli & MacManus, 2023). Licence: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- **Water history:** Source: EC JRC/Google ([Pekel et al., 2016](https://doi.org/10.1038/nature20584)). Licence: Free, no restriction of use.
+- **Land cover:** © [ESA WorldCover](https://esa-worldcover.org/en) project 2020 and 2021 / Contains modified Copernicus Sentinel data (2020 and 2021) processed by ESA WorldCover consortium. Licence: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- **Fonts:** Geist, Geist Mono and Noto Sans. Licence: [OFL 1.1](https://openfontlicense.org/).
 
-`just rasters` downloads twelve GHSL built-up epochs (about 210 MB of zips, cached in
-`data/raw/ghsl/`) and clips ESA WorldCover 2020 and 2021 from Planetary Computer into
-cloud-optimised GeoTIFFs in `data/processed/rasters/`. Missing rasters are listed in each
-answer rather than guessed.
+Story sources are listed inside each story, and the app's **About** page (gear menu) explains the methods.
 
-## Build the Time Machine tiles
-
-The Time Machine plays raster epochs on the map. After `just lakes` and `just rasters`:
-
-```sh
-just timeline                    # everything
-just timeline --only landsat     # or one series: landsat, ghsl, worldcover
-```
-
-This composites Landsat true colour from the same scenes behind the lake epochs, renders GHSL
-and WorldCover display rasters, and tiles each epoch into a raster PMTiles file in
-`data/tiles/` (about 1 MB per Landsat or GHSL epoch, about 25 MB per 10 m WorldCover year). Landsat streams about 72 band files and takes the
-longest. Series that have not been built are listed in the panel with the command to run.
-
-## Build the change statistics
-
-Disappeared → "City and wards" compares two lake epochs for the study area and every OSM
-ward. After `just lakes` and `just rasters`:
-
-```sh
-just indices                     # everything
-just indices --only ghsl         # or one part: landsat, ghsl
-```
-
-This streams the same Landsat scenes again for median NDVI (about 5 minutes) and resamples
-GHSL built-up to 100 m on EPSG:32644 without changing its totals, writing small rasters to
-`data/processed/change/`. Ward figures also need PostGIS (`just db-up`, `just db-seed`);
-without it only study-area figures are shown.
-
-## Build the Invisible City layers
-
-Invisible City needs a road graph and two rasters. After `just tiles-basemap`:
-
-```sh
-just graph                       # drivable OSM graph, centrality and road tiles (~25 min, Docker)
-just graph-bench                 # optional: route and reach timings on this machine
-just systems                     # land-surface temperature and GHS-POP 2020
-just systems --only heat         # or one part: heat, population
-```
-
-`just graph` writes routing arrays and a summary to `data/processed/network/` and one road
-tile archive. `just systems` picks the clearest April–May Landsat 8/9 scene of the latest
-year from Microsoft Planetary Computer and downloads the GHS-POP 2020 tile from the JRC
-(about 70 MB, resumable). Ward figures need PostGIS, as above.
-
-## Checks
-
-```sh
-just lint     # ruff, pyright, eslint, prettier, tsc, schema and manifest checks
-just test     # pytest and vitest
-```
-
-## Layout
-
-- `backend/` FastAPI app, Pydantic contracts, confidence rubric, geospatial helpers, tests
-- `frontend/` React, MapLibre GL, generated contract types
-- `scripts/` downloads, tile builds, schema export, manifest validation
-- `data/` tracked registries (`cities.yaml`, `layers.yaml`, `manifest.yaml`) and run manifests;
-  raw, processed and tile data are gitignored
-
-## Licences
-
-Code is MIT. Map data © OpenStreetMap contributors, ODbL 1.0. Each dataset keeps its own
-licence; see `data/manifest.yaml`.
+The code is [MIT](LICENSE). Each dataset keeps its own licence.

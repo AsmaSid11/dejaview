@@ -1,13 +1,10 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { useLayers } from "../../hooks/queries";
-import type { ModuleDef } from "../../modules/registry";
 import { useMapStore } from "../../store/mapStore";
 import { LocationCard } from "../panels/LocationCard";
 
-export function RightDock({ module }: { module: ModuleDef }) {
+export function RightDock() {
   const selection = useMapStore((s) => s.selection);
   const select = useMapStore((s) => s.select);
-  const { data: layers = [] } = useLayers();
 
   return (
     <AnimatePresence>
@@ -25,12 +22,7 @@ export function RightDock({ module }: { module: ModuleDef }) {
             maxHeight: "calc(100% - var(--topbar-h) - var(--bottombar-h) - var(--inset) * 4)",
           }}
         >
-          <LocationCard
-            selection={selection}
-            layers={layers}
-            moduleId={module.id}
-            onClose={() => select(null)}
-          />
+          <LocationCard selection={selection} onClose={() => select(null)} />
         </motion.aside>
       )}
     </AnimatePresence>

@@ -41,8 +41,6 @@ interface MapState {
   selection: Selection | null;
   select: (selection: Selection | null) => void;
 
-  pointer: { lat: number; lon: number } | null;
-  setPointer: (pointer: { lat: number; lon: number } | null) => void;
   camera: { lat: number; lon: number; zoom: number };
   setCamera: (camera: { lat: number; lon: number; zoom: number }) => void;
 
@@ -50,8 +48,7 @@ interface MapState {
   setCoordFormat: (format: CoordFormat) => void;
 
   leftDockOpen: boolean;
-  leftSection: "layers" | "legend";
-  setLeftDock: (open: boolean, section?: "layers" | "legend") => void;
+  setLeftDock: (open: boolean) => void;
 
   sheet: SheetId;
   setSheet: (sheet: SheetId) => void;
@@ -149,6 +146,8 @@ export interface ChangeState {
 }
 
 export interface TimelineState {
+  /** False until the opening film has been chosen, so coming back never restarts it. */
+  started: boolean;
   seriesId: string | null;
   epochId: string | null;
   playing: boolean;
@@ -201,8 +200,6 @@ export const useMapStore = create<MapState>((set) => ({
       sheet: selection ? "inspect" : state.sheet === "inspect" ? "none" : state.sheet,
     })),
 
-  pointer: null,
-  setPointer: (pointer) => set({ pointer }),
   camera: { lat: 0, lon: 0, zoom: 0 },
   setCamera: (camera) => set({ camera }),
 
@@ -210,9 +207,7 @@ export const useMapStore = create<MapState>((set) => ({
   setCoordFormat: (coordFormat) => set({ coordFormat }),
 
   leftDockOpen: true,
-  leftSection: "layers",
-  setLeftDock: (open, section) =>
-    set((state) => ({ leftDockOpen: open, leftSection: section ?? state.leftSection })),
+  setLeftDock: (leftDockOpen) => set({ leftDockOpen }),
 
   sheet: "none",
   setSheet: (sheet) => set({ sheet }),
@@ -235,6 +230,7 @@ export const useMapStore = create<MapState>((set) => ({
     })),
 
   timeline: {
+    started: false,
     seriesId: null,
     epochId: null,
     playing: false,

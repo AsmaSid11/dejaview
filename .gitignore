@@ -29,6 +29,8 @@ __pycache__/
 dist/
 .vite/
 coverage/
+test-results/
+playwright-report/
 *.pyc
 .DS_Store
 .idea/

@@ -4,7 +4,9 @@ import { prefersReducedMotion } from "../../hooks/useBreakpoint";
 import { ApiError } from "../../services/api";
 import { useMapStore } from "../../store/mapStore";
 import type { Story, StoryChapter, StorySentence } from "../../types";
+import { plainText } from "../../utils/plainText";
 import { ProvenanceBlock } from "../panels/ProvenanceBlock";
+import { Disclosure } from "../ui/Disclosure";
 import { EmptyState } from "../ui/EmptyState";
 import { Icon } from "../ui/Icon";
 import { MethodBadge } from "../ui/MethodBadge";
@@ -15,6 +17,7 @@ import {
   citationNumbers,
   formatDate,
   orderedReferences,
+  rasterWords,
   referenceLine,
 } from "./storyUtils";
 
@@ -67,10 +70,10 @@ function StoryIndex() {
           onClick={() => setStory({ id: s.id, chapterId: null })}
           className="block w-full rounded-lg border border-white/5 bg-bg-0/40 p-3 text-left transition-colors hover:border-present/40 hover:bg-white/5"
         >
-          <span className="block text-[14px] leading-snug font-semibold text-ink-1">{s.title}</span>
-          <span className="mt-1 block text-[12px] leading-relaxed text-ink-2">{s.dek}</span>
-          <span className="mt-2 block text-[11px] text-ink-3">
-            {s.chapters} {s.chapters === 1 ? "chapter" : "chapters"} · {formatDate(s.published)}
+          <span className="block text-[16px] leading-snug font-semibold text-ink-1">{s.title}</span>
+          <span className="mt-1 block text-[13.5px] leading-relaxed text-ink-2">{s.dek}</span>
+          <span className="mt-2 block text-[12.5px] text-present">
+            Read it, {s.chapters} short {s.chapters === 1 ? "part" : "parts"}
           </span>
         </button>
       ))}
@@ -95,7 +98,7 @@ function StoryReader({ storyId }: { storyId: string }) {
     <button
       type="button"
       onClick={back}
-      className="inline-flex items-center gap-1 rounded-md py-1 pr-2 text-[12px] text-ink-2 hover:text-ink-1"
+      className="inline-flex items-center gap-1 min-h-9 pointer-coarse:min-h-11 rounded-md pr-2 text-[13px] text-ink-2 hover:text-ink-1"
     >
       <Icon name="chevronLeft" size={14} />
       All stories
@@ -171,18 +174,20 @@ function StoryBody({ story }: { story: Story }) {
     setStory({ chapterId: chapter.id });
     sections.current.get(chapter.id)?.scrollIntoView({ behavior, block: "start" });
   };
-  const showReference = (id: string) =>
-    refItems.current.get(id)?.scrollIntoView({ behavior, block: "nearest" });
+  const showReference = (id: string) => {
+    const item = refItems.current.get(id);
+    const box = item?.closest("details");
+    if (box) box.open = true;
+    item?.scrollIntoView({ behavior, block: "nearest" });
+  };
 
   return (
     <article ref={rootRef} aria-labelledby="story-title" className="space-y-6">
       <header className="space-y-2">
-        <p className="text-[11px] font-medium tracking-wider text-present uppercase">Story</p>
         <h2 id="story-title" className="text-[18px] leading-snug font-semibold text-ink-1">
           {story.title}
         </h2>
-        <p className="text-[13px] leading-relaxed text-ink-2">{story.dek}</p>
-        <p className="text-[11px] text-ink-3">Published {formatDate(story.published)}</p>
+        <p className="text-[14px] leading-relaxed text-ink-2">{story.dek}</p>
       </header>
 
       {story.chapters.map((chapter, i) => (
@@ -201,13 +206,7 @@ function StoryBody({ story }: { story: Story }) {
         />
       ))}
 
-      <section aria-labelledby="story-references" className="space-y-2">
-        <h3
-          id="story-references"
-          className="text-[11px] font-medium tracking-wider text-ink-3 uppercase"
-        >
-          References
-        </h3>
+      <Disclosure title="Where this story comes from">
         <ol className="space-y-2">
           {references.map((r) => (
             <li
@@ -216,7 +215,7 @@ function StoryBody({ story }: { story: Story }) {
                 if (el) refItems.current.set(r.id, el);
                 else refItems.current.delete(r.id);
               }}
-              className="grid grid-cols-[1.25rem_1fr] gap-x-1 text-[12px] leading-relaxed"
+              className="grid grid-cols-[1.25rem_1fr] gap-x-1 text-[12.5px] leading-relaxed"
             >
               <span className="font-mono text-ink-3">{r.n}.</span>
               <span>
@@ -238,18 +237,24 @@ function StoryBody({ story }: { story: Story }) {
             </li>
           ))}
         </ol>
-      </section>
-
-      {story.provenance.length > 0 && (
-        <details className="text-[12px]">
-          <summary className="cursor-pointer text-ink-3 hover:text-ink-2">
-            Sources ({story.provenance.length})
-          </summary>
-          <div className="mt-2">
-            <ProvenanceBlock items={story.provenance} />
-          </div>
-        </details>
-      )}
+        <p className="text-[12.5px] leading-relaxed text-ink-2">
+          Published {formatDate(story.published)}. The figures are worked out from our map data when
+          you open the story.
+        </p>
+        <ul className="space-y-1.5 text-[12.5px] text-ink-2">
+          {story.chapters.map((c, i) => (
+            <li key={c.id} className="flex flex-wrap items-center gap-2">
+              Part {i + 1}:
+              {chapterMethods(c).map((m) => (
+                <MethodBadge key={m} method={m} />
+              ))}
+              {c.raster && <span>map picture: {c.raster.label}</span>}
+              {chapterMethods(c).length === 0 && !c.raster && <span>written sources only</span>}
+            </li>
+          ))}
+        </ul>
+        {story.provenance.length > 0 && <ProvenanceBlock items={story.provenance} />}
+      </Disclosure>
     </article>
   );
 }
@@ -271,7 +276,6 @@ function ChapterSection({
   onActivate: () => void;
   onCite: (id: string) => void;
 }) {
-  const methods = chapterMethods(chapter);
   const headingId = `chapter-${chapter.id}`;
   return (
     <section
@@ -279,34 +283,31 @@ function ChapterSection({
       aria-labelledby={headingId}
       aria-current={active ? "step" : undefined}
       className={`scroll-mt-2 space-y-2 border-l-2 pl-3 transition-opacity duration-200 ${
-        active ? "border-present opacity-100" : "border-white/10 opacity-60"
+        active ? "border-present opacity-100" : "border-white/10 opacity-75"
       }`}
     >
-      <h3 id={headingId}>
+      <h2 id={headingId}>
         <button
           type="button"
           onClick={onActivate}
-          className="text-left text-[14px] leading-snug font-semibold text-ink-1 hover:text-present"
+          className="text-left text-[16px] leading-snug font-semibold text-ink-1 hover:text-present"
         >
-          <span className="mr-1.5 font-mono text-[11px] text-ink-3">{index + 1}</span>
+          <span className="mr-1.5 text-[13px] text-ink-3">{index + 1}</span>
           {chapter.title}
         </button>
-      </h3>
-      <p className="text-[13px] leading-relaxed text-ink-2">
+      </h2>
+      <p className="text-[14.5px] leading-relaxed text-ink-1">
         {chapter.sentences.map((s, i) => (
           <Sentence key={i} sentence={s} numbers={numbers} onCite={onCite} />
         ))}
       </p>
-      {(chapter.raster || chapter.raster_unavailable_reason || methods.length > 0) && (
-        <div className="flex flex-wrap items-center gap-2 text-[11px] text-ink-3">
-          {methods.map((m) => (
-            <MethodBadge key={m} method={m} />
-          ))}
-          {chapter.raster && <span>Map: {chapter.raster.label}</span>}
-          {!chapter.raster && chapter.raster_unavailable_reason && (
-            <span>Map imagery not built here. {chapter.raster_unavailable_reason}</span>
-          )}
-        </div>
+      {chapter.raster && (
+        <p className="text-[12.5px] text-ink-3">On the map: {rasterWords(chapter.raster)}</p>
+      )}
+      {!chapter.raster && chapter.raster_unavailable_reason && (
+        <p className="text-[12.5px] text-ink-3">
+          The picture for this part is not on this computer. {chapter.raster_unavailable_reason}
+        </p>
       )}
     </section>
   );
@@ -340,12 +341,12 @@ function Sentence({
   if (!sentence.available)
     return (
       <span className="text-ink-3 italic">
-        [A figure here is not available: {sentence.unavailable_reason}]{cites}{" "}
+        [We can&rsquo;t show this figure: {sentence.unavailable_reason}]{cites}{" "}
       </span>
     );
   return (
     <span>
-      {sentence.text}
+      {plainText(sentence.text ?? "")}
       {cites}{" "}
     </span>
   );

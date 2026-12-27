@@ -49,7 +49,7 @@ describe("mergeProvenance", () => {
 
 describe("formatDistance", () => {
   it("says when the point is inside the feature", () => {
-    expect(formatDistance(0)).toBe("contains this point");
+    expect(formatDistance(0)).toBe("right here");
     expect(formatDistance(437)).toBe("440 m away");
     expect(formatDistance(1234)).toBe("1.2 km away");
   });

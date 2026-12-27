@@ -12,7 +12,7 @@ FactorScore = Annotated[int, Field(ge=0, le=2)]
 
 
 class ConfidenceFactors(Contract):
-    """Each factor is scored 0, 1 or 2. See docs/METHODOLOGY.md for the rubric."""
+    """Each factor is scored 0, 1 or 2. The About page has the rubric."""
 
     source_quality: FactorScore
     spatial_resolution: FactorScore
