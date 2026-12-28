@@ -1,0 +1,91 @@
+id: charminar
+city_id: hyderabad
+title: Charminar and the old city
+dek: Where Hyderabad began, and how little the built-up land around it has grown since 1990.
+published: 2026-12-28
+
+chapters:
+  - id: beginning
+    title: A city drawn around four towers
+    camera: { center: [78.4747, 17.3616], zoom: 15.0 }
+    layers: [roads, buildings, labels]
+    sentences:
+      - text: Sultan Mohammed Quli Qutb Shah built Charminar in 1591.
+        cite: [district-charminar]
+      - text: >-
+          Hyderabad was founded the same year and laid out as a grid, with Charminar at its centre.
+        cite: [district-about]
+
+  - id: why
+    title: Nobody is sure why
+    camera: { center: [78.4747, 17.3616], zoom: 16.0 }
+    layers: [roads, buildings, labels]
+    sentences:
+      - text: >-
+          One story says the Sultan built it for his wife, Bhagmati. The district's own history
+          says the real reason is still not clear.
+        cite: [district-charminar]
+      - text: >-
+          India's World Heritage proposal describes it as a ceremonial gateway, built to celebrate
+          the founding of the new city.
+        cite: [unesco-qutb]
+
+  - id: old-city-now
+    title: Already built up by 1990
+    camera: { center: [78.481, 17.364], zoom: 13.8, ward: r7856370 }
+    layers: [roads, buildings, labels]
+    raster: { series: ghsl-built-up, epoch: "1990" }
+    sentences:
+      - text: >-
+          In Patthergatti, beside Charminar, buildings covered about {p_from} in {y_from} and {p_to}
+          in {y_to}. In Moghalpura, just south, they went from {m_from} to {m_to}.
+        cite: [ghsl]
+        figures:
+          p_from: { kind: built_area, area: r7856370, from: c1990, to: c2023, side: from, unit: ha }
+          p_to: { kind: built_area, area: r7856370, from: c1990, to: c2023, side: to, unit: ha }
+          m_from: { kind: built_area, area: r7856368, from: c1990, to: c2023, side: from, unit: ha }
+          m_to: { kind: built_area, area: r7856368, from: c1990, to: c2023, side: to, unit: ha }
+          y_from: { kind: built_year, from: c1990, to: c2023, side: from }
+          y_to: { kind: built_year, from: c1990, to: c2023, side: to }
+
+  - id: elsewhere
+    title: Meanwhile, across the city
+    camera: { center: [78.42, 17.41], zoom: 11.0 }
+    layers: [roads, labels]
+    raster: { series: ghsl-built-up, epoch: "2020" }
+    sentences:
+      - text: >-
+          Over the same years, built-up land in the whole area we map went from {c_from} to {c_to}.
+        cite: [ghsl]
+        figures:
+          c_from: { kind: built_area, from: c1990, to: c2023, side: from }
+          c_to: { kind: built_area, from: c1990, to: c2023, side: to }
+      - text: >-
+          These are a computer model's estimates of land covered by buildings. They can't show extra
+          floors, or an old building replaced by a new one.
+        cite: [ghsl]
+
+references:
+  - id: district-charminar
+    kind: web
+    title: Charminar
+    publisher: Hyderabad District, Government of Telangana
+    url: https://hyderabad.telangana.gov.in/tourist-place/charminar/
+    accessed: 2026-12-28
+  - id: district-about
+    kind: web
+    title: About District
+    publisher: Hyderabad District, Government of Telangana
+    url: https://hyderabad.telangana.gov.in/about-district/
+    accessed: 2026-12-28
+  - id: unesco-qutb
+    kind: web
+    title: The Qutb Shahi Monuments of Hyderabad Golconda Fort, Qutb Shahi Tombs, Charminar (tentative list)
+    author: Permanent Delegation of India to UNESCO
+    publisher: UNESCO World Heritage Centre
+    published: "10 September 2010"
+    url: https://whc.unesco.org/en/tentativelists/5573/
+    accessed: 2026-12-28
+  - id: ghsl
+    kind: dataset
+    dataset: ghsl_built_s_r2023a

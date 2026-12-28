@@ -35,6 +35,9 @@ Too much family bonding made me realise that most of my relatives have a favouri
 
 *Shut Road No 12 and the detour appears.*
 
+## Li
+**[Open the live site](https://dejaview-k8h6.onrender.com)**. It runs on a free server that sleeps when nobody is using it, so the first load can take a minute or two.
+
 ## How the numbers are made
 
 ```mermaid

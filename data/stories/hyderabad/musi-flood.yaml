@@ -1,0 +1,96 @@
+id: musi-flood
+city_id: hyderabad
+title: The night the Musi rose
+dek: The flood of 1908, the tree that saved 150 people, and how the city changed afterwards.
+published: 2026-12-28
+
+chapters:
+  - id: the-night
+    title: 28 September 1908
+    camera: { center: [78.4665, 17.3705], zoom: 14.0 }
+    layers: [water, waterways, roads, labels]
+    sentences:
+      - text: >-
+          Around 2 in the morning, water flowed over Purana Pul and broke through the city wall.
+        cite: [hindu-2012]
+      - text: >-
+          In about three and a half hours the Musi rose 16 feet, high enough to cover four of the
+          city's bridges. One of them, Afzal bridge, was swept away.
+        cite: [hindu-2012]
+      - text: >-
+          Thousands of people died. Nobody knows the exact number: older accounts say more than
+          15,000, and some later ones say up to 50,000.
+        cite: [tt-2026]
+
+  - id: the-tree
+    title: The tamarind tree
+    camera: { center: [78.4735, 17.3720], zoom: 15.2 }
+    layers: [water, waterways, roads, buildings, labels]
+    sentences:
+      - text: >-
+          About 150 people survived by climbing a tamarind tree, in what are now the grounds of
+          Osmania General Hospital.
+        cite: [hindu-2012, tt-2026]
+      - text: Every year, people gather near the tree to remember those who died.
+        cite: [tt-2026]
+
+  - id: rebuilding
+    title: A city planned again
+    camera: { center: [78.375, 17.350], zoom: 11.6 }
+    layers: [water, waterways, roads, labels]
+    sentences:
+      - text: >-
+          In 1912 the City Improvement Board was set up to work on roads, housing and drainage.
+        cite: [tt-2026]
+      - text: >-
+          Two dams were built on the Musi's waters before they reach the city: Osman Sagar,
+          finished in 1920, and Himayat Sagar, finished in 1927.
+        cite: [hindu-1908]
+      - text: They were meant to hold back floods and to give the growing city drinking water.
+        cite: [tt-2026]
+
+  - id: riverside-now
+    title: By the river today
+    camera: { center: [78.4675, 17.3625], zoom: 14.0, ward: r7856371 }
+    layers: [water, waterways, roads, buildings, labels]
+    raster: { series: ghsl-built-up, epoch: "2020" }
+    sentences:
+      - text: Ghansi Bazar was one of the worst-hit areas. Records say about 2,000 people died there.
+        cite: [hindu-2012]
+      - text: >-
+          Buildings covered about {g_from} of the Ghansi Bazar ward in {y_from}, and {g_to} in {y_to}.
+        cite: [ghsl]
+        figures:
+          g_from: { kind: built_area, area: r7856371, from: c1990, to: c2023, side: from, unit: ha }
+          g_to: { kind: built_area, area: r7856371, from: c1990, to: c2023, side: to, unit: ha }
+          y_from: { kind: built_year, from: c1990, to: c2023, side: from }
+          y_to: { kind: built_year, from: c1990, to: c2023, side: to }
+
+references:
+  - id: hindu-2012
+    kind: web
+    title: Remembering the deluge of 1908
+    author: J.S. Ifthekhar
+    publisher: The Hindu
+    published: "28 September 2012"
+    url: https://www.thehindu.com/news/cities/Hyderabad/remembering-the-deluge-of-1908/article3944923.ece
+    accessed: 2026-12-28
+  - id: tt-2026
+    kind: web
+    title: "Hyderabad's 1908 Musi flood: How a disaster transformed the city"
+    author: JS Ifthekhar
+    publisher: Telangana Today
+    published: "28 September 2026"
+    url: https://telanganatoday.com/hyderabads-1908-musi-flood-how-a-disaster-transformed-the-city
+    accessed: 2026-12-28
+  - id: hindu-1908
+    kind: web
+    title: The 1908 Hyderabad flood in retrospect
+    author: Serish Nanisetti
+    publisher: The Hindu
+    published: "27 September 2018"
+    url: https://www.thehindu.com/news/cities/Hyderabad/the-1908-flood-in-retrospect/article25052087.ece
+    accessed: 2026-12-19
+  - id: ghsl
+    kind: dataset
+    dataset: ghsl_built_s_r2023a

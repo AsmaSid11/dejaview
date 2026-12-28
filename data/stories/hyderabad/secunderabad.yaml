@@ -1,0 +1,92 @@
+id: secunderabad
+city_id: hyderabad
+title: Secunderabad, the twin
+dek: How an army camp north of Hussain Sagar became a city, and then half of a bigger one.
+published: 2026-12-28
+
+chapters:
+  - id: camp
+    title: Tents beside the lake
+    camera: { center: [78.488, 17.440], zoom: 12.8 }
+    layers: [water, roads, labels]
+    sentences:
+      - text: >-
+          After a treaty in 1798, the British East India Company's troops camped in the open land
+          north-east of Hussain Sagar.
+        cite: [hans-secunderabad]
+      - text: >-
+          The place was named after Nizam Sikandar Jah. Accounts disagree on when: some say 1803,
+          others 1806.
+        cite: [hans-secunderabad, hindu-lashkar]
+
+  - id: town
+    title: A different kind of town
+    camera: { center: [78.4985, 17.4400], zoom: 14.4 }
+    layers: [roads, buildings, labels]
+    sentences:
+      - text: >-
+          Its official language was English, and goods brought in from abroad paid no customs duty,
+          which was very good for trade.
+        cite: [hans-secunderabad]
+      - text: New markets grew, such as Regimental Bazaar and General Bazaar.
+        cite: [hans-secunderabad]
+
+  - id: merger
+    title: Two cities, one corporation
+    camera: { center: [78.4735, 17.4240], zoom: 12.4 }
+    layers: [water, roads, labels]
+    sentences:
+      - text: >-
+          Secunderabad got its own municipality in 1945. In 1960 it was merged with Hyderabad's.
+        cite: [hans-secunderabad]
+      - text: >-
+          The Cantonment still has its own board, under the Ministry of Defence. People mark the
+          line between the two cities along Tank Bund.
+        cite: [scb-history]
+
+  - id: growth
+    title: Settled in the middle, growing in the north
+    camera: { center: [78.517, 17.525], zoom: 12.6, ward: r7849439 }
+    layers: [roads, buildings, labels]
+    raster: { series: ghsl-built-up, epoch: "2020" }
+    sentences:
+      - text: >-
+          Around Secunderabad station, in the Monda Market ward, buildings covered about {s_from} in
+          {y_from} and {s_to} in {y_to}.
+        cite: [ghsl]
+        figures:
+          s_from: { kind: built_area, area: r7857838, from: c1990, to: c2023, side: from, unit: ha }
+          s_to: { kind: built_area, area: r7857838, from: c1990, to: c2023, side: to, unit: ha }
+          y_from: { kind: built_year, from: c1990, to: c2023, side: from }
+          y_to: { kind: built_year, from: c1990, to: c2023, side: to }
+      - text: Further north, in Macha Bolarum, they went from {b_from} to {b_to}.
+        cite: [ghsl]
+        figures:
+          b_from: { kind: built_area, area: r7849439, from: c1990, to: c2023, side: from, unit: ha }
+          b_to: { kind: built_area, area: r7849439, from: c1990, to: c2023, side: to, unit: ha }
+
+references:
+  - id: hans-secunderabad
+    kind: web
+    title: "Yeh Humara Shehar: Secunderabad the mighty city"
+    publisher: The Hans India
+    published: "20 February 2016"
+    url: https://www.thehansindia.com/posts/index/Hans/2016-02-20/Yeh-Humara-Shehar-Secunderabad-the-mighty-city/208501
+    accessed: 2026-12-28
+  - id: hindu-lashkar
+    kind: web
+    title: A captivating tale of a twin city
+    author: K. Venkateshwarlu
+    publisher: The Hindu
+    published: "8 March 2011"
+    url: https://www.thehindu.com/books/A-captivating-tale-of-a-twin-city/article14939180.ece
+    accessed: 2026-12-28
+  - id: scb-history
+    kind: web
+    title: History
+    publisher: Secunderabad Cantonment Board
+    url: https://secunderabad.cantt.gov.in/history/
+    accessed: 2026-12-28
+  - id: ghsl
+    kind: dataset
+    dataset: ghsl_built_s_r2023a
