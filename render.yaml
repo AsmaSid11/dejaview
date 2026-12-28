@@ -1,0 +1,14 @@
+# Render blueprint: one free web service. The database address is entered in the dashboard.
+services:
+  - type: web
+    name: dejaview
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    dockerfilePath: ./Dockerfile
+    # Answers without the database, so checks do not keep the free database awake.
+    healthCheckPath: /api/cities
+    envVars:
+      - key: DATABASE_URL
+        sync: false

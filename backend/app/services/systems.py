@@ -8,9 +8,9 @@ Ward figures use pixel centres on that grid, like the change statistics.
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
-from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -33,6 +33,7 @@ from app.services.changes import (
     MIN_OBSERVED_FRACTION,
     MIN_ZONE_PIXELS,
     WARD_KIND,
+    areas_key,
     bbox_lonlat,
     ward_zones,
 )
@@ -78,14 +79,26 @@ class _Grid:
     crs: str
 
 
-@lru_cache(maxsize=4)
-def _grid(path: Path, mtime: float) -> _Grid:
+def _load(path: Path) -> _Grid:
     with rasterio.open(path) as src:
         return _Grid(src.read(1).astype(np.float32), src.transform, src.crs.to_string())
 
 
-def _load(path: Path) -> _Grid:
-    return _grid(path, path.stat().st_mtime)
+_REPORT_CACHE: dict[tuple[Any, ...], Any] = {}
+"""Finished reports, kept in place of the rasters behind them: a report is a few kilobytes and
+a raster tens of megabytes. A report without wards is not kept, so the wards appear as soon as
+the database answers."""
+
+
+def _kept[T](key: tuple[Any, ...], areas: list[AreaShape], build: Callable[[], T]) -> T:
+    if not areas:
+        return build()
+    key = (*key, areas_key(areas))
+    if key not in _REPORT_CACHE:
+        if len(_REPORT_CACHE) >= 8:
+            _REPORT_CACHE.clear()
+        _REPORT_CACHE[key] = build()
+    return _REPORT_CACHE[key]
 
 
 def _wards(features: FeatureLookup, city_id: str) -> tuple[list[AreaShape], str | None]:
@@ -156,6 +169,18 @@ def urban_heat(registry: Registry, features: FeatureLookup, city_id: str) -> Urb
         return _heat_unavailable(
             registry, city_id, f"Surface temperature has not been computed. {BUILD_HINT}"
         )
+    areas, reason = _wards(features, city_id)
+    files = (paths.lst, paths.lst.stat().st_mtime, paths.lst_meta.stat().st_mtime)
+    return _kept(files, areas, lambda: _heat_report(registry, city_id, paths, areas, reason))
+
+
+def _heat_report(
+    registry: Registry,
+    city_id: str,
+    paths: SystemsPaths,
+    areas: list[AreaShape],
+    reason: str | None,
+) -> UrbanHeatReport:
     meta: dict[str, Any] = json.loads(paths.lst_meta.read_text(encoding="utf-8"))
     scene = HeatScene(
         scene_id=meta["scene_id"],
@@ -167,7 +192,6 @@ def urban_heat(registry: Registry, features: FeatureLookup, city_id: str) -> Urb
     )
     grid = _load(paths.lst)
     stats = meta["stats"]
-    areas, reason = _wards(features, city_id)
     wards: list[WardHeat] = []
     if areas:
         zones = ward_zones(city_id, areas, grid.transform, grid.values.shape)
@@ -254,9 +278,21 @@ def density(registry: Registry, features: FeatureLookup, city_id: str) -> Densit
             legend=DENSITY_LEGEND,
             provenance=provenance,
         )
+    areas, reason = _wards(features, city_id)
+    files = (paths.population, paths.population.stat().st_mtime)
+    return _kept(files, areas, lambda: _density_report(registry, city_id, paths, areas, reason))
+
+
+def _density_report(
+    registry: Registry,
+    city_id: str,
+    paths: SystemsPaths,
+    areas: list[AreaShape],
+    reason: str | None,
+) -> DensityReport:
+    provenance = [registry.provenance_for(POPULATION_DATASET_ID)]
     grid = _load(paths.population)
     pixel_km2 = abs(grid.transform.a * grid.transform.e) / 1e6
-    areas, reason = _wards(features, city_id)
     zones = (
         ward_zones(city_id, areas, grid.transform, grid.values.shape)
         if areas

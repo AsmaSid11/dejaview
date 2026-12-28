@@ -45,6 +45,8 @@ REACH_CELL_M = 50.0
 REACH_BUFFER_CELLS = 2
 MAX_REACH_MINUTES = 30
 VIA_MIN_M = 200.0
+SAMPLE_CHUNK_EDGES = 50_000
+REACH_CHUNK_NODES = 20_000
 
 CLASS_LABELS = {
     "motorway": "Motorway",
@@ -157,6 +159,29 @@ def _time_matrix(
     return csr_array((weights, v[keep].astype(np.int32), indptr), shape=(n, n)), keep
 
 
+def _edge_samples(
+    xy: NDArray[np.float32], offsets: NDArray[np.int64]
+) -> tuple[NDArray[np.int64], NDArray[np.float32], NDArray[np.float32]]:
+    """Sample offsets, points and fractions for every edge, worked out a block of edges at a
+    time: all at once needs about 900 MB for the city, too much for a small server."""
+    n = len(offsets) - 1
+    counts = np.zeros(n, dtype=np.int64)
+    points = [np.empty((0, 2), dtype=np.float32)]
+    fractions = [np.empty(0, dtype=np.float32)]
+    for lo in range(0, n, SAMPLE_CHUNK_EDGES):
+        hi = min(lo + SAMPLE_CHUNK_EDGES, n)
+        owner = np.repeat(np.arange(hi - lo), np.diff(offsets[lo : hi + 1]))
+        p, edge, f = line_samples(xy[offsets[lo] : offsets[hi]], owner, REACH_CELL_M / 2)
+        counts[lo:hi] = np.bincount(edge, minlength=hi - lo)
+        points.append(p.astype(np.float32))
+        fractions.append(f.astype(np.float32))
+    return (
+        np.concatenate([[0], np.cumsum(counts)]),
+        np.concatenate(points),
+        np.concatenate(fractions),
+    )
+
+
 def load_network(path: Path) -> RoadNetwork:
     with np.load(path, allow_pickle=False) as z:
         arrays = {k: z[k] for k in z.files}
@@ -169,12 +194,7 @@ def load_network(path: Path) -> RoadNetwork:
     xy = np.column_stack([arrays["node_x"], arrays["node_y"]])
     main_nodes = np.flatnonzero(main)
     offsets = arrays["geom_offsets"]
-    samples, sample_edge, fraction = line_samples(
-        arrays["geom_xy"],
-        np.repeat(np.arange(len(offsets) - 1), np.diff(offsets)),
-        REACH_CELL_M / 2,
-    )
-    per_edge = np.bincount(sample_edge, minlength=len(offsets) - 1)
+    sample_offsets, sample_xy, sample_fraction = _edge_samples(arrays["geom_xy"], offsets)
     return RoadNetwork(
         graph=graph,
         graph_edge=graph_edge,
@@ -187,9 +207,9 @@ def load_network(path: Path) -> RoadNetwork:
         names=arrays["names"],
         geom_offsets=offsets,
         geom_xy=arrays["geom_xy"],
-        sample_offsets=np.concatenate([[0], np.cumsum(per_edge)]),
-        sample_xy=samples.astype(np.float32),
-        sample_fraction=fraction.astype(np.float32),
+        sample_offsets=sample_offsets,
+        sample_xy=sample_xy,
+        sample_fraction=sample_fraction,
         edge_u=u,
         edge_v=v,
         ordered=ordered,
@@ -351,19 +371,25 @@ def _ranges(
 
 def _reach_samples(
     net: RoadNetwork, dist: NDArray[np.float64], limits: Sequence[float]
-) -> tuple[NDArray[np.float32], NDArray[np.int64]]:
+) -> tuple[NDArray[np.float32], NDArray[np.uint8]]:
     """Points every half cell along roads leaving reached junctions, with the first band
     each is reached in. Time along an edge is interpolated by distance, so an edge that
     crosses a limit is split at it; points past the last limit are dropped."""
-    reached = np.flatnonzero(np.isfinite(dist))
-    entry, counts = _ranges(net.graph.indptr, reached)
-    sample, per_entry = _ranges(net.sample_offsets, net.graph_edge[entry])
-    start_s = np.repeat(dist[reached], counts)
-    owner = np.repeat(np.arange(len(entry)), per_entry)
-    seconds = start_s[owner] + net.graph.data[entry][owner] * net.sample_fraction[sample]
-    keep = seconds <= limits[-1]
-    band = np.searchsorted(np.asarray(limits, dtype=np.float64), seconds[keep], side="left")
-    return net.sample_xy[sample[keep]], band.astype(np.int64)
+    all_reached = np.flatnonzero(np.isfinite(dist))
+    points = [np.empty((0, 2), dtype=np.float32)]
+    bands = [np.empty(0, dtype=np.uint8)]
+    for lo in range(0, len(all_reached), REACH_CHUNK_NODES):  # in blocks, to keep memory low
+        reached = all_reached[lo : lo + REACH_CHUNK_NODES]
+        entry, counts = _ranges(net.graph.indptr, reached)
+        sample, per_entry = _ranges(net.sample_offsets, net.graph_edge[entry])
+        start_s = np.repeat(dist[reached], counts)
+        owner = np.repeat(np.arange(len(entry)), per_entry)
+        seconds = start_s[owner] + net.graph.data[entry][owner] * net.sample_fraction[sample]
+        keep = seconds <= limits[-1]
+        band = np.searchsorted(np.asarray(limits, dtype=np.float64), seconds[keep], side="left")
+        points.append(net.sample_xy[sample[keep]])
+        bands.append(band.astype(np.uint8))
+    return np.concatenate(points), np.concatenate(bands)
 
 
 def reach(

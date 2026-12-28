@@ -34,3 +34,4 @@ playwright-report/
 *.pyc
 .DS_Store
 .idea/
+data/release/

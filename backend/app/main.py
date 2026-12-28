@@ -1,9 +1,13 @@
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import __version__
+from app.api.deps import get_registry
 from app.api.errors import install_error_handlers
 from app.api.routes import (
     changes,
@@ -17,8 +21,18 @@ from app.api.routes import (
     systems,
     timeline,
 )
-from app.api.static import ApiGZipMiddleware, TileFiles
+from app.api.static import ApiQueue, TextGZipMiddleware, TileFiles, WebApp
 from app.core.config import get_settings
+from app.services.mobility import warm_network
+
+
+@asynccontextmanager
+async def _preload(_: FastAPI) -> AsyncIterator[None]:
+    """Roads first, while memory is still free: loading them briefly needs twice their size."""
+    registry = get_registry()
+    for city in registry.cities:
+        warm_network(registry, city.id)
+    yield
 
 
 def create_app() -> FastAPI:
@@ -27,6 +41,7 @@ def create_app() -> FastAPI:
         title="DejaView API",
         version=__version__,
         description="Provenance-first geospatial API for DejaView.",
+        lifespan=_preload if settings.preload_roads else None,
     )
     app.add_middleware(
         CORSMiddleware,
@@ -35,7 +50,9 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
         expose_headers=["Content-Range", "Accept-Ranges"],
     )
-    app.add_middleware(ApiGZipMiddleware)
+    app.add_middleware(TextGZipMiddleware)
+    if settings.api_concurrency > 0:
+        app.add_middleware(ApiQueue, limit=settings.api_concurrency)
     install_error_handlers(app)
     app.include_router(health.router)
     app.include_router(cities.router)
@@ -49,6 +66,8 @@ def create_app() -> FastAPI:
     app.include_router(scenarios.router)
     # Starlette's FileResponse answers HTTP Range requests, which PMTiles needs.
     app.mount("/tiles", TileFiles(directory=settings.tiles_dir, check_dir=False), name="tiles")
+    if settings.web_dir is not None:
+        app.mount("/", WebApp(directory=settings.web_dir, html=True), name="web")
     return app
 
 

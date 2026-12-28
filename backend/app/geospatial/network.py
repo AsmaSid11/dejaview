@@ -145,6 +145,9 @@ def line_samples(
     return a[seg] + (b - a)[seg] * t[:, None], line[seg], fraction
 
 
+POINT_BLOCK = 250_000
+
+
 def reach_polygons(
     points: NDArray[np.floating],
     band: NDArray[np.integer],
@@ -159,27 +162,31 @@ def reach_polygons(
     are binned to a ``cell_m`` grid, dilated, then traced back to polygons, so lakes and
     fields far from any reached road stay outside.
     """
-    points = np.asarray(points, dtype=np.float64)
-    band = np.asarray(band, dtype=np.int64)
     if len(points) == 0:
         return [None] * n_bands
     pad = (buffer_cells + 2) * cell_m
-    west, south = points.min(axis=0) - pad
-    east, north = points.max(axis=0) + pad
+    west, south = points.min(axis=0).astype(np.float64) - pad
+    east, north = points.max(axis=0).astype(np.float64) + pad
     width = int(np.ceil((east - west) / cell_m))
     height = int(np.ceil((north - south) / cell_m))
     transform = from_origin(west, north, cell_m, cell_m)
-    col = ((points[:, 0] - west) // cell_m).astype(np.int64)
-    row = ((north - points[:, 1]) // cell_m).astype(np.int64)
+    # First band to reach each cell, filled a block of points at a time to keep memory low.
+    first = np.full((height, width), n_bands, dtype=np.int16)
+    for lo in range(0, len(points), POINT_BLOCK):
+        xy = points[lo : lo + POINT_BLOCK].astype(np.float64)
+        b = band[lo : lo + POINT_BLOCK]
+        col = ((xy[:, 0] - west) // cell_m).astype(np.int64)
+        row = ((north - xy[:, 1]) // cell_m).astype(np.int64)
+        for k in range(n_bands):
+            r, c = row[b == k], col[b == k]
+            first[r, c] = np.minimum(first[r, c], k)
     structure = np.ones((3, 3), dtype=bool)
     out: list[Polygon | MultiPolygon | None] = []
     for k in range(n_bands):
-        hit = band <= k
-        if not hit.any():
+        mask = first <= k
+        if not mask.any():
             out.append(None)
             continue
-        mask = np.zeros((height, width), dtype=bool)
-        mask[row[hit], col[hit]] = True
         mask = binary_dilation(mask, structure=structure, iterations=buffer_cells)
         polys = [
             shape(geom)

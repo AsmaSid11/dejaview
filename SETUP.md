@@ -112,6 +112,18 @@ tile archive. `just systems` picks the clearest April–May Landsat 8/9 scene of
 year from Microsoft Planetary Computer and downloads the GHS-POP 2020 tile from the JRC
 (about 70 MB, resumable). Ward figures need PostGIS, as above.
 
+## Put it online
+
+One Docker image serves the website, the API and the map tiles. It fits Render's free web
+service (512 MB) with a free Neon PostGIS database.
+
+1. `uv run --project backend python scripts/pack_data.py` packs the built maps into
+   `data/release/`. Upload the archive to a GitHub release and put its address and SHA-256 in
+   the `Dockerfile`.
+2. Set `DATABASE_URL` to the Neon address and run `just db-migrate` and `just db-seed` once.
+3. In Render, create a Blueprint from this repository (`render.yaml`) and enter the same
+   `DATABASE_URL`.
+
 ## Checks
 
 ```sh

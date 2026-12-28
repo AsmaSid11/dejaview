@@ -1,0 +1,21 @@
+# Only what the Dockerfile copies; everything else stays out of the build.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!frontend
+!backend
+!data
+**/node_modules
+**/dist
+**/__pycache__
+**/.env*
+backend/.venv
+backend/tests
+frontend/e2e
+frontend/test-results
+frontend/playwright-report
+data/raw
+data/processed
+data/tiles
+data/release
